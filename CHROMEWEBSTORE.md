@@ -56,7 +56,7 @@ Stay on top of your Gmail inbox without keeping a browser tab open.
 - [ ] **Screenshots:** Capture at least 1–2 screenshots at **1280×800** or **640×400** (e.g., Inbox dark/light view + Settings view).
 - [ ] **Create Clean Upload ZIP:** Exclude non-extension files when zipping:
   ```bash
-  zip -r gmail-notifier-cws.zip . -x ".git/*" "push-server/*" "CHROMEWEBSTORE.md" "PRIVACY.md" "README.md" "LICENSE" "*.DS_Store"
+  zip -r gmail-notifier-cws.zip . -x ".git/*" "push-server/*" "raycast-companion/*" "CHROMEWEBSTORE.md" "PRIVACY.md" "README.md" "LICENSE" "*.DS_Store"
   ```
 
 ---

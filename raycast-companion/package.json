@@ -1,0 +1,51 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "gmail-notifier-companion",
+  "title": "Gmail Notifier",
+  "description": "Search unread Gmail messages, copy OTP codes, preview bodies, and triage your inbox from Raycast.",
+  "icon": "icon.png",
+  "author": "arsxd",
+  "categories": ["Communication", "Productivity"],
+  "license": "MIT",
+  "preferences": [
+    {
+      "name": "googleClientId",
+      "type": "textfield",
+      "required": true,
+      "title": "Google OAuth Client ID",
+      "description": "OAuth Client ID (iOS / Desktop / Web) from Google Cloud Console with Gmail API enabled."
+    }
+  ],
+  "commands": [
+    {
+      "name": "inbox",
+      "title": "Gmail Inbox",
+      "description": "View unread Gmail messages, copy OTP codes, and triage your inbox",
+      "mode": "view"
+    },
+    {
+      "name": "menubar",
+      "title": "Gmail Unread Menu Bar",
+      "description": "Show unread Gmail count in the macOS menu bar",
+      "mode": "menu-bar",
+      "interval": "1m"
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^1.84.0",
+    "@raycast/utils": "^1.17.0"
+  },
+  "devDependencies": {
+    "@raycast/eslint-config": "^1.0.11",
+    "@types/node": "20.14.0",
+    "@types/react": "18.3.3",
+    "eslint": "^8.57.0",
+    "typescript": "^5.5.4"
+  },
+  "scripts": {
+    "build": "ray build -e dist",
+    "dev": "ray develop",
+    "lint": "ray lint",
+    "fix-lint": "ray lint --fix"
+  }
+}
