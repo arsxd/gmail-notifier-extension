@@ -211,8 +211,16 @@ export default function InboxCommand() {
               <Action
                 title="Open in Gmail"
                 icon={Icon.Globe}
+                shortcut={otp ? { modifiers: ['cmd'], key: 'o' } : undefined}
                 onAction={() => openGmailUrl(msg.link)}
               />
+              {msg.fromEmail ? (
+                <Action.CopyToClipboard
+                  title="Copy Sender Email"
+                  content={msg.fromEmail}
+                  shortcut={{ modifiers: ['cmd', 'shift'], key: 'c' }}
+                />
+              ) : null}
               <Action
                 title={showingDetail ? 'Compact List View' : 'Split Preview View'}
                 icon={Icon.Sidebar}
@@ -241,7 +249,25 @@ export default function InboxCommand() {
                 onAction={() => runMessageAction(msg, 'Moved to Trash', trashMessage)}
               />
             </ActionPanel.Section>
-            <ActionPanel.Section>
+            <ActionPanel.Section title="Filter & Sync">
+              <Action
+                title="Show All Unread"
+                icon={Icon.Tray}
+                shortcut={{ modifiers: ['cmd'], key: '1' }}
+                onAction={() => setFilterMode('all')}
+              />
+              <Action
+                title="Show Verification Codes"
+                icon={Icon.Key}
+                shortcut={{ modifiers: ['cmd'], key: '2' }}
+                onAction={() => setFilterMode('otp')}
+              />
+              <Action
+                title="Show Today's Mail"
+                icon={Icon.Calendar}
+                shortcut={{ modifiers: ['cmd'], key: '3' }}
+                onAction={() => setFilterMode('today')}
+              />
               <Action
                 title="Refresh"
                 icon={Icon.ArrowClockwise}
