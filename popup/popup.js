@@ -702,7 +702,7 @@ function renderEmails(settings, accountStates, lastCheckedAt = 0, apiStatus = la
         pendingRowFocusIndex = rowIndex;
         const res = await sendBg({ type: 'ARCHIVE_EMAIL', email });
         if (res?.ok) {
-          showToast('Archived. Undo available.', 'Undo', async () => {
+          showToast('Archived', 'Undo', async () => {
             pendingRowFocusIndex = rowIndex;
             const undoRes = await sendBg({ type: 'UNARCHIVE_EMAIL', email });
             if (!undoRes?.ok) {
@@ -747,7 +747,7 @@ function renderEmails(settings, accountStates, lastCheckedAt = 0, apiStatus = la
         pendingRowFocusIndex = rowIndex;
         const res = await sendBg({ type: 'TRASH_EMAIL', email });
         if (res?.ok) {
-          showToast('Moved to Trash.', 'Undo', async () => {
+          showToast('Moved to Trash', 'Undo', async () => {
             pendingRowFocusIndex = rowIndex;
             const undoRes = await sendBg({ type: 'UNTRASH_EMAIL', email });
             if (!undoRes?.ok) {
