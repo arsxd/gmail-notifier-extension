@@ -16,7 +16,9 @@ import {
   markEmailAsRead,
   startGmailWatch,
   stopGmailWatch,
-  unarchiveEmail
+  trashEmail,
+  unarchiveEmail,
+  untrashEmail
 } from './lib/gmail-api.js';
 import { classifyEmail, extractOtpCode, looksLikeOtpEmail } from './lib/otp.js';
 
@@ -1372,7 +1374,37 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           sendResponse(authCheck);
           return;
         }
-        const result = await unarchiveEmail(email, true);
+        const result = await unarchiveEmail(email, true, authCheck.connectedEmail);
+        if (result.ok) {
+          await checkAllAccounts([email.accountIndex ?? 0]);
+        }
+        sendResponse(result);
+        return;
+      }
+
+      if (message?.type === 'TRASH_EMAIL') {
+        const email = message.email;
+        const authCheck = await verifyAuthorizedMailbox(email?.accountIndex ?? 0, true);
+        if (!authCheck.ok) {
+          sendResponse(authCheck);
+          return;
+        }
+        const result = await trashEmail(email, true, authCheck.connectedEmail);
+        if (result.ok) {
+          await checkAllAccounts([email.accountIndex ?? 0]);
+        }
+        sendResponse(result);
+        return;
+      }
+
+      if (message?.type === 'UNTRASH_EMAIL') {
+        const email = message.email;
+        const authCheck = await verifyAuthorizedMailbox(email?.accountIndex ?? 0, true);
+        if (!authCheck.ok) {
+          sendResponse(authCheck);
+          return;
+        }
+        const result = await untrashEmail(email, true, authCheck.connectedEmail);
         if (result.ok) {
           await checkAllAccounts([email.accountIndex ?? 0]);
         }

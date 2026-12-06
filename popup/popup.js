@@ -719,6 +719,51 @@ function renderEmails(settings, accountStates, lastCheckedAt = 0, apiStatus = la
         }
       });
       actionsWrap.appendChild(archiveBtn);
+
+      const deleteBtn = document.createElement('button');
+      deleteBtn.type = 'button';
+      deleteBtn.className = 'quick-action-btn quick-delete-btn';
+      deleteBtn.title = 'Delete (Move to Trash)';
+      deleteBtn.setAttribute('aria-label', `Delete ${email.title}`);
+
+      const delSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      delSvg.setAttribute('width', '13');
+      delSvg.setAttribute('height', '13');
+      delSvg.setAttribute('viewBox', '0 0 16 16');
+      delSvg.setAttribute('fill', 'none');
+      delSvg.setAttribute('stroke', 'currentColor');
+      delSvg.setAttribute('stroke-width', '1.5');
+      delSvg.setAttribute('stroke-linecap', 'round');
+      delSvg.setAttribute('stroke-linejoin', 'round');
+      for (const d of ['M2.8 4.2h10.4', 'M6 4.2V2.8h4v1.4', 'M4.2 4.2l.6 8.8h6.4l.6-8.8']) {
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', d);
+        delSvg.appendChild(path);
+      }
+      deleteBtn.appendChild(delSvg);
+
+      deleteBtn.addEventListener('click', async () => {
+        deleteBtn.disabled = true;
+        pendingRowFocusIndex = rowIndex;
+        const res = await sendBg({ type: 'TRASH_EMAIL', email });
+        if (res?.ok) {
+          showToast('Moved to Trash.', 'Undo', async () => {
+            pendingRowFocusIndex = rowIndex;
+            const undoRes = await sendBg({ type: 'UNTRASH_EMAIL', email });
+            if (!undoRes?.ok) {
+              pendingRowFocusIndex = null;
+              showToast(undoRes?.error || 'Could not undo delete');
+            }
+            await refreshUI();
+          });
+          await refreshUI();
+        } else {
+          pendingRowFocusIndex = null;
+          deleteBtn.disabled = false;
+          showToast(res?.error || 'Could not delete');
+        }
+      });
+      actionsWrap.appendChild(deleteBtn);
     }
 
     if (email.authorEmail) {

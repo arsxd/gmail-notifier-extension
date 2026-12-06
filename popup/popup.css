@@ -379,6 +379,10 @@ input:focus-visible {
   color: #1a73e8;
 }
 
+.quick-delete-btn:hover {
+  color: #d93025;
+}
+
 .quick-preview-btn svg {
   transition: transform 0.14s ease;
 }
