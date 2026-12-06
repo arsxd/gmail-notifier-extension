@@ -1,8 +1,8 @@
-# Privacy Policy — Gmail Notifier for macOS
+# Privacy Policy — Gmail Notifier
 
 **Last Updated:** December 6, 2026
 
-Gmail Notifier for macOS is designed to keep your email data private and on your device.
+Gmail Notifier is designed to keep your email data private and on your device.
 
 ## Information We Access
 - **Gmail Unread Feed & Message Metadata:** When you enable checking for one or more Gmail accounts signed into your browser, the extension retrieves your unread message list (sender, subject, snippet, timestamp, and message link) directly from Google (`mail.google.com`).

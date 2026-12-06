@@ -426,7 +426,17 @@ async function showNotification({
     createOptions.buttons = buttons;
   }
 
-  await chrome.notifications.create(notificationId, createOptions);
+  try {
+    await chrome.notifications.create(notificationId, createOptions);
+  } catch {
+    // Fallback for Linux/Windows notification daemons that reject data URLs or action buttons
+    const fallbackOptions = {
+      ...createOptions,
+      iconUrl: chrome.runtime.getURL('icons/icon-128.png')
+    };
+    delete fallbackOptions.buttons;
+    await chrome.notifications.create(notificationId, fallbackOptions);
+  }
 
   if (soundMode === 'chime') {
     await playChimeSound(accountIndex);

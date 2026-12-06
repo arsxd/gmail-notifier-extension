@@ -1194,7 +1194,23 @@ function scheduleRefresh() {
   }, 50);
 }
 
-document.addEventListener('DOMContentLoaded', refreshUI);
+function updateOsNotificationTip() {
+  const tipEl = document.getElementById('notification-os-tip');
+  if (!tipEl) return;
+  const platform = (navigator.userAgentData?.platform || navigator.platform || '').toLowerCase();
+  if (platform.includes('mac')) {
+    tipEl.textContent = 'Tip: Enable your browser in System Settings → Notifications.';
+  } else if (platform.includes('win')) {
+    tipEl.textContent = 'Tip: Enable your browser in Windows Settings → System → Notifications.';
+  } else {
+    tipEl.textContent = 'Tip: Ensure desktop notifications are enabled in your system settings.';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  updateOsNotificationTip();
+  refreshUI();
+});
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (

@@ -1,7 +1,7 @@
 # Chrome Web Store Listing & Publishing Guide
 
 **Last Updated:** December 6, 2026
-**Extension Name:** Gmail Notifier for macOS
+**Extension Name:** Gmail Notifier
 **Version:** 1.0.0
 
 ---
