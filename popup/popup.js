@@ -1207,9 +1207,25 @@ function updateOsNotificationTip() {
   }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+async function refreshIfStaleOnOpen() {
+  try {
+    const [{ settings: storedSettings }, { lastCheckedAt = 0 }] = await Promise.all([
+      chrome.storage.local.get('settings'),
+      chrome.storage.session.get('lastCheckedAt')
+    ]);
+    const settings = { ...DEFAULT_SETTINGS, ...(storedSettings || {}) };
+    if (!settings.enabled) return;
+    if (Date.now() - lastCheckedAt < 10_000) return;
+    await sendBg({ type: 'CHECK_NOW' });
+  } catch {
+    // Ignore
+  }
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
   updateOsNotificationTip();
-  refreshUI();
+  await refreshUI();
+  refreshIfStaleOnOpen();
 });
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
