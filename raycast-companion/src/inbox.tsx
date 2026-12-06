@@ -34,7 +34,7 @@ function pickEmailIcon(msg: GmailMessage, otp: string | null): { source: Icon; t
   if (/\b(card|mandate|payment|invoice|receipt|statement|order|bank|transaction)\b/.test(text)) {
     return { source: Icon.CreditCard, tintColor: Color.Purple };
   }
-  return { source: Icon.Envelope, tintColor: Color.SecondaryText };
+  return { source: Icon.Dot, tintColor: Color.Blue };
 }
 
 function formatShortAge(iso: string): string {

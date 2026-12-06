@@ -28,7 +28,7 @@ function pickEmailIcon(
   if (/\b(card|mandate|payment|invoice|receipt|statement|order|bank|transaction)\b/.test(text)) {
     return { source: Icon.CreditCard, tintColor: Color.Purple };
   }
-  return { source: Icon.Envelope, tintColor: Color.SecondaryText };
+  return { source: Icon.Dot, tintColor: Color.Blue };
 }
 
 function truncate(text: string, max: number): string {
