@@ -8,7 +8,6 @@ import {
   showHUD
 } from '@raycast/api';
 import { useCachedPromise } from '@raycast/utils';
-import { getSenderAvatar } from './avatar';
 import { fetchUnreadMessages, openGmailUrl } from './gmail';
 import { extractOtpCode } from './otp';
 
@@ -81,7 +80,7 @@ export default function MenuBarCommand() {
             return (
               <MenuBarExtra.Item
                 key={msg.id}
-                icon={getSenderAvatar(sender, msg.fromEmail)}
+                icon={{ source: Icon.Dot, tintColor: Color.Blue }}
                 title={truncate(sender, 24)}
                 subtitle={truncate(msg.subject, 36)}
                 tooltip={`${msg.subject} (${formatShortAge(msg.date)})\n${msg.snippet}`}

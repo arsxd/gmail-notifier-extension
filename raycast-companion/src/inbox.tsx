@@ -10,7 +10,6 @@ import {
 } from '@raycast/api';
 import { useCachedPromise } from '@raycast/utils';
 import { useState } from 'react';
-import { getSenderAvatar } from './avatar';
 import {
   archiveMessage,
   fetchMessageBody,
@@ -148,7 +147,7 @@ export default function InboxCommand() {
         icon={
           otp
             ? { source: Icon.Key, tintColor: Color.Green }
-            : getSenderAvatar(displayName, msg.fromEmail)
+            : { source: Icon.Dot, tintColor: Color.Blue }
         }
         title={showingDetail ? msg.subject : displayName}
         subtitle={showingDetail ? undefined : msg.subject}
