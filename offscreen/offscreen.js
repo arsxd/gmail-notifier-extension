@@ -35,7 +35,7 @@ const CHIME_PROFILES = [
   ]
 ];
 
-function playChime(accountIndex = 0) {
+function playNotes(notes) {
   if (!audioCtx || audioCtx.state === 'closed') {
     audioCtx = new AudioContext();
   }
@@ -44,16 +44,15 @@ function playChime(accountIndex = 0) {
   }
 
   const now = audioCtx.currentTime;
-  const profile = CHIME_PROFILES[Math.min(accountIndex, CHIME_PROFILES.length - 1)] || CHIME_PROFILES[0];
-
-  for (const note of profile) {
+  for (const note of notes) {
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
-    osc.type = 'sine';
+    osc.type = note.type || 'sine';
     osc.frequency.setValueAtTime(note.freq, now + note.start);
 
+    const peak = note.gain ?? 0.18;
     gain.gain.setValueAtTime(0.0001, now + note.start);
-    gain.gain.exponentialRampToValueAtTime(0.18, now + note.start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(peak, now + note.start + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + note.start + note.duration);
 
     osc.connect(gain);
@@ -61,6 +60,23 @@ function playChime(accountIndex = 0) {
     osc.start(now + note.start);
     osc.stop(now + note.start + note.duration + 0.02);
   }
+}
+
+const GMAIL_CHIME_NOTES = [
+  // Bright Gmail-style two-tone bell (E5 -> B5) with gentle harmonic shimmer
+  { freq: 659.25, start: 0, duration: 0.16, gain: 0.16, type: 'sine' },
+  { freq: 1318.51, start: 0, duration: 0.12, gain: 0.04, type: 'triangle' },
+  { freq: 987.77, start: 0.1, duration: 0.32, gain: 0.19, type: 'sine' },
+  { freq: 1975.53, start: 0.1, duration: 0.22, gain: 0.045, type: 'triangle' }
+];
+
+function playChime(accountIndex = 0, soundMode = 'chime') {
+  if (soundMode === 'gmail') {
+    playNotes(GMAIL_CHIME_NOTES);
+    return;
+  }
+  const profile = CHIME_PROFILES[Math.min(accountIndex, CHIME_PROFILES.length - 1)] || CHIME_PROFILES[0];
+  playNotes(profile);
 }
 
 function copyText(text) {
@@ -81,7 +97,7 @@ function copyText(text) {
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === 'PLAY_CHIME') {
     try {
-      playChime(Number(message.accountIndex) || 0);
+      playChime(Number(message.accountIndex) || 0, message.soundMode || 'chime');
       scheduleIdleClose();
       sendResponse({ ok: true });
     } catch (err) {

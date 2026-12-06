@@ -50,7 +50,7 @@ const AVATAR_COLORS = [
 const DEFAULT_SETTINGS = {
   enabled: true,
   pollIntervalMinutes: 0.5,
-  soundMode: 'system',
+  soundMode: 'gmail',
   feedFilter: 'all',
   requireInteraction: false,
   badgeStyle: 'dot',

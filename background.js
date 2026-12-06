@@ -276,7 +276,7 @@ async function verifyAuthorizedMailbox(accountIndex, interactive = false) {
 export const DEFAULT_SETTINGS = {
   enabled: true,
   pollIntervalMinutes: 0.5,
-  soundMode: 'system', // 'system' | 'chime' | 'silent'
+  soundMode: 'gmail', // 'gmail' | 'system' | 'chime' | 'silent'
   feedFilter: 'all', // 'all' | 'primary' | 'important'
   requireInteraction: false,
   badgeStyle: 'dot', // 'dot' | 'count' | 'none'
@@ -354,10 +354,10 @@ async function ensureOffscreenDocument() {
   }
 }
 
-async function playChimeSound(accountIndex = 0) {
+async function playChimeSound(accountIndex = 0, soundMode = 'chime') {
   await ensureOffscreenDocument();
   try {
-    await chrome.runtime.sendMessage({ type: 'PLAY_CHIME', accountIndex });
+    await chrome.runtime.sendMessage({ type: 'PLAY_CHIME', accountIndex, soundMode });
   } catch (err) {
     console.warn('Could not play chime:', err);
   }
@@ -438,8 +438,8 @@ async function showNotification({
     await chrome.notifications.create(notificationId, fallbackOptions);
   }
 
-  if (soundMode === 'chime') {
-    await playChimeSound(accountIndex);
+  if (soundMode === 'chime' || soundMode === 'gmail') {
+    await playChimeSound(accountIndex, soundMode);
   }
 }
 
@@ -749,8 +749,10 @@ function checkSingleAccount(idx, settings, configuredAccounts) {
           accountMatchesApi,
           accountLabelForBatch
         );
+        const isCustomChime =
+          latestSettings.soundMode === 'chime' || latestSettings.soundMode === 'gmail';
         const effectiveSoundMode =
-          latestSettings.soundMode === 'chime' && playedChimeThisBatch ? 'silent' : latestSettings.soundMode;
+          isCustomChime && playedChimeThisBatch ? 'silent' : latestSettings.soundMode;
 
         let copiedOk = false;
         const preliminaryOtp = extractOtpCode(entry.title, entry.summary);
@@ -786,7 +788,7 @@ function checkSingleAccount(idx, settings, configuredAccounts) {
           iconUrl: avatarUrl,
           senderEmail: entry.authorEmail || ''
         });
-        if (effectiveSoundMode === 'chime') {
+        if (effectiveSoundMode === 'chime' || effectiveSoundMode === 'gmail') {
           playedChimeThisBatch = true;
         }
         await recordPolledDedup(dedupKey);
