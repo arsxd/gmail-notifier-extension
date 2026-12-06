@@ -58,7 +58,7 @@ export default function MenuBarCommand() {
           {otpMessages.slice(0, 3).map(({ msg, otp }) => (
             <MenuBarExtra.Item
               key={`otp-${msg.id}`}
-              icon={{ source: Icon.Key, tintColor: Color.Green }}
+              icon={{ source: Icon.Dot, tintColor: Color.Green }}
               title={`Copy ${otp}`}
               subtitle={truncate(cleanSender(msg.fromName, msg.fromEmail), 20)}
               tooltip={msg.subject}

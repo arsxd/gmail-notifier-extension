@@ -157,7 +157,7 @@ export default function InboxCommand() {
         id={msg.id}
         icon={
           otp
-            ? { source: Icon.Key, tintColor: Color.Green }
+            ? { source: Icon.Dot, tintColor: Color.Green }
             : { source: Icon.Dot, tintColor: Color.Blue }
         }
         title={showingDetail ? msg.subject : displayName}
