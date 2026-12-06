@@ -971,6 +971,35 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
 // Ensure polling alarm stays registered across service worker restarts
 ensureAlarmActive().catch(() => {});
 
+const ACTIVITY_CHECK_COOLDOWN_MS = 20_000;
+
+async function checkIfStale(minAgeMs = ACTIVITY_CHECK_COOLDOWN_MS) {
+  try {
+    const settings = await getSettings();
+    if (!settings.enabled) return;
+    const { lastCheckedAt = 0, lastActivityCheckAt = 0 } = await chrome.storage.session.get([
+      'lastCheckedAt',
+      'lastActivityCheckAt'
+    ]);
+    const now = Date.now();
+    if (now - Math.max(lastCheckedAt, lastActivityCheckAt) < minAgeMs) return;
+    await chrome.storage.session.set({ lastActivityCheckAt: now });
+    await checkAllAccounts();
+  } catch {
+    // Ignore
+  }
+}
+
+chrome.windows?.onFocusChanged?.addListener((windowId) => {
+  if (windowId !== chrome.windows.WINDOW_ID_NONE) {
+    checkIfStale();
+  }
+});
+
+chrome.tabs?.onActivated?.addListener(() => {
+  checkIfStale();
+});
+
 function urlBase64ToUint8Array(base64String) {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
