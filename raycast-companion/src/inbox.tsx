@@ -17,8 +17,11 @@ import {
   GmailMessage,
   logoutGmail,
   markAsRead,
+  markAsUnread,
   openGmailUrl,
-  trashMessage
+  trashMessage,
+  unarchiveMessage,
+  untrashMessage
 } from './gmail';
 import { extractOtpCode } from './otp';
 
@@ -90,7 +93,8 @@ export default function InboxCommand() {
   async function runMessageAction(
     msg: GmailMessage,
     label: string,
-    fn: (id: string) => Promise<void>
+    fn: (id: string) => Promise<void>,
+    undoFn?: (id: string) => Promise<void>
   ) {
     const toast = await showToast({ style: Toast.Style.Animated, title: `${label}…` });
     try {
@@ -105,6 +109,17 @@ export default function InboxCommand() {
       });
       toast.style = Toast.Style.Success;
       toast.title = label;
+      if (undoFn) {
+        toast.primaryAction = {
+          title: 'Undo',
+          shortcut: { modifiers: ['cmd'], key: 'z' },
+          onAction: async () => {
+            await undoFn(msg.id);
+            await revalidate();
+            await showToast({ style: Toast.Style.Success, title: `Undid ${label.toLowerCase()}` });
+          }
+        };
+      }
     } catch (err) {
       toast.style = Toast.Style.Failure;
       toast.title = err instanceof Error ? err.message : `Failed: ${label}`;
@@ -249,20 +264,26 @@ export default function InboxCommand() {
                 title="Mark as Read"
                 icon={Icon.Checkmark}
                 shortcut={{ modifiers: ['cmd'], key: 'e' }}
-                onAction={() => runMessageAction(msg, 'Marked as read', markAsRead)}
+                onAction={() => runMessageAction(msg, 'Marked as read', markAsRead, markAsUnread)}
               />
               <Action
                 title="Archive"
                 icon={Icon.Tray}
                 shortcut={{ modifiers: ['cmd'], key: 'y' }}
-                onAction={() => runMessageAction(msg, 'Archived', archiveMessage)}
+                onAction={() => runMessageAction(msg, 'Archived', archiveMessage, unarchiveMessage)}
               />
               <Action
                 title="Move to Trash"
                 icon={Icon.Trash}
                 style={Action.Style.Destructive}
                 shortcut={{ modifiers: ['cmd'], key: 'backspace' }}
-                onAction={() => runMessageAction(msg, 'Moved to Trash', trashMessage)}
+                onAction={() => runMessageAction(msg, 'Moved to Trash', trashMessage, untrashMessage)}
+              />
+              <Action
+                title="Compose in Gmail"
+                icon={Icon.NewDocument}
+                shortcut={{ modifiers: ['cmd'], key: 'n' }}
+                onAction={() => openGmailUrl('https://mail.google.com/mail/u/0/#inbox?compose=new')}
               />
             </ActionPanel.Section>
             <ActionPanel.Section title="Filter & Account">

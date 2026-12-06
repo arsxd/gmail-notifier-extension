@@ -201,6 +201,13 @@ export async function markAsRead(messageId: string): Promise<void> {
   });
 }
 
+export async function markAsUnread(messageId: string): Promise<void> {
+  await gmailFetch(`messages/${encodeURIComponent(messageId)}/modify`, {
+    method: 'POST',
+    body: JSON.stringify({ addLabelIds: ['UNREAD'] })
+  });
+}
+
 export async function archiveMessage(messageId: string): Promise<void> {
   await gmailFetch(`messages/${encodeURIComponent(messageId)}/modify`, {
     method: 'POST',
@@ -208,6 +215,17 @@ export async function archiveMessage(messageId: string): Promise<void> {
   });
 }
 
+export async function unarchiveMessage(messageId: string): Promise<void> {
+  await gmailFetch(`messages/${encodeURIComponent(messageId)}/modify`, {
+    method: 'POST',
+    body: JSON.stringify({ addLabelIds: ['INBOX'] })
+  });
+}
+
 export async function trashMessage(messageId: string): Promise<void> {
   await gmailFetch(`messages/${encodeURIComponent(messageId)}/trash`, { method: 'POST' });
+}
+
+export async function untrashMessage(messageId: string): Promise<void> {
+  await gmailFetch(`messages/${encodeURIComponent(messageId)}/untrash`, { method: 'POST' });
 }
