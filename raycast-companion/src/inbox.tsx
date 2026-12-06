@@ -22,21 +22,19 @@ import { extractOtpCode } from './otp';
 
 type FilterMode = 'all' | 'otp' | 'today';
 
-const SENDER_COLORS = [
-  Color.Blue,
-  Color.Green,
-  Color.Orange,
-  Color.Purple,
-  Color.Magenta,
-  Color.Yellow
-];
-
-function pickSenderColor(seed: string): Color {
-  let hash = 0;
-  for (let i = 0; i < seed.length; i += 1) {
-    hash = (hash * 31 + seed.charCodeAt(i)) | 0;
+function pickEmailIcon(msg: GmailMessage, otp: string | null): { source: Icon; tintColor: Color } {
+  if (otp) return { source: Icon.Key, tintColor: Color.Green };
+  const text = `${msg.subject} ${msg.fromName}`.toLowerCase();
+  if (/\b(security|alert|sign-?in|password|suspicious|unrecogni[sz]ed|2fa)\b/.test(text)) {
+    return { source: Icon.Shield, tintColor: Color.Orange };
   }
-  return SENDER_COLORS[Math.abs(hash) % SENDER_COLORS.length];
+  if (/\b(itinerary|flight|pnr|boarding|indigo|airline|booking|trip)\b/.test(text)) {
+    return { source: Icon.Airplane, tintColor: Color.Blue };
+  }
+  if (/\b(card|mandate|payment|invoice|receipt|statement|order|bank|transaction)\b/.test(text)) {
+    return { source: Icon.CreditCard, tintColor: Color.Purple };
+  }
+  return { source: Icon.Envelope, tintColor: Color.SecondaryText };
 }
 
 function formatShortAge(iso: string): string {
@@ -126,7 +124,7 @@ export default function InboxCommand() {
       <List.Item
         key={msg.id}
         id={msg.id}
-        icon={{ source: Icon.Envelope, tintColor: pickSenderColor(msg.fromEmail || msg.fromName) }}
+        icon={pickEmailIcon(msg, otp)}
         title={msg.fromName}
         subtitle={
           showingDetail

@@ -12,21 +12,23 @@ import { useCachedPromise } from '@raycast/utils';
 import { fetchUnreadMessages } from './gmail';
 import { extractOtpCode } from './otp';
 
-const SENDER_COLORS = [
-  Color.Blue,
-  Color.Green,
-  Color.Orange,
-  Color.Purple,
-  Color.Magenta,
-  Color.Yellow
-];
-
-function pickSenderColor(seed: string): Color {
-  let hash = 0;
-  for (let i = 0; i < seed.length; i += 1) {
-    hash = (hash * 31 + seed.charCodeAt(i)) | 0;
+function pickEmailIcon(
+  subject: string,
+  fromName: string,
+  otp: string | null
+): { source: Icon; tintColor: Color } {
+  if (otp) return { source: Icon.Key, tintColor: Color.Green };
+  const text = `${subject} ${fromName}`.toLowerCase();
+  if (/\b(security|alert|sign-?in|password|suspicious|unrecogni[sz]ed|2fa)\b/.test(text)) {
+    return { source: Icon.Shield, tintColor: Color.Orange };
   }
-  return SENDER_COLORS[Math.abs(hash) % SENDER_COLORS.length];
+  if (/\b(itinerary|flight|pnr|boarding|indigo|airline|booking|trip)\b/.test(text)) {
+    return { source: Icon.Airplane, tintColor: Color.Blue };
+  }
+  if (/\b(card|mandate|payment|invoice|receipt|statement|order|bank|transaction)\b/.test(text)) {
+    return { source: Icon.CreditCard, tintColor: Color.Purple };
+  }
+  return { source: Icon.Envelope, tintColor: Color.SecondaryText };
 }
 
 function truncate(text: string, max: number): string {
@@ -95,10 +97,11 @@ export default function MenuBarCommand() {
         ) : (
           messages.slice(0, 7).map((msg) => {
             const sender = cleanSender(msg.fromName, msg.fromEmail);
+            const otp = extractOtpCode(msg.subject, msg.snippet);
             return (
               <MenuBarExtra.Item
                 key={msg.id}
-                icon={{ source: Icon.Envelope, tintColor: pickSenderColor(msg.fromEmail || sender) }}
+                icon={pickEmailIcon(msg.subject, msg.fromName, otp)}
                 title={truncate(sender, 18)}
                 subtitle={`${truncate(msg.subject, 28)} · ${formatShortAge(msg.date)}`}
                 tooltip={`${msg.subject}\n${msg.snippet}`}
