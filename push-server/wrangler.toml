@@ -4,7 +4,7 @@ compatibility_date = "2026-01-01"
 
 [[kv_namespaces]]
 binding = "SUBSCRIPTIONS_KV"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "3973fdc2b0394cc2abb5d25cb27dd11c"
 
 [vars]
 VAPID_SUBJECT = "mailto:arshadmdvr@gmail.com"

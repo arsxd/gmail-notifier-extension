@@ -51,6 +51,7 @@ const pushErrorEl = document.getElementById('push-error');
 
 const DEFAULT_VAPID_PUBLIC_KEY =
   'BPZbGs8L-nl85aFLjp1kJhJChl08S3hMP947jk4vyfYU0ZpJ7YWS7R8McRSSqZkRwrtzOnNx-n2XfkP4KnCx0Nw';
+const DEFAULT_PUSH_WORKER_URL = 'https://gmail-notifier-push-relay.arshadmdvr.workers.dev';
 
 const AVATAR_COLORS = [
   '#D93025', '#1A73E8', '#188038', '#E37400',
@@ -964,8 +965,8 @@ async function refreshUI() {
     if (!pushVapidKeyInput.value) {
       pushVapidKeyInput.value = pushConfig?.vapidPublicKey || DEFAULT_VAPID_PUBLIC_KEY;
     }
-    if (!pushWorkerUrlInput.value && pushConfig?.workerUrl) {
-      pushWorkerUrlInput.value = pushConfig.workerUrl;
+    if (!pushWorkerUrlInput.value) {
+      pushWorkerUrlInput.value = pushConfig?.workerUrl || DEFAULT_PUSH_WORKER_URL;
     }
     if (!pushTopicInput.value && pushConfig?.topicName) {
       pushTopicInput.value = pushConfig.topicName;
