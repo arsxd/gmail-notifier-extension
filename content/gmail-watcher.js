@@ -26,7 +26,14 @@
 
   function isNotifiableView() {
     const hash = (location.hash || '#inbox').toLowerCase();
-    return !IGNORED_HASH_PREFIXES.some((prefix) => hash.startsWith(prefix));
+    // Only treat Inbox / Primary views as notifiable so archived/filtered labels (#all, #label/*) never alert
+    return (
+      hash === '' ||
+      hash === '#inbox' ||
+      hash.startsWith('#inbox/') ||
+      hash === '#category/primary' ||
+      hash.startsWith('#category/primary/')
+    );
   }
 
   function parseTitleUnread(title) {

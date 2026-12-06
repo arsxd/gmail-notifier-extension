@@ -26,6 +26,7 @@ const MAX_SEEN_IDS = 200;
 const MAX_RECENT_EMAILS = 20;
 const INSTANT_CHECK_COOLDOWN_MS = 3000;
 const DEDUP_TTL_MS = 10 * 60 * 1000;
+const MAX_NOTIFY_AGE_MS = 15 * 60 * 1000;
 const OFFSCREEN_PATH = 'offscreen/offscreen.html';
 
 /**
@@ -712,10 +713,19 @@ function checkSingleAccount(idx, settings, configuredAccounts) {
           const seenSet = new Set(existingSeen);
           const newEntries = data.entries.filter((e) => !seenSet.has(e.id));
           if (newEntries.length > 0) {
+            const isRecentEnough = (entry) => {
+              const issuedMs = Date.parse(entry.issued || '');
+              if (Number.isNaN(issuedMs)) return true;
+              return now - issuedMs <= MAX_NOTIFY_AGE_MS;
+            };
             const notifyEntries =
               !settings.enabled || isSnoozed
                 ? []
-                : newEntries.filter((e) => !mutedSet.has((e.authorEmail || '').toLowerCase()));
+                : newEntries.filter(
+                    (e) =>
+                      isRecentEnough(e) &&
+                      !mutedSet.has((e.authorEmail || '').toLowerCase())
+                  );
 
             notificationsToSend = notifyEntries.slice(0, settings.maxNotificationsPerBatch);
             if (notifyEntries.length > settings.maxNotificationsPerBatch) {
