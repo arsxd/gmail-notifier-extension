@@ -40,6 +40,8 @@ body {
   line-height: 1.35;
   background: var(--bg);
   color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 h1 {
@@ -162,6 +164,7 @@ input:focus-visible {
 .seg-badge {
   font-size: 10px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   padding: 1px 6px;
   border-radius: 999px;
   background: var(--accent-soft);

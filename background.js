@@ -654,7 +654,12 @@ function checkSingleAccount(idx, settings, configuredAccounts) {
       const { accountStates: cachedStates = {} } = await chrome.storage.local.get('accountStates');
       const cachedLabel = (cachedStates[key]?.accountLabel || '').toLowerCase();
       if (cachedLabel && cachedLabel === connectedEmail) {
-        const apiData = await fetchUnreadViaApi(idx, settings.feedFilter, connectedEmail);
+        const apiData = await fetchUnreadViaApi(
+          idx,
+          settings.feedFilter,
+          connectedEmail,
+          cachedStates[key]?.recentEmails || []
+        );
         if (apiData?.status === 'ok') {
           data = apiData;
         }
@@ -975,14 +980,19 @@ const ACTIVITY_CHECK_COOLDOWN_MS = 20_000;
 
 async function checkIfStale(minAgeMs = ACTIVITY_CHECK_COOLDOWN_MS) {
   try {
-    const settings = await getSettings();
+    const { settings: storedSettings, pushConfig } = await chrome.storage.local.get([
+      'settings',
+      'pushConfig'
+    ]);
+    const settings = { ...DEFAULT_SETTINGS, ...(storedSettings || {}) };
     if (!settings.enabled) return;
+    const effectiveCooldown = pushConfig?.enabled ? Math.max(minAgeMs, 60_000) : minAgeMs;
     const { lastCheckedAt = 0, lastActivityCheckAt = 0 } = await chrome.storage.session.get([
       'lastCheckedAt',
       'lastActivityCheckAt'
     ]);
     const now = Date.now();
-    if (now - Math.max(lastCheckedAt, lastActivityCheckAt) < minAgeMs) return;
+    if (now - Math.max(lastCheckedAt, lastActivityCheckAt) < effectiveCooldown) return;
     await chrome.storage.session.set({ lastActivityCheckAt: now });
     await checkAllAccounts();
   } catch {
