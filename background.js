@@ -966,6 +966,9 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   }
 });
 
+// Ensure polling alarm stays registered across service worker restarts
+ensureAlarmActive().catch(() => {});
+
 function urlBase64ToUint8Array(base64String) {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
@@ -1227,7 +1230,6 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           if (await consumePolledDedup(dedupKey)) {
             return { ok: true, deduplicated: true };
           }
-          await recordInstantDedup(dedupKey);
 
           const { accountStates = {} } = await chrome.storage.local.get('accountStates');
           const key = String(idx);
@@ -1238,6 +1240,26 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
             unreadCount: 0,
             recentEmails: []
           };
+
+          // Never notify for an already-known unread email re-rendered on PWA reload
+          const incomingThreadMatch = String(email.link || '').match(/#inbox\/([^/?#]+)/);
+          const incomingThreadId = incomingThreadMatch ? incomingThreadMatch[1] : '';
+          const incomingSummaryPrefix = String(email.summary || '').trim().slice(0, 40).toLowerCase();
+          const alreadyInRecent = (prev.recentEmails || []).some((r) => {
+            if (incomingThreadId && String(r.link || '').includes(incomingThreadId)) {
+              const rSummary = String(r.summary || '').trim().slice(0, 40).toLowerCase();
+              return !incomingSummaryPrefix || !rSummary || rSummary === incomingSummaryPrefix;
+            }
+            return (
+              (r.authorEmail || '').toLowerCase() === (email.authorEmail || '').toLowerCase() &&
+              (r.title || '').trim().toLowerCase() === (email.title || '').trim().toLowerCase()
+            );
+          });
+          if (alreadyInRecent) {
+            return { ok: true, deduplicated: true };
+          }
+
+          await recordInstantDedup(dedupKey);
 
           accountStates[key] = {
             ...prev,

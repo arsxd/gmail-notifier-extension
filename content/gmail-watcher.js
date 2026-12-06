@@ -146,11 +146,11 @@
   const seenRowKeys = new Set();
   const pendingRows = new Map(); // Weak/small map of incomplete TR -> { shouldNotify, trackKey }
   let hasSeededInitial = false;
-  let suppressUntil = Date.now() + 2500;
+  let suppressUntil = Date.now() + 5000;
 
   function seedVisibleRows() {
     const rows = document.querySelectorAll('tr.zE');
-    if (rows.length > 0 || document.querySelector('[role="main"]')) {
+    if (rows.length > 0) {
       hasSeededInitial = true;
     }
     rows.forEach((row) => {
@@ -161,9 +161,9 @@
   seedVisibleRows();
 
   window.addEventListener('hashchange', () => {
-    suppressUntil = Date.now() + 1800;
+    suppressUntil = Date.now() + 2500;
     pendingRows.clear();
-    setTimeout(seedVisibleRows, 600);
+    setTimeout(seedVisibleRows, 800);
   });
 
   // 1. Instant DOM row observer
