@@ -2,52 +2,14 @@ import {
   Clipboard,
   Color,
   Icon,
-  Image,
   LaunchType,
   launchCommand,
   MenuBarExtra,
   showHUD
 } from '@raycast/api';
-import { getFavicon, useCachedPromise } from '@raycast/utils';
+import { useCachedPromise } from '@raycast/utils';
 import { fetchUnreadMessages, openGmailUrl } from './gmail';
 import { extractOtpCode } from './otp';
-
-const PERSONAL_DOMAINS = new Set([
-  'gmail.com',
-  'googlemail.com',
-  'yahoo.com',
-  'outlook.com',
-  'hotmail.com',
-  'live.com',
-  'icloud.com',
-  'me.com',
-  'proton.me',
-  'protonmail.com'
-]);
-
-function extractRootDomain(email: string): string {
-  const domain = (email.split('@')[1] || '').toLowerCase().trim();
-  if (!domain) return '';
-  const parts = domain.split('.');
-  if (parts.length <= 2) return domain;
-  const lastTwo = parts.slice(-2).join('.');
-  if (/^(co|com|org|net|ac|gov)\.[a-z]{2}$/.test(lastTwo) && parts.length >= 3) {
-    return parts.slice(-3).join('.');
-  }
-  return lastTwo;
-}
-
-function getEmailIcon(email: string): Image.ImageLike {
-  const rootDomain = extractRootDomain(email);
-  if (!rootDomain || PERSONAL_DOMAINS.has(rootDomain)) {
-    return { source: Icon.PersonCircle, tintColor: Color.Blue };
-  }
-  return getFavicon(`https://${rootDomain}`, {
-    size: 64,
-    mask: Image.Mask.RoundedRectangle,
-    fallback: Icon.Envelope
-  });
-}
 
 function truncate(text: string, max: number): string {
   const clean = text.replace(/\s+/g, ' ').trim();
@@ -96,7 +58,7 @@ export default function MenuBarCommand() {
           {otpMessages.slice(0, 3).map(({ msg, otp }) => (
             <MenuBarExtra.Item
               key={`otp-${msg.id}`}
-              icon={getEmailIcon(msg.fromEmail)}
+              icon={{ source: Icon.Dot, tintColor: Color.Green }}
               title={`Copy ${otp}`}
               subtitle={`${truncate(cleanSender(msg.fromName, msg.fromEmail), 16)} · ${formatShortAge(msg.date)}`}
               tooltip={msg.subject}
@@ -118,7 +80,7 @@ export default function MenuBarCommand() {
             return (
               <MenuBarExtra.Item
                 key={msg.id}
-                icon={getEmailIcon(msg.fromEmail)}
+                icon={{ source: Icon.Dot, tintColor: Color.Blue }}
                 title={truncate(sender, 24)}
                 subtitle={truncate(msg.subject, 36)}
                 tooltip={`${msg.subject} (${formatShortAge(msg.date)})\n${msg.snippet}`}
