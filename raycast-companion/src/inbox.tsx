@@ -126,13 +126,7 @@ export default function InboxCommand() {
         id={msg.id}
         icon={pickEmailIcon(msg, otp)}
         title={msg.fromName}
-        subtitle={
-          showingDetail
-            ? msg.subject.length > 26
-              ? `${msg.subject.slice(0, 25)}…`
-              : msg.subject
-            : msg.subject
-        }
+        subtitle={showingDetail ? undefined : msg.subject}
         accessories={
           showingDetail
             ? [{ text: formatShortAge(msg.date) }]
