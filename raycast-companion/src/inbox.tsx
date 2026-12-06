@@ -165,7 +165,7 @@ export default function InboxCommand() {
         accessories={
           showingDetail
             ? otp
-              ? [{ tag: { value: otp, color: Color.Green } }, { text: formatShortAge(msg.date) }]
+              ? [{ tag: { value: otp, color: Color.Green } }]
               : [{ text: formatShortAge(msg.date) }]
             : accessories
         }
