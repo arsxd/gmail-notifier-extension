@@ -60,7 +60,7 @@ export default function MenuBarCommand() {
               key={`otp-${msg.id}`}
               icon={{ source: Icon.Dot, tintColor: Color.Green }}
               title={`Copy ${otp}`}
-              subtitle={truncate(cleanSender(msg.fromName, msg.fromEmail), 20)}
+              subtitle={`${truncate(cleanSender(msg.fromName, msg.fromEmail), 16)} · ${formatShortAge(msg.date)}`}
               tooltip={msg.subject}
               onAction={async () => {
                 await Clipboard.copy(otp);

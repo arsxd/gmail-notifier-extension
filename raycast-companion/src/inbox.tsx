@@ -160,7 +160,13 @@ export default function InboxCommand() {
             ? { source: Icon.Dot, tintColor: Color.Green }
             : { source: Icon.Dot, tintColor: Color.Blue }
         }
-        title={showingDetail ? msg.subject : displayName}
+        title={
+          showingDetail
+            ? otp
+              ? `${displayName} · ${formatShortAge(msg.date)}`
+              : msg.subject
+            : displayName
+        }
         subtitle={showingDetail ? undefined : msg.subject}
         accessories={
           showingDetail
