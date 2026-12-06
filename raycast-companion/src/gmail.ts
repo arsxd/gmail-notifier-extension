@@ -29,7 +29,7 @@ export async function authorizeGmail(): Promise<string> {
     if (existing.refreshToken && existing.isExpired()) {
       const refreshed = await refreshToken(googleClientId, existing.refreshToken);
       await oauthClient.setTokens(refreshed);
-      return refreshed.accessToken;
+      return refreshed.access_token;
     }
     return existing.accessToken;
   }
@@ -44,7 +44,7 @@ export async function authorizeGmail(): Promise<string> {
   const { authorizationCode } = await oauthClient.authorize(authRequest);
   const tokens = await exchangeCode(googleClientId.trim(), authRequest, authorizationCode);
   await oauthClient.setTokens(tokens);
-  return tokens.accessToken;
+  return tokens.access_token;
 }
 
 async function exchangeCode(
