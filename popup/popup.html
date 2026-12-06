@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gmail Notifier for macOS</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <img src="../icons/icon-48.png" alt="" width="24" height="24">
+      <div>
+        <h1>Gmail Notifier</h1>
+        <p id="last-checked" class="subtle">Checking...</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="open-gmail-top" type="button" class="btn btn-sm" title="Open Gmail" aria-label="Open Gmail">Open Gmail ↗</button>
+    </div>
+  </header>
+
+  <nav class="segmented" role="tablist" aria-label="View">
+    <button id="tab-inbox" type="button" role="tab" aria-selected="true" aria-controls="view-inbox" class="seg-btn">
+      Inbox <span id="total-unread" class="seg-badge">0</span>
+    </button>
+    <button id="tab-settings" type="button" role="tab" aria-selected="false" aria-controls="view-settings" class="seg-btn">
+      Settings
+    </button>
+  </nav>
+
+  <section id="paused-banner" class="snooze-banner" role="status" hidden>
+    <span>Checking paused</span>
+    <button id="resume-checking-btn" type="button" class="btn-link" title="Resume background checking">Resume</button>
+  </section>
+
+  <section id="snooze-banner" class="snooze-banner" hidden>
+    <span id="snooze-text">Alerts muted</span>
+    <button id="resume-snooze" type="button" class="btn-link" title="Unmute notification alerts now">Unmute</button>
+  </section>
+
+  <section id="toast-banner" class="toast-banner" role="status" aria-live="polite" hidden>
+    <span id="toast-text"></span>
+    <button id="toast-action" type="button" class="btn-link"></button>
+  </section>
+
+  <main>
+    <div id="view-inbox" role="tabpanel" aria-labelledby="tab-inbox">
+      <div id="account-summary" class="account-summary"></div>
+
+      <div class="emails-card">
+        <ul id="emails-list" class="emails-list"></ul>
+      </div>
+
+      <div class="toolbar">
+        <button id="check-now" type="button" class="btn btn-icon" title="Refresh unread emails now">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6M13.5 2.5v2.75h-2.75"/>
+          </svg>
+          <span>Refresh</span>
+        </button>
+        <div class="mute-control" title="Mute all notification alerts">
+          <svg class="mute-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9.5 13a1.5 1.5 0 0 1-3 0"/>
+            <path d="M4.2 6.2a4 4 0 0 0-.2 1.3c0 2.6-1.1 3.7-1.5 4.2h9.2"/>
+            <path d="M6.5 3.8A4 4 0 0 1 12 7.5c0 .9.2 1.7.4 2.3"/>
+            <path d="M2.5 2.5l11 11"/>
+          </svg>
+          <select id="mute-select" class="mute-select" aria-label="Mute alerts duration" title="Mute all notification alerts for a set duration">
+            <option value="" selected disabled>Mute alerts…</option>
+            <option value="30">Mute 30m</option>
+            <option value="60">Mute 1h</option>
+            <option value="240">Mute 4h</option>
+            <option value="tomorrow">Until 8 AM</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div id="view-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Accounts</h2>
+          <button id="add-account" type="button" class="btn-link">Add account</button>
+        </div>
+        <ul id="accounts-list" class="accounts-list"></ul>
+        <div id="account-picker" class="account-picker" hidden></div>
+      </section>
+
+      <section id="gmail-api-panel" class="panel">
+        <div class="panel-header">
+          <h2>Gmail Actions</h2>
+          <button id="gmail-api-btn" type="button" class="btn-link">Connect Gmail</button>
+        </div>
+        <p id="gmail-api-status" class="subtle">Mark messages as read or archive them from this popup.</p>
+        <p id="gmail-api-error" class="subtle error-text" hidden></p>
+        <p id="gmail-api-id" class="subtle api-id" hidden></p>
+      </section>
+
+      <section class="panel settings-panel">
+        <h2>Delivery &amp; Alerts</h2>
+        <div class="setting-row">
+          <label for="feed-filter">Notify for</label>
+          <select id="feed-filter">
+            <option value="all">All Inbox Unread</option>
+            <option value="primary">Primary Tab Only</option>
+            <option value="important">Important Only</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <label for="poll-interval">Check every</label>
+          <select id="poll-interval">
+            <option value="0.5">30 seconds</option>
+            <option value="1">1 minute</option>
+            <option value="2">2 minutes</option>
+            <option value="5">5 minutes</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <label for="sound-mode">Sound</label>
+          <select id="sound-mode">
+            <option value="system">macOS Default</option>
+            <option value="chime">Soft Chime</option>
+            <option value="silent">Silent</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <label for="toggle-enabled-switch">Pause background checking</label>
+          <input id="toggle-enabled-switch" type="checkbox" class="switch">
+        </div>
+        <div class="setting-row">
+          <label for="require-interaction">Keep banner until dismissed</label>
+          <input id="require-interaction" type="checkbox" class="switch">
+        </div>
+        <div class="setting-row">
+          <label for="sender-only-banner">Sender only (hide subjects in banners)</label>
+          <input id="sender-only-banner" type="checkbox" class="switch">
+        </div>
+        <div class="setting-row">
+          <label for="show-otp-banner">Show OTP codes in banners</label>
+          <input id="show-otp-banner" type="checkbox" class="switch">
+        </div>
+        <div class="setting-row">
+          <label for="auto-copy-otp">Auto-copy OTP to clipboard</label>
+          <input id="auto-copy-otp" type="checkbox" class="switch">
+        </div>
+        <div class="setting-row">
+          <span>Verify macOS notifications</span>
+          <button id="test-notify" type="button" class="btn btn-sm">Send test notification</button>
+        </div>
+      </section>
+
+      <section class="panel settings-panel">
+        <h2>Appearance</h2>
+        <div class="setting-row">
+          <label for="badge-style">Toolbar indicator</label>
+          <select id="badge-style">
+            <option value="dot">Red Dot</option>
+            <option value="count">Unread Count</option>
+            <option value="none">Off</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <label for="time-format">Time format</label>
+          <select id="time-format">
+            <option value="auto">System Default</option>
+            <option value="24h">24-hour (18:30)</option>
+            <option value="12h">12-hour (6:30 PM)</option>
+          </select>
+        </div>
+      </section>
+
+      <section id="muted-panel" class="panel" hidden>
+        <div class="panel-header">
+          <h2>Muted Senders</h2>
+        </div>
+        <ul id="muted-list" class="muted-list"></ul>
+      </section>
+
+      <footer class="footer">
+        macOS tip: Enable <strong>Google Chrome</strong> in <strong>System Settings → Notifications</strong>.
+      </footer>
+    </div>
+  </main>
+
+  <script src="popup.js" type="module"></script>
+</body>
+</html>

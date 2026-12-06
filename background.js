@@ -1,0 +1,1524 @@
+import { parseGmailAtom } from './lib/atom-parser.js';
+import {
+  createSenderAvatarUrl,
+  createSmartBadgeUrl,
+  createToolbarIconSet
+} from './lib/avatar.js';
+import {
+  archiveEmail,
+  disconnectAuth,
+  fetchFullEmailText,
+  getAuthToken,
+  getConnectedEmail,
+  isGmailApiConnected,
+  isOAuthConfigured,
+  markEmailAsRead,
+  startGmailWatch,
+  stopGmailWatch,
+  unarchiveEmail
+} from './lib/gmail-api.js';
+import { classifyEmail, extractOtpCode, looksLikeOtpEmail } from './lib/otp.js';
+
+const ALARM_NAME = 'poll-gmail-feeds';
+const WATCH_ALARM_NAME = 'renew-gmail-watch';
+const MAX_SEEN_IDS = 200;
+const MAX_RECENT_EMAILS = 20;
+const INSTANT_CHECK_COOLDOWN_MS = 3000;
+const DEDUP_TTL_MS = 10 * 60 * 1000;
+const OFFSCREEN_PATH = 'offscreen/offscreen.html';
+
+/**
+ * Build a normalized deduplication key for an email to avoid duplicate alerts between
+ * instant DOM detection and Atom feed polling.
+ */
+function makeDedupKey(accountIndex, authorEmail, title) {
+  const normEmail = (authorEmail || '').trim().toLowerCase();
+  const normTitle = (title || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  return `${accountIndex}|${normEmail}|${normTitle}`;
+}
+
+function formatNotificationMessage(subject, summary) {
+  const cleanSubject = (subject || '(No subject)').trim();
+  const cleanSummary = (summary || '').trim().slice(0, 240);
+  return cleanSummary ? `${cleanSubject}\n${cleanSummary}` : cleanSubject;
+}
+
+function formatOtpDisplay(otp) {
+  if (/^\d{6}$/.test(otp)) {
+    return `${otp.slice(0, 3)} ${otp.slice(3)}`;
+  }
+  return otp.split('').join(' ');
+}
+
+const CATEGORY_PREFIX = {
+  security: 'Security · ',
+  statement: 'Statement · ',
+  calendar: 'Invite · ',
+  delivery: 'Delivery · '
+};
+
+function buildEmailNotificationOptions(
+  entry,
+  accountLabel,
+  multiAccount,
+  { copiedOk = false, apiConnected = false, showOtpInBanner = true, senderOnlyBanner = false } = {}
+) {
+  if (senderOnlyBanner) {
+    return {
+      kind: 'default',
+      otp: '',
+      apiButtons: apiConnected,
+      title: entry.authorName,
+      message: 'New message',
+      contextMessage: multiAccount ? accountLabel : '',
+      buttons: apiConnected
+        ? [{ title: 'Mark as Read' }, { title: 'Archive' }]
+        : [{ title: 'Mute Sender' }, { title: 'Mute Alerts 1h' }]
+    };
+  }
+
+  const { kind, otp, amount } = classifyEmail(entry.title, entry.summary);
+  if (kind === 'otp' && otp) {
+    const cleanSubject = (entry.title || 'Verification Code').trim();
+    const title = showOtpInBanner ? `${otp} · ${entry.authorName}` : `Verification Code · ${entry.authorName}`;
+    const bodyText = showOtpInBanner ? cleanSubject : 'A verification code is available';
+    return {
+      kind,
+      otp,
+      apiButtons: apiConnected,
+      title,
+      message: copiedOk ? `${bodyText} · Copied ✓` : bodyText,
+      contextMessage: multiAccount ? accountLabel : '',
+      requireInteraction: true,
+      buttons: apiConnected
+        ? [{ title: showOtpInBanner ? `Copy ${otp}` : 'Copy Code' }, { title: 'Mark as Read' }]
+        : [{ title: showOtpInBanner ? `Copy ${otp}` : 'Copy Code' }, { title: 'Open' }]
+    };
+  }
+
+  let titlePrefix = CATEGORY_PREFIX[kind] || '';
+  if (kind === 'transaction') {
+    titlePrefix = amount ? `${amount} · ` : 'Transaction · ';
+  }
+
+  return {
+    kind,
+    otp: '',
+    apiButtons: apiConnected,
+    title: `${titlePrefix}${entry.authorName}`,
+    message: formatNotificationMessage(entry.title, entry.summary),
+    contextMessage: multiAccount ? accountLabel : '',
+    forceRequireInteraction: kind === 'security',
+    buttons: apiConnected
+      ? [{ title: 'Mark as Read' }, { title: 'Archive' }]
+      : [{ title: 'Mute Sender' }, { title: 'Mute Alerts 1h' }]
+  };
+}
+
+async function resolveEntryWithOtpFallback(entry, apiConnected, accountLabel = '') {
+  if (!apiConnected || !looksLikeOtpEmail(entry.title, entry.summary)) return entry;
+  if (extractOtpCode(entry.title, entry.summary)) return entry;
+
+  try {
+    const fullText = await fetchFullEmailText(entry, accountLabel);
+    if (!fullText) return entry;
+    const deepOtp = extractOtpCode(entry.title, fullText);
+    if (!deepOtp) return entry;
+    return { ...entry, summary: fullText };
+  } catch {
+    return entry;
+  }
+}
+
+async function removeEmailFromState(email, settings) {
+  const key = String(email.accountIndex ?? 0);
+  const { accountStates = {} } = await chrome.storage.local.get('accountStates');
+  if (!accountStates[key]) return;
+
+  const nextEmails = (accountStates[key].recentEmails || []).filter(
+    (e) => e.id !== email.id && e.link !== email.link
+  );
+  accountStates[key] = {
+    ...accountStates[key],
+    unreadCount: Math.max(0, (accountStates[key].unreadCount || 1) - 1),
+    recentEmails: nextEmails
+  };
+  await chrome.storage.local.set({ accountStates });
+  const isSnoozed = Boolean(settings.snoozedUntil && Date.now() < settings.snoozedUntil);
+  await updateBadge(accountStates, settings.enabled, isSnoozed, settings.badgeStyle || 'dot');
+}
+
+async function getNotificationIconUrl(notifOpts, authorName, authorEmail) {
+  if (notifOpts.kind && notifOpts.kind !== 'default' && notifOpts.kind !== 'otp') {
+    return createSmartBadgeUrl(notifOpts.kind);
+  }
+  return createSenderAvatarUrl(authorName, authorEmail);
+}
+
+/**
+ * Count-based instant-DOM deduplication so 2 same-subject instant alerts
+ * both get consumed cleanly on the next poll without suppressing a 3rd email.
+ */
+async function consumeInstantDedup(key) {
+  const { recentInstantKeys = {} } = await chrome.storage.session.get('recentInstantKeys');
+  const now = Date.now();
+  const entry = recentInstantKeys[key];
+  if (entry && now - entry.ts < DEDUP_TTL_MS && entry.count > 0) {
+    entry.count -= 1;
+    if (entry.count <= 0) {
+      delete recentInstantKeys[key];
+    }
+    await chrome.storage.session.set({ recentInstantKeys });
+    return true;
+  }
+  return false;
+}
+
+async function recordInstantDedup(key) {
+  const { recentInstantKeys = {} } = await chrome.storage.session.get('recentInstantKeys');
+  const now = Date.now();
+  for (const k of Object.keys(recentInstantKeys)) {
+    if (now - (recentInstantKeys[k]?.ts || 0) >= DEDUP_TTL_MS) {
+      delete recentInstantKeys[k];
+    }
+  }
+  const prev = recentInstantKeys[key];
+  recentInstantKeys[key] = { count: (prev?.count || 0) + 1, ts: now };
+  await chrome.storage.session.set({ recentInstantKeys });
+}
+
+async function recordPolledDedup(key) {
+  const { recentPolledKeys = {} } = await chrome.storage.session.get('recentPolledKeys');
+  const now = Date.now();
+  for (const k of Object.keys(recentPolledKeys)) {
+    if (now - (recentPolledKeys[k]?.ts || 0) >= DEDUP_TTL_MS) {
+      delete recentPolledKeys[k];
+    }
+  }
+  const prev = recentPolledKeys[key];
+  recentPolledKeys[key] = { count: (prev?.count || 0) + 1, ts: now };
+  await chrome.storage.session.set({ recentPolledKeys });
+}
+
+async function consumePolledDedup(key) {
+  const { recentPolledKeys = {} } = await chrome.storage.session.get('recentPolledKeys');
+  const now = Date.now();
+  const entry = recentPolledKeys[key];
+  if (entry && now - entry.ts < DEDUP_TTL_MS && entry.count > 0) {
+    entry.count -= 1;
+    if (entry.count <= 0) {
+      delete recentPolledKeys[key];
+    }
+    await chrome.storage.session.set({ recentPolledKeys });
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Claim a unique row observation across open Gmail tabs so two tabs reporting
+ * the same unread row never fire duplicate alerts.
+ */
+async function claimInstantRow(rowClaimKey) {
+  const { recentInstantRows = {} } = await chrome.storage.session.get('recentInstantRows');
+  const now = Date.now();
+  for (const k of Object.keys(recentInstantRows)) {
+    if (now - recentInstantRows[k] >= DEDUP_TTL_MS) {
+      delete recentInstantRows[k];
+    }
+  }
+  if (recentInstantRows[rowClaimKey]) {
+    return false;
+  }
+  recentInstantRows[rowClaimKey] = now;
+  await chrome.storage.session.set({ recentInstantRows });
+  return true;
+}
+
+/**
+ * Verify that an account index is selected, has a known email address, and matches
+ * the currently authorized Gmail API account before performing any mailbox mutation.
+ */
+async function verifyAuthorizedMailbox(accountIndex, interactive = false) {
+  const settings = await getSettings();
+  const configuredAccounts = Array.isArray(settings.accounts) && settings.accounts.length > 0
+    ? settings.accounts
+    : [0];
+  if (!configuredAccounts.includes(accountIndex)) {
+    return { ok: false, error: 'Account is not selected in Settings' };
+  }
+
+  const { accountStates = {} } = await chrome.storage.local.get('accountStates');
+  const accountLabel = accountStates[String(accountIndex)]?.accountLabel || '';
+  if (!accountLabel.includes('@')) {
+    return { ok: false, error: 'Account email is not known yet — refresh first' };
+  }
+
+  if (!isOAuthConfigured()) {
+    return { ok: false, needsSetup: true, error: 'Add your Google OAuth Client ID in manifest.json' };
+  }
+
+  const connectedEmail = await getConnectedEmail(interactive);
+  if (!connectedEmail) {
+    return { ok: false, error: 'Connect Gmail API in Settings first' };
+  }
+
+  if (accountLabel.toLowerCase() !== connectedEmail.toLowerCase()) {
+    return {
+      ok: false,
+      error: `Gmail API is connected to ${connectedEmail}, not ${accountLabel}`
+    };
+  }
+
+  return { ok: true, accountLabel, connectedEmail };
+}
+
+export const DEFAULT_SETTINGS = {
+  enabled: true,
+  pollIntervalMinutes: 0.5,
+  soundMode: 'system', // 'system' | 'chime' | 'silent'
+  feedFilter: 'all', // 'all' | 'primary' | 'important'
+  requireInteraction: false,
+  badgeStyle: 'dot', // 'dot' | 'count' | 'none'
+  autoCopyOtp: false,
+  showOtpInBanner: true,
+  senderOnlyBanner: false,
+  accounts: [0],
+  maxNotificationsPerBatch: 3,
+  mutedSenders: [],
+  snoozedUntil: 0
+};
+
+/**
+ * Read settings merged with defaults.
+ * @returns {Promise<typeof DEFAULT_SETTINGS>}
+ */
+async function getSettings() {
+  const { settings } = await chrome.storage.local.get('settings');
+  return { ...DEFAULT_SETTINGS, ...(settings || {}) };
+}
+
+/**
+ * Ensure the polling alarm matches current settings.
+ */
+async function syncAlarm() {
+  const settings = await getSettings();
+  await chrome.alarms.clear(ALARM_NAME);
+  if (settings.enabled) {
+    const period = Math.max(0.5, Number(settings.pollIntervalMinutes) || 0.5);
+    chrome.alarms.create(ALARM_NAME, { periodInMinutes: period });
+  }
+}
+
+/**
+ * Extract readable account label from Gmail Atom feed title.
+ * Example: "Gmail - Inbox for alice@gmail.com" -> "alice@gmail.com"
+ * @param {string} feedTitle
+ * @param {number} accountIndex
+ * @returns {string}
+ */
+function extractAccountLabel(feedTitle, accountIndex) {
+  const match = feedTitle.match(/for\s+([^\s]+@[^\s]+)/i);
+  if (match) return match[1];
+  return `Account /u/${accountIndex}`;
+}
+
+/**
+ * Ensure offscreen document exists for audio chime playback and clipboard copy.
+ */
+async function ensureOffscreenDocument() {
+  const offscreenUrl = chrome.runtime.getURL(OFFSCREEN_PATH);
+  const existingContexts = await chrome.runtime.getContexts({
+    contextTypes: ['OFFSCREEN_DOCUMENT'],
+    documentUrls: [offscreenUrl]
+  });
+
+  if (existingContexts.length === 0) {
+    const { creatingOffscreen } = await chrome.storage.session.get('creatingOffscreen');
+    if (!creatingOffscreen) {
+      await chrome.storage.session.set({ creatingOffscreen: true });
+      try {
+        await chrome.offscreen.createDocument({
+          url: OFFSCREEN_PATH,
+          reasons: ['AUDIO_PLAYBACK', 'CLIPBOARD'],
+          justification: 'Play notification chimes and copy OTP codes to the clipboard.'
+        });
+      } catch (err) {
+        if (!String(err?.message || err).includes('Only a single offscreen')) {
+          throw err;
+        }
+      } finally {
+        await chrome.storage.session.set({ creatingOffscreen: false });
+      }
+    }
+  }
+}
+
+async function playChimeSound(accountIndex = 0) {
+  await ensureOffscreenDocument();
+  try {
+    await chrome.runtime.sendMessage({ type: 'PLAY_CHIME', accountIndex });
+  } catch (err) {
+    console.warn('Could not play chime:', err);
+  }
+}
+
+async function copyToClipboard(text) {
+  await ensureOffscreenDocument();
+  try {
+    const res = await chrome.runtime.sendMessage({ type: 'COPY_TEXT', text });
+    return Boolean(res?.ok);
+  } catch (err) {
+    console.warn('Could not copy OTP:', err);
+    return false;
+  }
+}
+
+/**
+ * Create a native macOS notification via chrome.notifications.
+ * @param {{ id: string, title: string, message: string, contextMessage?: string, url: string, accountIndex: number, soundMode: string }} opts
+ */
+async function showNotification({
+  id,
+  title,
+  message,
+  contextMessage,
+  url,
+  accountIndex,
+  soundMode,
+  iconUrl,
+  requireInteraction = false,
+  senderEmail = '',
+  otp = '',
+  apiButtons = false,
+  buttons,
+  stableNotificationId = ''
+}) {
+  const notificationId =
+    stableNotificationId ||
+    `gmail_${accountIndex}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+  await enqueueLocalUpdate(async () => {
+    const { notificationMap = {} } = await chrome.storage.local.get('notificationMap');
+    notificationMap[notificationId] = { url, accountIndex, emailId: id, senderEmail, otp, apiButtons };
+
+    const keys = Object.keys(notificationMap);
+    if (keys.length > 50) {
+      for (const oldKey of keys.slice(0, keys.length - 50)) {
+        delete notificationMap[oldKey];
+      }
+    }
+    await chrome.storage.local.set({ notificationMap });
+  });
+
+  const createOptions = {
+    type: 'basic',
+    iconUrl: iconUrl || chrome.runtime.getURL('icons/icon-128.png'),
+    title: title || 'New Gmail',
+    message: message || '(No subject)',
+    contextMessage: contextMessage || '',
+    priority: 2,
+    requireInteraction,
+    silent: soundMode !== 'system'
+  };
+
+  if (Array.isArray(buttons) && buttons.length > 0) {
+    createOptions.buttons = buttons;
+  }
+
+  await chrome.notifications.create(notificationId, createOptions);
+
+  if (soundMode === 'chime') {
+    await playChimeSound(accountIndex);
+  }
+}
+
+/**
+ * Build the Gmail Atom feed URL for an account index and filter mode.
+ * @param {number} accountIndex
+ * @param {string} feedFilter
+ * @returns {string}
+ */
+function getFeedUrl(accountIndex, feedFilter) {
+  const base = `https://mail.google.com/mail/u/${accountIndex}/feed/atom`;
+  if (feedFilter === 'primary') return `${base}/%5Esmartlabel_personal`;
+  if (feedFilter === 'important') return `${base}/important`;
+  return base;
+}
+
+/**
+ * Fetch and parse the Atom feed for a single Gmail account index.
+ * @param {number} accountIndex
+ * @param {string} feedFilter
+ * @returns {Promise<{ status: string, unreadCount: number, accountLabel: string, entries: Array, error?: string }>}
+ */
+async function fetchAccountFeed(accountIndex, feedFilter = 'all') {
+  const feedUrl = getFeedUrl(accountIndex, feedFilter);
+
+  try {
+    const response = await fetch(feedUrl, {
+      credentials: 'include',
+      cache: 'no-store'
+    });
+
+    if (response.status === 401 || response.status === 403 || response.url.includes('accounts.google.com')) {
+      return {
+        status: 'signed_out',
+        unreadCount: 0,
+        accountLabel: `Account /u/${accountIndex}`,
+        entries: [],
+        error: 'Not signed in to this account in Chrome'
+      };
+    }
+
+    if (!response.ok) {
+      return {
+        status: 'error',
+        unreadCount: 0,
+        accountLabel: `Account /u/${accountIndex}`,
+        entries: [],
+        error: `HTTP ${response.status}`
+      };
+    }
+
+    const xml = await response.text();
+    if (!xml.includes('<feed')) {
+      return {
+        status: 'signed_out',
+        unreadCount: 0,
+        accountLabel: `Account /u/${accountIndex}`,
+        entries: [],
+        error: 'Unexpected response (sign in may be required)'
+      };
+    }
+
+    const parsed = parseGmailAtom(xml, accountIndex);
+    return {
+      status: 'ok',
+      unreadCount: parsed.unreadCount,
+      accountLabel: extractAccountLabel(parsed.feedTitle, accountIndex),
+      entries: parsed.entries
+    };
+  } catch (err) {
+    return {
+      status: 'error',
+      unreadCount: 0,
+      accountLabel: `Account /u/${accountIndex}`,
+      entries: [],
+      error: err?.message || 'Network error'
+    };
+  }
+}
+
+/**
+ * Update extension badge text with total unread count.
+ * @param {Record<string, { status: string, unreadCount: number }>} accountStates
+ * @param {boolean} enabled
+ */
+async function updateBadge(accountStates, enabled, isSnoozed = false, badgeStyle = 'dot') {
+  let badgeText = '';
+  let badgeColor = '#D93025';
+  let total = 0;
+  let okCount = 0;
+  let errorCount = 0;
+  const lines = [];
+
+  for (const state of Object.values(accountStates)) {
+    if (state.status === 'ok') okCount += 1;
+    if (state.status === 'error') errorCount += 1;
+    if (state.status === 'ok' || state.status === 'error') {
+      const count = state.unreadCount || 0;
+      total += count;
+      if (state.accountLabel) {
+        lines.push(`${state.accountLabel}: ${count}`);
+      }
+    }
+  }
+
+  let tooltip = 'Gmail Notifier';
+  let nativeBadge = '';
+  let effectiveStyle = badgeStyle;
+
+  if (!enabled) {
+    badgeText = 'OFF';
+    badgeColor = '#5F6368';
+    tooltip = 'Gmail Notifier (Paused)';
+  } else if (isSnoozed) {
+    badgeText = 'ZZZ';
+    badgeColor = '#5F6368';
+    tooltip = 'Gmail Notifier (Alerts Muted)';
+  } else {
+    if (badgeStyle !== 'none') {
+      badgeText = total <= 0 ? '' : total > 99 ? '99+' : String(total);
+    }
+    if (errorCount > 0 && okCount === 0 && total === 0) {
+      tooltip = "Gmail Notifier — Couldn't check mail";
+    } else if (okCount === 0 && errorCount === 0) {
+      tooltip = 'Gmail Notifier — Checking…';
+    } else {
+      tooltip = total > 0 ? `Gmail Notifier — ${total} unread` : 'Gmail Notifier — All caught up';
+    }
+    if (lines.length === 1 && (okCount > 0 || total > 0)) {
+      const label = lines[0].split(':')[0];
+      tooltip = `${tooltip} (${label})`;
+    } else if (lines.length > 1) {
+      tooltip = `${tooltip}\n${lines.join('\n')}`;
+    }
+    if (badgeStyle === 'count') {
+      nativeBadge = badgeText;
+      effectiveStyle = 'none';
+      badgeText = '';
+    }
+  }
+
+  const nextKey = `${badgeText}|${badgeColor}|${effectiveStyle}|${nativeBadge}|${tooltip}`;
+  const { lastBadgeKey } = await chrome.storage.session.get('lastBadgeKey');
+  if (lastBadgeKey === nextKey) return;
+
+  await chrome.storage.session.set({ lastBadgeKey: nextKey });
+  await chrome.action.setTitle({ title: tooltip });
+  await chrome.action.setBadgeText({ text: nativeBadge });
+  if (nativeBadge) {
+    await chrome.action.setBadgeBackgroundColor({ color: '#D93025' });
+    if (chrome.action.setBadgeTextColor) {
+      await chrome.action.setBadgeTextColor({ color: '#FFFFFF' });
+    }
+  }
+
+  const imageData = createToolbarIconSet(badgeText, badgeColor, effectiveStyle);
+  if (imageData) {
+    await chrome.action.setIcon({ imageData });
+  }
+}
+
+const inFlightByAccount = new Map();
+let localStorageQueue = Promise.resolve();
+
+function enqueueLocalUpdate(fn) {
+  const next = localStorageQueue.then(fn, fn);
+  localStorageQueue = next.catch(() => {});
+  return next;
+}
+
+/**
+ * Single-flight check for one Gmail account so overlapping full refreshes
+ * and tab-activity triggers share the exact same operation and never double-alert.
+ */
+function checkSingleAccount(idx, settings, configuredAccounts) {
+  if (inFlightByAccount.has(idx)) {
+    return inFlightByAccount.get(idx);
+  }
+
+  const task = (async () => {
+    const now = Date.now();
+    const isSnoozed = Boolean(settings.snoozedUntil && now < settings.snoozedUntil);
+    const mutedSet = new Set((settings.mutedSenders || []).map((s) => s.toLowerCase()));
+    const data = await fetchAccountFeed(idx, settings.feedFilter);
+    const key = String(idx);
+
+    let apiConnected = false;
+    let connectedEmail = '';
+    try {
+      apiConnected = await isGmailApiConnected();
+      connectedEmail = apiConnected ? (await getConnectedEmail(false)).toLowerCase() : '';
+    } catch {
+      apiConnected = false;
+      connectedEmail = '';
+    }
+
+    let notificationsToSend = [];
+    let batchOverflow = 0;
+    let accountLabelForBatch = `Account /u/${idx}`;
+
+    await enqueueLocalUpdate(async () => {
+      const { seenIds = {}, accountStates = {} } = await chrome.storage.local.get([
+        'seenIds',
+        'accountStates'
+      ]);
+      const prevAccountState = accountStates[key];
+      const isTransientError = data.status === 'error' && prevAccountState;
+      const recentEmails = isTransientError
+        ? (prevAccountState.recentEmails || [])
+        : (data.entries || []).slice(0, MAX_RECENT_EMAILS).map((e) => ({
+            ...e,
+            accountIndex: idx
+          }));
+
+      const nextAccountState = {
+        accountIndex: idx,
+        status: data.status,
+        accountLabel:
+          data.status === 'ok' ? data.accountLabel : (prevAccountState?.accountLabel || data.accountLabel),
+        unreadCount: isTransientError ? (prevAccountState.unreadCount || 0) : data.unreadCount,
+        recentEmails,
+        lastChecked: now,
+        lastSuccessAt: data.status === 'ok' ? now : (prevAccountState?.lastSuccessAt || 0),
+        error: data.status === 'ok' ? null : (data.error || null)
+      };
+      accountLabelForBatch = nextAccountState.accountLabel;
+
+      const stateChanged =
+        !prevAccountState ||
+        prevAccountState.status !== nextAccountState.status ||
+        prevAccountState.unreadCount !== nextAccountState.unreadCount ||
+        prevAccountState.lastSuccessAt !== nextAccountState.lastSuccessAt ||
+        prevAccountState.recentEmails?.length !== recentEmails.length ||
+        prevAccountState.recentEmails?.[0]?.id !== recentEmails[0]?.id;
+
+      let seenChanged = false;
+      if (data.status === 'ok') {
+        const existingSeen = Array.isArray(seenIds[key]) ? seenIds[key] : null;
+        const currentIds = data.entries.map((e) => e.id);
+
+        if (existingSeen === null) {
+          seenIds[key] = currentIds.slice(0, MAX_SEEN_IDS);
+          seenChanged = true;
+        } else {
+          const seenSet = new Set(existingSeen);
+          const newEntries = data.entries.filter((e) => !seenSet.has(e.id));
+          if (newEntries.length > 0) {
+            const notifyEntries =
+              !settings.enabled || isSnoozed
+                ? []
+                : newEntries.filter((e) => !mutedSet.has((e.authorEmail || '').toLowerCase()));
+
+            notificationsToSend = notifyEntries.slice(0, settings.maxNotificationsPerBatch);
+            if (notifyEntries.length > settings.maxNotificationsPerBatch) {
+              batchOverflow = notifyEntries.length - settings.maxNotificationsPerBatch;
+            }
+
+            // Record non-notified entries (paused/snoozed/muted/overflow) immediately,
+            // but defer notified entries until showNotification() succeeds.
+            const deferredIds = new Set(notificationsToSend.map((e) => e.id));
+            const immediateIds = currentIds.filter((id) => !deferredIds.has(id));
+            if (immediateIds.length > 0) {
+              seenIds[key] = [...new Set([...immediateIds, ...existingSeen])].slice(0, MAX_SEEN_IDS);
+              seenChanged = true;
+            }
+          }
+        }
+      }
+
+      // Prune unselected accounts and save if anything changed
+      const prunedStates = {};
+      for (const accIdx of configuredAccounts) {
+        const k = String(accIdx);
+        if (k === key) {
+          prunedStates[k] = nextAccountState;
+        } else if (accountStates[k]) {
+          prunedStates[k] = accountStates[k];
+        }
+      }
+      const prunedChanged = Object.keys(accountStates).length !== Object.keys(prunedStates).length;
+
+      if (stateChanged || seenChanged || prunedChanged) {
+        await chrome.storage.local.set({ seenIds, accountStates: prunedStates });
+      }
+    });
+
+    const accountMatchesApi = Boolean(
+      connectedEmail && accountLabelForBatch.toLowerCase() === connectedEmail
+    );
+
+    let playedChimeThisBatch = false;
+    const deliveredIds = [];
+    for (const rawEntry of notificationsToSend) {
+      try {
+        const latestSettings = await getSettings();
+        if (!latestSettings.enabled) break;
+        if (latestSettings.snoozedUntil && Date.now() < latestSettings.snoozedUntil) break;
+
+        const dedupKey = makeDedupKey(idx, rawEntry.authorEmail, rawEntry.title);
+        if (await consumeInstantDedup(dedupKey)) {
+          deliveredIds.push(rawEntry.id);
+          continue;
+        }
+
+        const entry = await resolveEntryWithOtpFallback(
+          rawEntry,
+          accountMatchesApi,
+          accountLabelForBatch
+        );
+        const effectiveSoundMode =
+          latestSettings.soundMode === 'chime' && playedChimeThisBatch ? 'silent' : latestSettings.soundMode;
+
+        let copiedOk = false;
+        const preliminaryOtp = extractOtpCode(entry.title, entry.summary);
+        if (preliminaryOtp && latestSettings.autoCopyOtp) {
+          copiedOk = await copyToClipboard(preliminaryOtp);
+        }
+
+        const notifOpts = buildEmailNotificationOptions(
+          entry,
+          accountLabelForBatch,
+          configuredAccounts.length > 1,
+          {
+            copiedOk,
+            apiConnected: accountMatchesApi,
+            showOtpInBanner: latestSettings.showOtpInBanner !== false,
+            senderOnlyBanner: Boolean(latestSettings.senderOnlyBanner)
+          }
+        );
+        const { forceRequireInteraction, ...cleanNotifOpts } = notifOpts;
+        const avatarUrl = await getNotificationIconUrl(notifOpts, entry.authorName, entry.authorEmail);
+        const stableNotificationId = `gmail_${idx}_${rawEntry.id.slice(-32)}`;
+        await showNotification({
+          id: entry.id,
+          stableNotificationId,
+          ...cleanNotifOpts,
+          requireInteraction:
+            Boolean(latestSettings.requireInteraction) ||
+            Boolean(notifOpts.requireInteraction) ||
+            Boolean(forceRequireInteraction),
+          url: entry.link,
+          accountIndex: idx,
+          soundMode: effectiveSoundMode,
+          iconUrl: avatarUrl,
+          senderEmail: entry.authorEmail || ''
+        });
+        if (effectiveSoundMode === 'chime') {
+          playedChimeThisBatch = true;
+        }
+        await recordPolledDedup(dedupKey);
+        deliveredIds.push(rawEntry.id);
+      } catch (err) {
+        console.warn('[Gmail Notifier] Failed to deliver notification:', err?.message || err);
+      }
+    }
+
+    if (deliveredIds.length > 0) {
+      await enqueueLocalUpdate(async () => {
+        const { seenIds = {} } = await chrome.storage.local.get('seenIds');
+        const existingSeen = Array.isArray(seenIds[key]) ? seenIds[key] : [];
+        seenIds[key] = [...new Set([...deliveredIds, ...existingSeen])].slice(0, MAX_SEEN_IDS);
+        await chrome.storage.local.set({ seenIds });
+      });
+    }
+
+    if (batchOverflow > 0) {
+      try {
+        const latestSettings = await getSettings();
+        if (latestSettings.enabled && !(latestSettings.snoozedUntil && Date.now() < latestSettings.snoozedUntil)) {
+          await showNotification({
+            id: `batch_${idx}_${Date.now()}`,
+            title: accountLabelForBatch,
+            message: `+${batchOverflow} more new unread email${batchOverflow > 1 ? 's' : ''}`,
+            contextMessage: 'Click to open Gmail',
+            url: `https://mail.google.com/mail/u/${idx}/#inbox`,
+            accountIndex: idx,
+            soundMode: 'silent',
+            requireInteraction: Boolean(latestSettings.requireInteraction)
+          });
+        }
+      } catch (err) {
+        console.warn('[Gmail Notifier] Failed to deliver overflow notification:', err?.message || err);
+      }
+    }
+  })().finally(() => {
+    inFlightByAccount.delete(idx);
+  });
+
+  inFlightByAccount.set(idx, task);
+  return task;
+}
+
+/**
+ * Poll configured Gmail accounts (or a specific subset) with per-account single-flight coalescing.
+ * @param {number[] | null} targetAccounts
+ */
+async function checkAllAccounts(targetAccounts = null, { force = false } = {}) {
+  const settings = await getSettings();
+  if (!settings.enabled && !force) {
+    const { accountStates = {} } = await chrome.storage.local.get('accountStates');
+    await updateBadge(accountStates, false, false, settings.badgeStyle || 'dot');
+    return { ok: true, skipped: true };
+  }
+
+  const now = Date.now();
+  const isSnoozed = Boolean(settings.snoozedUntil && now < settings.snoozedUntil);
+  if (settings.snoozedUntil && !isSnoozed) {
+    await chrome.storage.local.set({ settings: { ...settings, snoozedUntil: 0 } });
+  }
+
+  const configuredAccounts = Array.isArray(settings.accounts) && settings.accounts.length > 0
+    ? settings.accounts
+    : [0];
+  const accountsToPoll = Array.isArray(targetAccounts)
+    ? configuredAccounts.filter((idx) => targetAccounts.includes(idx))
+    : configuredAccounts;
+
+  if (accountsToPoll.length === 0) {
+    return { ok: true, skipped: true };
+  }
+
+  await Promise.all(
+    accountsToPoll.map((idx) => checkSingleAccount(idx, settings, configuredAccounts))
+  );
+
+  const { accountStates = {} } = await chrome.storage.local.get('accountStates');
+  const anySucceeded = Object.values(accountStates).some((s) => s.status === 'ok' && s.lastSuccessAt === now);
+  if (anySucceeded) {
+    await chrome.storage.session.set({ lastCheckedAt: now });
+  }
+  await updateBadge(accountStates, settings.enabled, isSnoozed, settings.badgeStyle || 'dot');
+  return { ok: true, accountStates };
+}
+
+/**
+ * Focus an existing Gmail PWA window or tab for the given account, or open a new tab.
+ * Prefers PWA ('app') windows over regular browser tabs when both are open.
+ * @param {string} targetUrl
+ * @param {number} accountIndex
+ */
+async function openOrFocusGmail(targetUrl, accountIndex) {
+  const [tabs, windows] = await Promise.all([
+    chrome.tabs.query({ url: 'https://mail.google.com/*' }),
+    chrome.windows.getAll({ populate: false })
+  ]);
+
+  const windowTypeById = new Map(windows.map((w) => [w.id, w.type]));
+  const accountPrefix = `/mail/u/${accountIndex}/`;
+  const matchingTabs = tabs.filter((t) => {
+    if (!t.url) return false;
+    if (t.url.includes(accountPrefix)) return true;
+    return accountIndex === 0 && t.url.includes('/mail/') && !/\/mail\/u\/\d+/.test(t.url);
+  });
+
+  const pwaTab = matchingTabs.find((t) => windowTypeById.get(t.windowId) === 'app');
+  const targetTab = pwaTab || matchingTabs[0];
+
+  if (targetTab) {
+    await chrome.windows.update(targetTab.windowId, { focused: true });
+    await chrome.tabs.update(targetTab.id, { active: true, url: targetUrl });
+  } else {
+    await chrome.tabs.create({ url: targetUrl });
+  }
+}
+
+// --- Top-level synchronous event listeners ---
+
+chrome.runtime.onInstalled.addListener(async (details) => {
+  if (details.reason === 'install') {
+    await chrome.storage.local.set({ settings: DEFAULT_SETTINGS });
+  }
+  await syncAlarm();
+  await checkAllAccounts();
+});
+
+chrome.runtime.onStartup.addListener(async () => {
+  await syncAlarm();
+  await checkAllAccounts();
+});
+
+chrome.alarms.onAlarm.addListener(async (alarm) => {
+  if (alarm.name === ALARM_NAME) {
+    await checkAllAccounts();
+  } else if (alarm.name === WATCH_ALARM_NAME) {
+    await renewGmailWatchIfConfigured();
+  }
+});
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(base64);
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i += 1) {
+    out[i] = raw.charCodeAt(i);
+  }
+  return out;
+}
+
+async function enablePushWatch({ workerUrl, vapidPublicKey, topicName }) {
+  const cleanUrl = String(workerUrl || '').trim().replace(/\/+$/, '');
+  const cleanVapid = String(vapidPublicKey || '').trim();
+  const cleanTopic = String(topicName || '').trim();
+  if (!cleanUrl || !cleanVapid || !cleanTopic) {
+    return { ok: false, error: 'Worker URL, VAPID public key, and Pub/Sub topic are required' };
+  }
+  if (!self.registration?.pushManager) {
+    return { ok: false, error: 'Web Push is unavailable in this browser context' };
+  }
+  const connected = await isGmailApiConnected();
+  if (!connected) {
+    return { ok: false, error: 'Connect Gmail OAuth first' };
+  }
+  const email = (await getConnectedEmail(false)).toLowerCase();
+  if (!email) {
+    return { ok: false, error: 'Could not verify connected Gmail address' };
+  }
+
+  let subscription = await self.registration.pushManager.getSubscription();
+  if (!subscription) {
+    subscription = await self.registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(cleanVapid)
+    });
+  }
+
+  const regRes = await fetch(`${cleanUrl}/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, subscription: subscription.toJSON() })
+  });
+  if (!regRes.ok) {
+    return { ok: false, error: `Push relay returned HTTP ${regRes.status}` };
+  }
+
+  const watchRes = await startGmailWatch(cleanTopic, email);
+  if (!watchRes.ok) {
+    return { ok: false, error: watchRes.error || 'Gmail users.watch failed' };
+  }
+
+  await chrome.storage.local.set({
+    pushConfig: {
+      enabled: true,
+      workerUrl: cleanUrl,
+      vapidPublicKey: cleanVapid,
+      topicName: cleanTopic,
+      email
+    }
+  });
+  await chrome.alarms.clear(WATCH_ALARM_NAME);
+  chrome.alarms.create(WATCH_ALARM_NAME, { periodInMinutes: 6 * 24 * 60 });
+  return { ok: true, email };
+}
+
+async function disablePushWatch() {
+  const { pushConfig } = await chrome.storage.local.get('pushConfig');
+  await chrome.alarms.clear(WATCH_ALARM_NAME);
+  try {
+    const sub = await self.registration?.pushManager?.getSubscription();
+    if (sub) await sub.unsubscribe();
+  } catch {
+    // Ignore
+  }
+  if (pushConfig?.email) {
+    try {
+      await stopGmailWatch(pushConfig.email);
+    } catch {
+      // Ignore
+    }
+  }
+  await chrome.storage.local.remove('pushConfig');
+  return { ok: true };
+}
+
+async function renewGmailWatchIfConfigured() {
+  const { pushConfig } = await chrome.storage.local.get('pushConfig');
+  if (!pushConfig?.enabled) return;
+  try {
+    await enablePushWatch(pushConfig);
+  } catch (err) {
+    console.warn('[Gmail Notifier] Failed to renew Gmail watch:', err?.message || err);
+  }
+}
+
+self.addEventListener('push', (event) => {
+  event.waitUntil((async () => {
+    const settings = await getSettings();
+    if (!settings.enabled) return;
+    await checkAllAccounts(null, { force: true });
+  })());
+});
+
+chrome.notifications.onClicked.addListener(async (notificationId) => {
+  const { notificationMap = {} } = await chrome.storage.local.get('notificationMap');
+  const info = notificationMap[notificationId];
+  if (info?.emailId?.startsWith('test_')) {
+    await chrome.notifications.clear(notificationId);
+    return;
+  }
+  if (!info) {
+    // Destination lost: open Gmail root rather than guessing account 0
+    await chrome.tabs.create({ url: 'https://mail.google.com/mail/' });
+    await chrome.notifications.clear(notificationId);
+    return;
+  }
+  const accountIndex = info.accountIndex ?? 0;
+  const targetUrl = info.url || `https://mail.google.com/mail/u/${accountIndex}/#inbox`;
+
+  await openOrFocusGmail(targetUrl, accountIndex);
+  await chrome.notifications.clear(notificationId);
+});
+
+chrome.notifications.onButtonClicked.addListener(async (notificationId, buttonIndex) => {
+  const { notificationMap = {}, accountStates = {} } = await chrome.storage.local.get([
+    'notificationMap',
+    'accountStates'
+  ]);
+  const info = notificationMap[notificationId];
+  if (info?.emailId?.startsWith('test_')) {
+    await chrome.notifications.clear(notificationId);
+    return;
+  }
+  const settings = await getSettings();
+
+  if (info?.otp) {
+    if (buttonIndex === 0) {
+      await copyToClipboard(info.otp);
+    } else if (buttonIndex === 1) {
+      if (info.apiButtons) {
+        const authCheck = await verifyAuthorizedMailbox(info.accountIndex ?? 0, false);
+        if (authCheck.ok) {
+          const res = await markEmailAsRead({ link: info.url }, false);
+          if (res.ok) {
+            await removeEmailFromState(
+              { id: info.emailId, link: info.url, accountIndex: info.accountIndex },
+              settings
+            );
+          }
+        }
+      } else {
+        const accountIndex = info.accountIndex ?? 0;
+        const targetUrl = info.url || `https://mail.google.com/mail/u/${accountIndex}/#inbox`;
+        await openOrFocusGmail(targetUrl, accountIndex);
+      }
+    }
+  } else if (info?.apiButtons) {
+    const authCheck = await verifyAuthorizedMailbox(info.accountIndex ?? 0, false);
+    if (authCheck.ok) {
+      const emailPayload = { id: info.emailId, link: info.url, accountIndex: info.accountIndex };
+      const res =
+        buttonIndex === 0
+          ? await markEmailAsRead(emailPayload, false)
+          : await archiveEmail(emailPayload, false);
+      if (res.ok) {
+        await removeEmailFromState(emailPayload, settings);
+      }
+    }
+  } else if (buttonIndex === 0 && info?.senderEmail) {
+    const email = info.senderEmail.toLowerCase();
+    const muted = Array.isArray(settings.mutedSenders) ? settings.mutedSenders : [];
+    if (!muted.includes(email)) {
+      await chrome.storage.local.set({
+        settings: { ...settings, mutedSenders: [...muted, email] }
+      });
+    }
+  } else if (buttonIndex === 1) {
+    const snoozedUntil = Date.now() + 60 * 60 * 1000;
+    await chrome.storage.local.set({
+      settings: { ...settings, snoozedUntil }
+    });
+    await updateBadge(accountStates, settings.enabled, true);
+  }
+
+  await chrome.notifications.clear(notificationId);
+});
+
+chrome.notifications.onClosed.addListener(async (notificationId) => {
+  const { notificationMap = {} } = await chrome.storage.local.get('notificationMap');
+  if (notificationMap[notificationId]) {
+    delete notificationMap[notificationId];
+    await chrome.storage.local.set({ notificationMap });
+  }
+});
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  (async () => {
+    try {
+      if (message?.type === 'CHECK_NOW') {
+        const result = await checkAllAccounts(null, { force: true });
+        sendResponse(result);
+        return;
+      }
+
+      if (message?.type === 'MUTE_SENDER' || message?.type === 'UNMUTE_SENDER') {
+        const email = (message.email || '').trim().toLowerCase();
+        if (!email) {
+          sendResponse({ ok: false, error: 'Missing email' });
+          return;
+        }
+        await enqueueLocalUpdate(async () => {
+          const settings = await getSettings();
+          const current = Array.isArray(settings.mutedSenders) ? settings.mutedSenders : [];
+          const nextMuted =
+            message.type === 'MUTE_SENDER'
+              ? (current.includes(email) ? current : [...current, email])
+              : current.filter((m) => m !== email);
+          await chrome.storage.local.set({ settings: { ...settings, mutedSenders: nextMuted } });
+        });
+        sendResponse({ ok: true, email });
+        return;
+      }
+
+      if (message?.type === 'INSTANT_EMAIL_DETECTED') {
+        const result = await enqueueLocalUpdate(async () => {
+          const settings = await getSettings();
+          const configuredAccounts = Array.isArray(settings.accounts) && settings.accounts.length > 0
+            ? settings.accounts
+            : [0];
+          const email = message.email;
+          const idx = message.accountIndex ?? 0;
+          const now = Date.now();
+          const isSnoozed = Boolean(settings.snoozedUntil && now < settings.snoozedUntil);
+          const mutedSet = new Set((settings.mutedSenders || []).map((s) => s.toLowerCase()));
+
+          if (
+            !settings.enabled ||
+            !configuredAccounts.includes(idx) ||
+            isSnoozed ||
+            !email ||
+            mutedSet.has((email.authorEmail || '').toLowerCase()) ||
+            (settings.feedFilter === 'important' && email.isImportant === false)
+          ) {
+            return { ok: true, skipped: true };
+          }
+
+          if (settings.feedFilter === 'important' && email.isImportant === null) {
+            return { fallbackToFeed: true, idx };
+          }
+
+          const rowClaimKey = `${idx}|${email.key || makeDedupKey(idx, email.authorEmail, email.title)}`;
+          const claimed = await claimInstantRow(rowClaimKey);
+          if (!claimed) {
+            return { ok: true, deduplicated: true };
+          }
+
+          const dedupKey = makeDedupKey(idx, email.authorEmail, email.title);
+          if (await consumePolledDedup(dedupKey)) {
+            return { ok: true, deduplicated: true };
+          }
+          await recordInstantDedup(dedupKey);
+
+          const { accountStates = {} } = await chrome.storage.local.get('accountStates');
+          const key = String(idx);
+          const prev = accountStates[key] || {
+            accountIndex: idx,
+            status: 'ok',
+            accountLabel: `Account /u/${idx}`,
+            unreadCount: 0,
+            recentEmails: []
+          };
+
+          accountStates[key] = {
+            ...prev,
+            status: 'ok',
+            unreadCount: (prev.unreadCount || 0) + 1,
+            lastChecked: now,
+            recentEmails: [
+              {
+                id: `instant_${now}`,
+                title: email.title,
+                summary: email.summary,
+                issued: new Date(now).toISOString(),
+                link: email.link,
+                authorName: email.authorName,
+                authorEmail: email.authorEmail,
+                accountIndex: idx
+              },
+              ...(prev.recentEmails || [])
+            ].slice(0, MAX_RECENT_EMAILS)
+          };
+          await chrome.storage.local.set({ accountStates });
+          await chrome.storage.session.set({ lastCheckedAt: now });
+          await updateBadge(accountStates, settings.enabled, false, settings.badgeStyle || 'dot');
+
+          return { settings, configuredAccounts, email, idx, now, prev };
+        });
+
+        if (result.fallbackToFeed) {
+          const checkRes = await checkAllAccounts([result.idx]);
+          sendResponse(checkRes);
+          return;
+        }
+
+        if (result.skipped || result.deduplicated) {
+          sendResponse(result);
+          return;
+        }
+
+        const { settings, configuredAccounts, email, idx, now, prev } = result;
+        let connectedEmail = '';
+        try {
+          const apiConnected = await isGmailApiConnected();
+          connectedEmail = apiConnected ? (await getConnectedEmail(false)).toLowerCase() : '';
+        } catch {
+          connectedEmail = '';
+        }
+        const accountMatchesApi = Boolean(
+          connectedEmail && prev.accountLabel.toLowerCase() === connectedEmail
+        );
+
+        const resolvedEmail = await resolveEntryWithOtpFallback(email, accountMatchesApi, prev.accountLabel);
+        const preliminaryOtp = extractOtpCode(resolvedEmail.title, resolvedEmail.summary);
+        let copiedOk = false;
+        if (preliminaryOtp && settings.autoCopyOtp) {
+          copiedOk = await copyToClipboard(preliminaryOtp);
+        }
+
+        const multiAccount = configuredAccounts.length > 1;
+        const notifOpts = buildEmailNotificationOptions(
+          resolvedEmail,
+          prev.accountLabel,
+          multiAccount,
+          {
+            copiedOk,
+            apiConnected: accountMatchesApi,
+            showOtpInBanner: settings.showOtpInBanner !== false,
+            senderOnlyBanner: Boolean(settings.senderOnlyBanner)
+          }
+        );
+        const { forceRequireInteraction, ...cleanNotifOpts } = notifOpts;
+        const instantIconUrl = await getNotificationIconUrl(notifOpts, email.authorName, email.authorEmail);
+        await showNotification({
+          id: `instant_${idx}_${now}`,
+          ...cleanNotifOpts,
+          requireInteraction:
+            Boolean(settings.requireInteraction) ||
+            Boolean(notifOpts.requireInteraction) ||
+            Boolean(forceRequireInteraction),
+          url: email.link,
+          accountIndex: idx,
+          soundMode: settings.soundMode,
+          iconUrl: instantIconUrl,
+          senderEmail: email.authorEmail || ''
+        });
+        sendResponse({ ok: true, instant: true });
+        return;
+      }
+
+      if (message?.type === 'MARK_AS_READ' || message?.type === 'ARCHIVE_EMAIL') {
+        const email = message.email;
+        const authCheck = await verifyAuthorizedMailbox(email?.accountIndex ?? 0, true);
+        if (!authCheck.ok) {
+          sendResponse(authCheck);
+          return;
+        }
+
+        const isArchive = message.type === 'ARCHIVE_EMAIL';
+        const result = isArchive ? await archiveEmail(email, true) : await markEmailAsRead(email, true);
+        if (result.ok) {
+          await removeEmailFromState(email, await getSettings());
+        }
+        sendResponse(result);
+        return;
+      }
+
+      if (message?.type === 'UNARCHIVE_EMAIL') {
+        const email = message.email;
+        const authCheck = await verifyAuthorizedMailbox(email?.accountIndex ?? 0, true);
+        if (!authCheck.ok) {
+          sendResponse(authCheck);
+          return;
+        }
+        const result = await unarchiveEmail(email, true);
+        if (result.ok) {
+          await checkAllAccounts([email.accountIndex ?? 0]);
+        }
+        sendResponse(result);
+        return;
+      }
+
+      if (message?.type === 'FETCH_EMAIL_BODY') {
+        const email = message.email;
+        const authCheck = await verifyAuthorizedMailbox(email?.accountIndex ?? 0, false);
+        if (!authCheck.ok) {
+          sendResponse(authCheck);
+          return;
+        }
+        const text = await fetchFullEmailText(email, authCheck.connectedEmail);
+        sendResponse({ ok: true, text });
+        return;
+      }
+
+      if (message?.type === 'ENABLE_PUSH_WATCH') {
+        const result = await enablePushWatch(message.config || {});
+        sendResponse(result);
+        return;
+      }
+
+      if (message?.type === 'DISABLE_PUSH_WATCH') {
+        const result = await disablePushWatch();
+        sendResponse(result);
+        return;
+      }
+
+      if (message?.type === 'GET_GMAIL_API_STATUS') {
+        const configured = isOAuthConfigured();
+        let connected = false;
+        let connectedEmail = '';
+        if (configured) {
+          try {
+            connected = Boolean(await getAuthToken(false));
+            if (connected) {
+              connectedEmail = await getConnectedEmail(false);
+            }
+          } catch {
+            connected = false;
+          }
+        }
+        sendResponse({ ok: true, configured, connected, connectedEmail, extensionId: chrome.runtime.id });
+        return;
+      }
+
+      if (message?.type === 'CONNECT_GMAIL_API') {
+        if (!isOAuthConfigured()) {
+          sendResponse({ ok: false, needsSetup: true, error: 'Add your OAuth Client ID in manifest.json' });
+          return;
+        }
+        try {
+          const token = await getAuthToken(true);
+          const connectedEmail = token ? await getConnectedEmail(true) : '';
+          sendResponse({ ok: Boolean(token), connected: Boolean(token), connectedEmail });
+        } catch (err) {
+          sendResponse({ ok: false, error: err?.message || 'Authorization cancelled' });
+        }
+        return;
+      }
+
+      if (message?.type === 'DISCONNECT_GMAIL_API') {
+        await disconnectAuth();
+        sendResponse({ ok: true, connected: false, connectedEmail: '' });
+        return;
+      }
+
+      if (message?.type === 'DISCOVER_GMAIL_ACCOUNTS') {
+        const settings = await getSettings();
+        const existing = new Set(settings.accounts || [0]);
+        const slots = [0, 1, 2, 3, 4, 5].filter((i) => !existing.has(i));
+        const checks = await Promise.all(
+          slots.map(async (idx) => {
+            const data = await fetchAccountFeed(idx, 'all');
+            return {
+              accountIndex: idx,
+              status: data.status,
+              accountLabel: data.accountLabel
+            };
+          })
+        );
+        const available = checks.filter((c) => c.status === 'ok');
+        const allFailed = slots.length > 0 && checks.every((c) => c.status === 'error');
+        if (allFailed) {
+          sendResponse({ ok: false, error: "Couldn't check accounts" });
+          return;
+        }
+        sendResponse({ ok: true, available });
+        return;
+      }
+
+      if (message?.type === 'GMAIL_TITLE_COUNT') {
+        const settings = await getSettings();
+        const configuredAccounts = Array.isArray(settings.accounts) && settings.accounts.length > 0
+          ? settings.accounts
+          : [0];
+        const idx = message.accountIndex ?? 0;
+        if (
+          !settings.enabled ||
+          !configuredAccounts.includes(idx) ||
+          settings.feedFilter !== 'all' ||
+          typeof message.unreadCount !== 'number' ||
+          Number.isNaN(message.unreadCount)
+        ) {
+          sendResponse({ ok: true, skipped: true });
+          return;
+        }
+        const key = String(idx);
+        const { accountStates = {} } = await chrome.storage.local.get('accountStates');
+        if (accountStates[key] && accountStates[key].unreadCount !== message.unreadCount) {
+          accountStates[key] = {
+            ...accountStates[key],
+            unreadCount: Math.max(0, Number(message.unreadCount) || 0)
+          };
+          await chrome.storage.local.set({ accountStates });
+          const isSnoozed = Boolean(settings.snoozedUntil && Date.now() < settings.snoozedUntil);
+          await updateBadge(accountStates, settings.enabled, isSnoozed, settings.badgeStyle || 'dot');
+        }
+        sendResponse({ ok: true });
+        return;
+      }
+
+      if (message?.type === 'GMAIL_TAB_ACTIVITY') {
+        const settings = await getSettings();
+        const configuredAccounts = Array.isArray(settings.accounts) && settings.accounts.length > 0
+          ? settings.accounts
+          : [0];
+        const idx = message.accountIndex ?? 0;
+        if (!settings.enabled || !configuredAccounts.includes(idx)) {
+          sendResponse({ ok: true, skipped: true });
+          return;
+        }
+        const { lastInstantCheckAt = 0 } = await chrome.storage.session.get('lastInstantCheckAt');
+        const now = Date.now();
+        if (now - lastInstantCheckAt < INSTANT_CHECK_COOLDOWN_MS) {
+          sendResponse({ ok: true, throttled: true });
+          return;
+        }
+        await chrome.storage.session.set({ lastInstantCheckAt: now });
+        const result = await checkAllAccounts([idx]);
+        sendResponse(result);
+        return;
+      }
+
+      if (message?.type === 'UPDATE_SETTINGS') {
+        const current = await getSettings();
+        const patch = message.settings || {};
+        const next = { ...current, ...patch };
+        const storageUpdates = { settings: next };
+
+        const filterChanged = Boolean(patch.feedFilter && patch.feedFilter !== current.feedFilter);
+        const accountsChanged = Boolean(
+          patch.accounts && JSON.stringify(patch.accounts) !== JSON.stringify(current.accounts)
+        );
+        const alarmChanged =
+          ('enabled' in patch && patch.enabled !== current.enabled) ||
+          ('pollIntervalMinutes' in patch && patch.pollIntervalMinutes !== current.pollIntervalMinutes);
+        const needsFetch = filterChanged || accountsChanged || (patch.enabled === true && !current.enabled);
+
+        if (filterChanged) {
+          storageUpdates.seenIds = {};
+        }
+        await chrome.storage.local.set(storageUpdates);
+
+        if (alarmChanged) {
+          await syncAlarm();
+        }
+
+        if (needsFetch) {
+          const result = await checkAllAccounts();
+          sendResponse({ ok: true, settings: next, ...result });
+        } else {
+          const { accountStates = {} } = await chrome.storage.local.get('accountStates');
+          const isSnoozed = Boolean(next.snoozedUntil && Date.now() < next.snoozedUntil);
+          await updateBadge(accountStates, next.enabled, isSnoozed, next.badgeStyle || 'dot');
+          sendResponse({ ok: true, settings: next });
+        }
+        return;
+      }
+
+      if (message?.type === 'TEST_NOTIFICATION') {
+        const settings = await getSettings();
+        const avatarUrl = await createSenderAvatarUrl('Gmail Notifier', 'test@gmail.com');
+        await showNotification({
+          id: `test_${Date.now()}`,
+          title: 'Gmail Notifier test',
+          message: 'Native macOS alerts are working!',
+          contextMessage: '',
+          url: '',
+          accountIndex: settings.accounts?.[0] ?? 0,
+          soundMode: settings.soundMode,
+          iconUrl: avatarUrl,
+          requireInteraction: Boolean(settings.requireInteraction),
+          senderEmail: '',
+          buttons: [{ title: 'Dismiss' }]
+        });
+        sendResponse({ ok: true });
+        return;
+      }
+
+      if (message?.type === 'OPEN_GMAIL') {
+        const accountIndex = message.accountIndex ?? 0;
+        const url = message.url || `https://mail.google.com/mail/u/${accountIndex}/#inbox`;
+        await openOrFocusGmail(url, accountIndex);
+        sendResponse({ ok: true });
+        return;
+      }
+
+      sendResponse({ ok: false, error: 'Unknown message type' });
+    } catch (err) {
+      console.error('Service worker message error:', err);
+      sendResponse({ ok: false, error: err?.message || String(err) });
+    }
+  })();
+  return true;
+});

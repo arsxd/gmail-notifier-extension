@@ -1,0 +1,114 @@
+/**
+ * Zero-cost Cloudflare Worker relay for Gmail Pub/Sub -> Web Push wake-ups.
+ *
+ * Security & privacy design:
+ * - Stores ONLY { emailAddress -> Web Push endpoint/keys } in Cloudflare KV (no OAuth tokens, no email content).
+ * - Receives Google Cloud Pub/Sub push messages ({ message: { data: base64({ emailAddress, historyId }) } }).
+ * - Sends an unencrypted/empty VAPID-authenticated Web Push wake-up to the extension's push endpoint.
+ *
+ * Required Wrangler secrets/vars:
+ * - PUBSUB_SHARED_SECRET: random token passed as ?token=... in the Pub/Sub push subscription URL
+ * - VAPID_SUBJECT: e.g. "mailto:you@example.com"
+ * - VAPID_PUBLIC_KEY: base64url P-256 public key
+ * - VAPID_PRIVATE_KEY_JWK: JSON string of P-256 private JWK (from crypto.subtle.generateKey)
+ * - SUBSCRIPTIONS_KV: Cloudflare KV namespace binding
+ */
+
+function base64UrlEncode(bytes) {
+  const bin = String.fromCharCode(...new Uint8Array(bytes));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+async function createVapidJwt(audience, subject, privateJwkJson) {
+  const header = base64UrlEncode(new TextEncoder().encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
+  const exp = Math.floor(Date.now() / 1000) + 12 * 3600;
+  const payload = base64UrlEncode(new TextEncoder().encode(JSON.stringify({ aud: audience, exp, sub: subject })));
+  const unsigned = `${header}.${payload}`;
+
+  const key = await crypto.subtle.importKey(
+    'jwk',
+    JSON.parse(privateJwkJson),
+    { name: 'ECDSA', namedCurve: 'P-256' },
+    false,
+    ['sign']
+  );
+  const sig = await crypto.subtle.sign(
+    { name: 'ECDSA', hash: 'SHA-256' },
+    key,
+    new TextEncoder().encode(unsigned)
+  );
+  return `${unsigned}.${base64UrlEncode(sig)}`;
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+
+    if (request.method === 'POST' && url.pathname === '/register') {
+      const body = await request.json().catch(() => null);
+      const email = String(body?.email || '').trim().toLowerCase();
+      const subscription = body?.subscription;
+      if (!email || !subscription?.endpoint) {
+        return Response.json({ ok: false, error: 'Missing email or subscription' }, { status: 400 });
+      }
+      await env.SUBSCRIPTIONS_KV.put(`sub:${email}`, JSON.stringify(subscription), {
+        expirationTtl: 60 * 60 * 24 * 30 // 30 days
+      });
+      return Response.json({ ok: true });
+    }
+
+    if (request.method === 'POST' && url.pathname === '/pubsub') {
+      if (env.PUBSUB_SHARED_SECRET && url.searchParams.get('token') !== env.PUBSUB_SHARED_SECRET) {
+        return new Response('Forbidden', { status: 403 });
+      }
+
+      const envelope = await request.json().catch(() => null);
+      const encoded = envelope?.message?.data;
+      if (!encoded) {
+        return new Response('OK', { status: 200 });
+      }
+
+      let payload;
+      try {
+        payload = JSON.parse(atob(encoded));
+      } catch {
+        return new Response('OK', { status: 200 });
+      }
+
+      const email = String(payload?.emailAddress || '').trim().toLowerCase();
+      if (!email) {
+        return new Response('OK', { status: 200 });
+      }
+
+      const rawSub = await env.SUBSCRIPTIONS_KV.get(`sub:${email}`);
+      if (!rawSub) {
+        return new Response('OK', { status: 200 });
+      }
+
+      const sub = JSON.parse(rawSub);
+      const endpointUrl = new URL(sub.endpoint);
+      const jwt = await createVapidJwt(
+        endpointUrl.origin,
+        env.VAPID_SUBJECT,
+        env.VAPID_PRIVATE_KEY_JWK
+      );
+
+      const pushRes = await fetch(sub.endpoint, {
+        method: 'POST',
+        headers: {
+          TTL: '60',
+          Authorization: `vapid t=${jwt}, k=${env.VAPID_PUBLIC_KEY}`,
+          'Content-Length': '0'
+        }
+      });
+
+      if (pushRes.status === 404 || pushRes.status === 410) {
+        await env.SUBSCRIPTIONS_KV.delete(`sub:${email}`);
+      }
+
+      return new Response('OK', { status: 200 });
+    }
+
+    return new Response('Gmail Notifier Push Relay', { status: 200 });
+  }
+};
