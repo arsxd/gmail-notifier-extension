@@ -3,6 +3,55 @@ import { OAuthService } from '@raycast/utils';
 
 const messageCache = new Cache({ namespace: 'gmail-messages' });
 const bodyCache = new Cache({ namespace: 'gmail-bodies' });
+const faviconCache = new Cache({ namespace: 'gmail-favicons' });
+
+export function extractRootDomain(email: string): string {
+  const domain = (email.split('@')[1] || '').toLowerCase().trim();
+  if (!domain) return '';
+  const parts = domain.split('.');
+  if (parts.length <= 2) return domain;
+  const lastTwo = parts.slice(-2).join('.');
+  if (/^(co|com|org|net|ac|gov)\.[a-z]{2}$/.test(lastTwo) && parts.length >= 3) {
+    return parts.slice(-3).join('.');
+  }
+  return lastTwo;
+}
+
+export function getCachedFaviconUrl(rootDomain: string): string | null {
+  if (!rootDomain) return null;
+  const val = faviconCache.get(rootDomain);
+  return val && val !== 'none' ? val : null;
+}
+
+async function resolveFaviconIfMissing(rootDomain: string): Promise<void> {
+  if (!rootDomain || faviconCache.has(rootDomain)) return;
+  const url = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(rootDomain)}&sz=64`;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) {
+      faviconCache.set(rootDomain, 'none');
+      return;
+    }
+    const buf = new Uint8Array(await res.arrayBuffer());
+    // Check PNG signature + IHDR width (bytes 16..19); reject Google's 16x16 default globe
+    const isPng =
+      buf.length >= 24 &&
+      buf[0] === 0x89 &&
+      buf[1] === 0x50 &&
+      buf[2] === 0x4e &&
+      buf[3] === 0x47;
+    if (isPng) {
+      const width = new DataView(buf.buffer, buf.byteOffset, buf.byteLength).getUint32(16, false);
+      if (width <= 16) {
+        faviconCache.set(rootDomain, 'none');
+        return;
+      }
+    }
+    faviconCache.set(rootDomain, url);
+  } catch {
+    faviconCache.set(rootDomain, 'none');
+  }
+}
 
 interface Preferences {
   googleClientId: string;
@@ -158,6 +207,9 @@ export async function fetchUnreadMessages(): Promise<{ unreadCount: number; mess
   const messages: GmailMessage[] = rawMsgs
     .map((m) => cachedMap.get(m.id))
     .filter((m): m is GmailMessage => Boolean(m));
+
+  const uniqueDomains = [...new Set(messages.map((m) => extractRootDomain(m.fromEmail)).filter(Boolean))];
+  await Promise.all(uniqueDomains.map((d) => resolveFaviconIfMissing(d)));
 
   return { unreadCount, messages };
 }

@@ -4,6 +4,7 @@ import {
   Clipboard,
   Color,
   Icon,
+  Image,
   List,
   showToast,
   Toast
@@ -12,8 +13,10 @@ import { useCachedPromise } from '@raycast/utils';
 import { useState } from 'react';
 import {
   archiveMessage,
+  extractRootDomain,
   fetchMessageBody,
   fetchUnreadMessages,
+  getCachedFaviconUrl,
   GmailMessage,
   logoutGmail,
   markAsRead,
@@ -26,6 +29,35 @@ import {
 import { extractOtpCode } from './otp';
 
 type FilterMode = 'all' | 'otp' | 'today';
+
+const PERSONAL_DOMAINS = new Set([
+  'gmail.com',
+  'googlemail.com',
+  'yahoo.com',
+  'outlook.com',
+  'hotmail.com',
+  'live.com',
+  'icloud.com',
+  'me.com',
+  'proton.me',
+  'protonmail.com'
+]);
+
+function getEmailIcon(email: string, otp: string | null): Image.ImageLike {
+  const rootDomain = extractRootDomain(email);
+  if (!rootDomain || PERSONAL_DOMAINS.has(rootDomain)) {
+    return otp
+      ? { source: Icon.Key, tintColor: Color.Green }
+      : { source: Icon.Person, tintColor: Color.SecondaryText };
+  }
+  const faviconUrl = getCachedFaviconUrl(rootDomain);
+  if (faviconUrl) {
+    return { source: faviconUrl, mask: Image.Mask.RoundedRectangle };
+  }
+  return otp
+    ? { source: Icon.Key, tintColor: Color.Green }
+    : { source: Icon.AtSymbol, tintColor: Color.SecondaryText };
+}
 
 function formatShortAge(iso: string): string {
   const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
@@ -172,19 +204,15 @@ export default function InboxCommand() {
       <List.Item
         key={msg.id}
         id={msg.id}
-        icon={
-          otp
-            ? { source: Icon.Dot, tintColor: Color.Green }
-            : { source: Icon.Dot, tintColor: Color.Blue }
-        }
-        title={
+        icon={getEmailIcon(msg.fromEmail, otp)}
+        title={showingDetail ? (otp ? displayName : msg.subject) : displayName}
+        subtitle={
           showingDetail
             ? otp
-              ? `${displayName} · ${formatShortAge(msg.date)}`
-              : msg.subject
-            : displayName
+              ? formatShortAge(msg.date)
+              : undefined
+            : msg.subject
         }
-        subtitle={showingDetail ? undefined : msg.subject}
         keywords={[msg.fromName, msg.fromEmail, msg.subject, otp || ''].filter(Boolean)}
         accessories={
           showingDetail
