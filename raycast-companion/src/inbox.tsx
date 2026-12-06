@@ -8,7 +8,7 @@ import {
   showToast,
   Toast
 } from '@raycast/api';
-import { useCachedPromise } from '@raycast/utils';
+import { getAvatarIcon, useCachedPromise } from '@raycast/utils';
 import { useState } from 'react';
 import {
   archiveMessage,
@@ -20,8 +20,11 @@ import {
 } from './gmail';
 import { extractOtpCode } from './otp';
 
+type FilterMode = 'all' | 'otp' | 'today';
+
 export default function InboxCommand() {
-  const [showingDetail, setShowingDetail] = useState(false);
+  const [showingDetail, setShowingDetail] = useState(true);
+  const [filterMode, setFilterMode] = useState<FilterMode>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const { data, isLoading, revalidate, mutate } = useCachedPromise(fetchUnreadMessages, [], {
@@ -58,7 +61,113 @@ export default function InboxCommand() {
     }
   }
 
-  const messages = data?.messages ?? [];
+  const allMessages = data?.messages ?? [];
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+
+  const filteredMessages = allMessages.filter((msg) => {
+    if (filterMode === 'otp') {
+      return Boolean(extractOtpCode(msg.subject, msg.snippet));
+    }
+    if (filterMode === 'today') {
+      return new Date(msg.date).getTime() >= startOfToday.getTime();
+    }
+    return true;
+  });
+
+  const otpItems = filteredMessages.filter((m) => Boolean(extractOtpCode(m.subject, m.snippet)));
+  const regularItems = filteredMessages.filter((m) => !extractOtpCode(m.subject, m.snippet));
+
+  function renderItem(msg: GmailMessage) {
+    const otp = extractOtpCode(msg.subject, msg.snippet);
+    const accessories: List.Item.Accessory[] = [];
+    if (otp) {
+      accessories.push({ tag: { value: `OTP ${otp}`, color: Color.Green } });
+    }
+    accessories.push({ date: new Date(msg.date) });
+
+    return (
+      <List.Item
+        key={msg.id}
+        id={msg.id}
+        icon={getAvatarIcon(msg.fromName || msg.fromEmail)}
+        title={msg.fromName}
+        subtitle={showingDetail ? undefined : msg.subject}
+        accessories={showingDetail ? undefined : accessories}
+        detail={
+          <List.Item.Detail
+            isLoading={isBodyLoading && selectedId === msg.id}
+            markdown={`### ${msg.subject}\n\n${
+              selectedId === msg.id && bodyText ? bodyText : msg.snippet || '_Loading message…_'
+            }`}
+            metadata={
+              <List.Item.Detail.Metadata>
+                <List.Item.Detail.Metadata.Label title="From" text={msg.fromName} />
+                {msg.fromEmail ? (
+                  <List.Item.Detail.Metadata.Label title="Email" text={msg.fromEmail} />
+                ) : null}
+                <List.Item.Detail.Metadata.Label
+                  title="Received"
+                  text={new Date(msg.date).toLocaleString()}
+                />
+                {otp ? (
+                  <List.Item.Detail.Metadata.TagList title="Verification Code">
+                    <List.Item.Detail.Metadata.TagList.Item text={otp} color={Color.Green} />
+                  </List.Item.Detail.Metadata.TagList>
+                ) : null}
+              </List.Item.Detail.Metadata>
+            }
+          />
+        }
+        actions={
+          <ActionPanel>
+            {otp ? (
+              <Action
+                title={`Copy OTP (${otp})`}
+                icon={Icon.Clipboard}
+                onAction={async () => {
+                  await Clipboard.copy(otp);
+                  await showToast({ style: Toast.Style.Success, title: `Copied ${otp}` });
+                }}
+              />
+            ) : null}
+            <Action.OpenInBrowser title="Open in Gmail" url={msg.link} />
+            <Action
+              title={showingDetail ? 'Compact List View' : 'Split Preview View'}
+              icon={Icon.Sidebar}
+              shortcut={{ modifiers: ['cmd'], key: 'p' }}
+              onAction={() => setShowingDetail((prev) => !prev)}
+            />
+            <Action
+              title="Mark as Read"
+              icon={Icon.Checkmark}
+              shortcut={{ modifiers: ['cmd'], key: 'e' }}
+              onAction={() => runMessageAction(msg, 'Marked as read', markAsRead)}
+            />
+            <Action
+              title="Archive"
+              icon={Icon.Tray}
+              shortcut={{ modifiers: ['cmd'], key: 'y' }}
+              onAction={() => runMessageAction(msg, 'Archived', archiveMessage)}
+            />
+            <Action
+              title="Move to Trash"
+              icon={Icon.Trash}
+              style={Action.Style.Destructive}
+              shortcut={{ modifiers: ['cmd'], key: 'backspace' }}
+              onAction={() => runMessageAction(msg, 'Moved to Trash', trashMessage)}
+            />
+            <Action
+              title="Refresh"
+              icon={Icon.ArrowClockwise}
+              shortcut={{ modifiers: ['cmd'], key: 'r' }}
+              onAction={() => revalidate()}
+            />
+          </ActionPanel>
+        }
+      />
+    );
+  }
 
   return (
     <List
@@ -66,83 +175,37 @@ export default function InboxCommand() {
       isShowingDetail={showingDetail}
       onSelectionChange={(id) => setSelectedId(id)}
       searchBarPlaceholder="Search unread Gmail…"
+      searchBarAccessory={
+        <List.Dropdown
+          tooltip="Filter unread messages"
+          value={filterMode}
+          onChange={(v) => setFilterMode(v as FilterMode)}
+        >
+          <List.Dropdown.Item title="All Unread" value="all" icon={Icon.Tray} />
+          <List.Dropdown.Item title="Verification Codes" value="otp" icon={Icon.Key} />
+          <List.Dropdown.Item title="Today" value="today" icon={Icon.Calendar} />
+        </List.Dropdown>
+      }
     >
-      {messages.length === 0 && !isLoading ? (
-        <List.EmptyView icon={Icon.CheckCircle} title="All caught up" description="No unread messages in Inbox." />
+      {filteredMessages.length === 0 && !isLoading ? (
+        <List.EmptyView
+          icon={Icon.CheckCircle}
+          title="All caught up"
+          description="No matching unread messages in Inbox."
+        />
       ) : (
-        messages.map((msg) => {
-          const otp = extractOtpCode(msg.subject, msg.snippet);
-          const accessories: List.Item.Accessory[] = [];
-          if (otp) {
-            accessories.push({ tag: { value: `OTP ${otp}`, color: Color.Green } });
-          }
-          accessories.push({ date: new Date(msg.date) });
-
-          return (
-            <List.Item
-              key={msg.id}
-              id={msg.id}
-              icon={Icon.Envelope}
-              title={msg.fromName}
-              subtitle={msg.subject}
-              accessories={showingDetail ? undefined : accessories}
-              detail={
-                <List.Item.Detail
-                  isLoading={isBodyLoading && selectedId === msg.id}
-                  markdown={`### ${msg.subject}\n**From:** ${msg.fromName} (${msg.fromEmail})\n\n---\n\n${
-                    bodyText || msg.snippet || '_Loading message…_'
-                  }`}
-                />
-              }
-              actions={
-                <ActionPanel>
-                  {otp ? (
-                    <Action
-                      title={`Copy OTP (${otp})`}
-                      icon={Icon.Clipboard}
-                      onAction={async () => {
-                        await Clipboard.copy(otp);
-                        await showToast({ style: Toast.Style.Success, title: `Copied ${otp}` });
-                      }}
-                    />
-                  ) : null}
-                  <Action.OpenInBrowser title="Open in Gmail" url={msg.link} />
-                  <Action
-                    title={showingDetail ? 'Hide Preview' : 'Preview Message'}
-                    icon={Icon.Eye}
-                    shortcut={{ modifiers: ['cmd'], key: 'p' }}
-                    onAction={() => setShowingDetail((prev) => !prev)}
-                  />
-                  <Action
-                    title="Mark as Read"
-                    icon={Icon.Checkmark}
-                    shortcut={{ modifiers: ['cmd'], key: 'e' }}
-                    onAction={() => runMessageAction(msg, 'Marked as read', markAsRead)}
-                  />
-                  <Action
-                    title="Archive"
-                    icon={Icon.Tray}
-                    shortcut={{ modifiers: ['cmd'], key: 'y' }}
-                    onAction={() => runMessageAction(msg, 'Archived', archiveMessage)}
-                  />
-                  <Action
-                    title="Move to Trash"
-                    icon={Icon.Trash}
-                    style={Action.Style.Destructive}
-                    shortcut={{ modifiers: ['cmd'], key: 'backspace' }}
-                    onAction={() => runMessageAction(msg, 'Moved to Trash', trashMessage)}
-                  />
-                  <Action
-                    title="Refresh"
-                    icon={Icon.ArrowClockwise}
-                    shortcut={{ modifiers: ['cmd'], key: 'r' }}
-                    onAction={() => revalidate()}
-                  />
-                </ActionPanel>
-              }
-            />
-          );
-        })
+        <>
+          {otpItems.length > 0 ? (
+            <List.Section title="Verification Codes" subtitle={String(otpItems.length)}>
+              {otpItems.map(renderItem)}
+            </List.Section>
+          ) : null}
+          {regularItems.length > 0 ? (
+            <List.Section title="Unread" subtitle={String(data?.unreadCount ?? regularItems.length)}>
+              {regularItems.map(renderItem)}
+            </List.Section>
+          ) : null}
+        </>
       )}
     </List>
   );

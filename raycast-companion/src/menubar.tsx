@@ -8,13 +8,21 @@ import {
   open,
   showHUD
 } from '@raycast/api';
-import { useCachedPromise } from '@raycast/utils';
+import { getAvatarIcon, useCachedPromise } from '@raycast/utils';
 import { fetchUnreadMessages } from './gmail';
 import { extractOtpCode } from './otp';
 
 function truncate(text: string, max: number): string {
   const clean = text.replace(/\s+/g, ' ').trim();
   return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
+}
+
+function cleanSender(name: string, email: string): string {
+  const raw = (name || email || 'Gmail').trim();
+  if (raw.includes('@')) {
+    return raw.split('@')[0];
+  }
+  return raw;
 }
 
 export default function MenuBarCommand() {
@@ -43,7 +51,7 @@ export default function MenuBarCommand() {
               key={`otp-${msg.id}`}
               icon={{ source: Icon.Key, tintColor: Color.Green }}
               title={`Copy ${otp}`}
-              subtitle={truncate(msg.fromName, 24)}
+              subtitle={truncate(cleanSender(msg.fromName, msg.fromEmail), 20)}
               tooltip={msg.subject}
               onAction={async () => {
                 await Clipboard.copy(otp);
@@ -58,28 +66,31 @@ export default function MenuBarCommand() {
         {messages.length === 0 ? (
           <MenuBarExtra.Item icon={Icon.CheckCircle} title="All caught up" />
         ) : (
-          messages.slice(0, 7).map((msg) => (
-            <MenuBarExtra.Item
-              key={msg.id}
-              icon={Icon.CircleFilled}
-              title={truncate(msg.fromName, 22)}
-              subtitle={truncate(msg.subject, 34)}
-              tooltip={`${msg.subject}\n${msg.snippet}`}
-              onAction={() => open(msg.link)}
-            />
-          ))
+          messages.slice(0, 7).map((msg) => {
+            const sender = cleanSender(msg.fromName, msg.fromEmail);
+            return (
+              <MenuBarExtra.Item
+                key={msg.id}
+                icon={getAvatarIcon(sender)}
+                title={truncate(sender, 20)}
+                subtitle={truncate(msg.subject, 32)}
+                tooltip={`${msg.subject}\n${msg.snippet}`}
+                onAction={() => open(msg.link)}
+              />
+            );
+          })
         )}
       </MenuBarExtra.Section>
 
       <MenuBarExtra.Section>
         <MenuBarExtra.Item
-          title="Search Inbox in Raycast"
-          icon={Icon.MagnifyingGlass}
+          title="Open Gmail Inbox"
+          icon={Icon.Sidebar}
           shortcut={{ modifiers: ['cmd'], key: 'o' }}
           onAction={() => launchCommand({ name: 'inbox', type: LaunchType.UserInitiated })}
         />
         <MenuBarExtra.Item
-          title="Open Gmail"
+          title="Open in Browser"
           icon={Icon.Globe}
           shortcut={{ modifiers: ['cmd'], key: 'g' }}
           onAction={() => open('https://mail.google.com/mail/u/0/#inbox')}
