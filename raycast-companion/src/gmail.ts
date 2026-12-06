@@ -32,8 +32,17 @@ function getGoogleOAuth(): OAuthService {
   return cachedService;
 }
 
+let inFlightAuth: Promise<string> | null = null;
+
 export async function authorizeGmail(): Promise<string> {
-  return getGoogleOAuth().authorize();
+  if (!inFlightAuth) {
+    inFlightAuth = getGoogleOAuth()
+      .authorize()
+      .finally(() => {
+        inFlightAuth = null;
+      });
+  }
+  return inFlightAuth;
 }
 
 async function gmailFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
