@@ -140,6 +140,17 @@ export default function InboxCommand() {
         ? `${displayName} (${msg.fromEmail})`
         : msg.fromEmail || displayName;
 
+    const rawBody =
+      selectedId === msg.id && bodyText
+        ? cleanBodyText(bodyText)
+        : msg.snippet || '_Loading message…_';
+    const highlightedBody = otp
+      ? rawBody.replace(new RegExp(`\\b(${otp})\\b`, 'g'), '**`$1`**')
+      : rawBody;
+    const detailMarkdown = otp
+      ? `# \`${otp}\`\n\n### ${msg.subject}\n\n${highlightedBody}`
+      : `### ${msg.subject}\n\n${highlightedBody}`;
+
     return (
       <List.Item
         key={msg.id}
@@ -153,17 +164,15 @@ export default function InboxCommand() {
         subtitle={showingDetail ? undefined : msg.subject}
         accessories={
           showingDetail
-            ? [{ text: formatShortAge(msg.date) }]
+            ? otp
+              ? [{ tag: { value: otp, color: Color.Green } }, { text: formatShortAge(msg.date) }]
+              : [{ text: formatShortAge(msg.date) }]
             : accessories
         }
         detail={
           <List.Item.Detail
             isLoading={isBodyLoading && selectedId === msg.id}
-            markdown={`### ${msg.subject}\n\n${
-              selectedId === msg.id && bodyText
-                ? cleanBodyText(bodyText)
-                : msg.snippet || '_Loading message…_'
-            }`}
+            markdown={detailMarkdown}
             metadata={
               <List.Item.Detail.Metadata>
                 <List.Item.Detail.Metadata.Label title="From" text={fromMeta} />
