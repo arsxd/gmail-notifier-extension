@@ -8,7 +8,7 @@ import {
   showToast,
   Toast
 } from '@raycast/api';
-import { getAvatarIcon, useCachedPromise } from '@raycast/utils';
+import { useCachedPromise } from '@raycast/utils';
 import { useState } from 'react';
 import {
   archiveMessage,
@@ -21,6 +21,23 @@ import {
 import { extractOtpCode } from './otp';
 
 type FilterMode = 'all' | 'otp' | 'today';
+
+const SENDER_COLORS = [
+  Color.Blue,
+  Color.Green,
+  Color.Orange,
+  Color.Purple,
+  Color.Magenta,
+  Color.Yellow
+];
+
+function pickSenderColor(seed: string): Color {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 31 + seed.charCodeAt(i)) | 0;
+  }
+  return SENDER_COLORS[Math.abs(hash) % SENDER_COLORS.length];
+}
 
 export default function InboxCommand() {
   const [showingDetail, setShowingDetail] = useState(true);
@@ -90,7 +107,7 @@ export default function InboxCommand() {
       <List.Item
         key={msg.id}
         id={msg.id}
-        icon={getAvatarIcon(msg.fromName || msg.fromEmail)}
+        icon={{ source: Icon.Envelope, tintColor: pickSenderColor(msg.fromEmail || msg.fromName) }}
         title={msg.fromName}
         subtitle={showingDetail ? undefined : msg.subject}
         accessories={showingDetail ? undefined : accessories}

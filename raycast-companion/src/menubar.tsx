@@ -8,9 +8,26 @@ import {
   open,
   showHUD
 } from '@raycast/api';
-import { getAvatarIcon, useCachedPromise } from '@raycast/utils';
+import { useCachedPromise } from '@raycast/utils';
 import { fetchUnreadMessages } from './gmail';
 import { extractOtpCode } from './otp';
+
+const SENDER_COLORS = [
+  Color.Blue,
+  Color.Green,
+  Color.Orange,
+  Color.Purple,
+  Color.Magenta,
+  Color.Yellow
+];
+
+function pickSenderColor(seed: string): Color {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 31 + seed.charCodeAt(i)) | 0;
+  }
+  return SENDER_COLORS[Math.abs(hash) % SENDER_COLORS.length];
+}
 
 function truncate(text: string, max: number): string {
   const clean = text.replace(/\s+/g, ' ').trim();
@@ -71,7 +88,7 @@ export default function MenuBarCommand() {
             return (
               <MenuBarExtra.Item
                 key={msg.id}
-                icon={getAvatarIcon(sender)}
+                icon={{ source: Icon.Envelope, tintColor: pickSenderColor(msg.fromEmail || sender) }}
                 title={truncate(sender, 20)}
                 subtitle={truncate(msg.subject, 32)}
                 tooltip={`${msg.subject}\n${msg.snippet}`}
