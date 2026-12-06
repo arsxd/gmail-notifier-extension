@@ -8,6 +8,7 @@ import {
   archiveEmail,
   disconnectAuth,
   fetchFullEmailText,
+  fetchUnreadViaApi,
   getAuthToken,
   getConnectedEmail,
   isGmailApiConnected,
@@ -306,7 +307,17 @@ async function syncAlarm() {
   await chrome.alarms.clear(ALARM_NAME);
   if (settings.enabled) {
     const period = Math.max(0.5, Number(settings.pollIntervalMinutes) || 0.5);
-    chrome.alarms.create(ALARM_NAME, { periodInMinutes: period });
+    chrome.alarms.create(ALARM_NAME, { delayInMinutes: period, periodInMinutes: period });
+  }
+}
+
+async function ensureAlarmActive() {
+  const settings = await getSettings();
+  if (!settings.enabled) return;
+  const existing = await chrome.alarms.get(ALARM_NAME);
+  const expectedPeriod = Math.max(0.5, Number(settings.pollIntervalMinutes) || 0.5);
+  if (!existing || existing.periodInMinutes !== expectedPeriod) {
+    await syncAlarm();
   }
 }
 
@@ -623,7 +634,6 @@ function checkSingleAccount(idx, settings, configuredAccounts) {
     const now = Date.now();
     const isSnoozed = Boolean(settings.snoozedUntil && now < settings.snoozedUntil);
     const mutedSet = new Set((settings.mutedSenders || []).map((s) => s.toLowerCase()));
-    const data = await fetchAccountFeed(idx, settings.feedFilter);
     const key = String(idx);
 
     let apiConnected = false;
@@ -634,6 +644,21 @@ function checkSingleAccount(idx, settings, configuredAccounts) {
     } catch {
       apiConnected = false;
       connectedEmail = '';
+    }
+
+    let data = null;
+    if (apiConnected && connectedEmail) {
+      const { accountStates: cachedStates = {} } = await chrome.storage.local.get('accountStates');
+      const cachedLabel = (cachedStates[key]?.accountLabel || '').toLowerCase();
+      if (cachedLabel && cachedLabel === connectedEmail) {
+        const apiData = await fetchUnreadViaApi(idx, settings.feedFilter, connectedEmail);
+        if (apiData?.status === 'ok') {
+          data = apiData;
+        }
+      }
+    }
+    if (!data) {
+      data = await fetchAccountFeed(idx, settings.feedFilter);
     }
 
     let notificationsToSend = [];
@@ -839,6 +864,7 @@ function checkSingleAccount(idx, settings, configuredAccounts) {
  * @param {number[] | null} targetAccounts
  */
 async function checkAllAccounts(targetAccounts = null, { force = false } = {}) {
+  await ensureAlarmActive();
   const settings = await getSettings();
   if (!settings.enabled && !force) {
     const { accountStates = {} } = await chrome.storage.local.get('accountStates');
@@ -1504,7 +1530,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         await showNotification({
           id: `test_${Date.now()}`,
           title: 'Gmail Notifier test',
-          message: 'Native macOS alerts are working!',
+          message: 'Desktop alerts are working!',
           contextMessage: '',
           url: '',
           accountIndex: settings.accounts?.[0] ?? 0,
