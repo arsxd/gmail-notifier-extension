@@ -1,8 +1,19 @@
-import { getPreferenceValues } from '@raycast/api';
+import { getPreferenceValues, open } from '@raycast/api';
 import { OAuthService } from '@raycast/utils';
 
 interface Preferences {
   googleClientId: string;
+  browserApp?: string;
+}
+
+export async function openGmailUrl(url: string): Promise<void> {
+  const { browserApp } = getPreferenceValues<Preferences>();
+  const app = browserApp && browserApp !== 'default' ? browserApp : undefined;
+  try {
+    await open(url, app);
+  } catch {
+    await open(url);
+  }
 }
 
 export interface GmailMessage {

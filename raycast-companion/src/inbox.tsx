@@ -16,6 +16,7 @@ import {
   fetchUnreadMessages,
   GmailMessage,
   markAsRead,
+  openGmailUrl,
   trashMessage
 } from './gmail';
 import { extractOtpCode } from './otp';
@@ -171,7 +172,11 @@ export default function InboxCommand() {
                 }}
               />
             ) : null}
-            <Action.OpenInBrowser title="Open in Gmail" url={msg.link} />
+            <Action
+              title="Open in Gmail"
+              icon={Icon.Globe}
+              onAction={() => openGmailUrl(msg.link)}
+            />
             <Action
               title={showingDetail ? 'Compact List View' : 'Split Preview View'}
               icon={Icon.Sidebar}

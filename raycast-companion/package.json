@@ -14,6 +14,21 @@
       "required": true,
       "title": "Google OAuth Client ID",
       "description": "OAuth Client ID (iOS / Desktop / Web) from Google Cloud Console with Gmail API enabled."
+    },
+    {
+      "name": "browserApp",
+      "type": "dropdown",
+      "required": false,
+      "default": "com.google.Chrome",
+      "title": "Open Links In",
+      "description": "Browser used when opening Gmail threads from Raycast.",
+      "data": [
+        { "title": "Google Chrome", "value": "com.google.Chrome" },
+        { "title": "Brave Browser", "value": "com.brave.Browser" },
+        { "title": "Microsoft Edge", "value": "com.microsoft.edgemac" },
+        { "title": "Arc", "value": "company.thebrowser.Browser" },
+        { "title": "System Default", "value": "default" }
+      ]
     }
   ],
   "commands": [

@@ -5,11 +5,10 @@ import {
   LaunchType,
   launchCommand,
   MenuBarExtra,
-  open,
   showHUD
 } from '@raycast/api';
 import { useCachedPromise } from '@raycast/utils';
-import { fetchUnreadMessages } from './gmail';
+import { fetchUnreadMessages, openGmailUrl } from './gmail';
 import { extractOtpCode } from './otp';
 
 function truncate(text: string, max: number): string {
@@ -85,7 +84,7 @@ export default function MenuBarCommand() {
                 title={truncate(sender, 24)}
                 subtitle={truncate(msg.subject, 36)}
                 tooltip={`${msg.subject} (${formatShortAge(msg.date)})\n${msg.snippet}`}
-                onAction={() => open(msg.link)}
+                onAction={() => openGmailUrl(msg.link)}
               />
             );
           })
@@ -103,7 +102,7 @@ export default function MenuBarCommand() {
           title="Open in Browser"
           icon={Icon.Globe}
           shortcut={{ modifiers: ['cmd'], key: 'g' }}
-          onAction={() => open('https://mail.google.com/mail/u/0/#inbox')}
+          onAction={() => openGmailUrl('https://mail.google.com/mail/u/0/#inbox')}
         />
         <MenuBarExtra.Item
           title="Refresh"
