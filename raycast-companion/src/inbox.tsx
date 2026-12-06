@@ -15,6 +15,7 @@ import {
   fetchMessageBody,
   fetchUnreadMessages,
   GmailMessage,
+  logoutGmail,
   markAsRead,
   openGmailUrl,
   trashMessage
@@ -149,8 +150,8 @@ export default function InboxCommand() {
       ? rawBody.replace(new RegExp(`\\b(${otp})\\b`, 'g'), '**`$1`**')
       : rawBody;
     const detailMarkdown = otp
-      ? `# \`${otp}\`\n\n### ${msg.subject}\n\n${highlightedBody}`
-      : `### ${msg.subject}\n\n${highlightedBody}`;
+      ? `# \`${otp}\`\n\n---\n\n### ${msg.subject}\n\n${highlightedBody}`
+      : `## ${msg.subject}\n\n---\n\n${highlightedBody}`;
 
     return (
       <List.Item
@@ -169,6 +170,7 @@ export default function InboxCommand() {
             : displayName
         }
         subtitle={showingDetail ? undefined : msg.subject}
+        keywords={[msg.fromName, msg.fromEmail, msg.subject, otp || ''].filter(Boolean)}
         accessories={
           showingDetail
             ? otp
@@ -187,10 +189,18 @@ export default function InboxCommand() {
                   title="Received"
                   text={formatReadableDate(msg.date)}
                 />
+                <List.Item.Detail.Metadata.Link
+                  title="Gmail"
+                  target={msg.link}
+                  text="Open Thread ↗"
+                />
                 {otp ? (
-                  <List.Item.Detail.Metadata.TagList title="Verification Code">
-                    <List.Item.Detail.Metadata.TagList.Item text={otp} color={Color.Green} />
-                  </List.Item.Detail.Metadata.TagList>
+                  <>
+                    <List.Item.Detail.Metadata.Separator />
+                    <List.Item.Detail.Metadata.TagList title="Verification Code">
+                      <List.Item.Detail.Metadata.TagList.Item text={otp} color={Color.Green} />
+                    </List.Item.Detail.Metadata.TagList>
+                  </>
                 ) : null}
               </List.Item.Detail.Metadata>
             }
@@ -214,6 +224,11 @@ export default function InboxCommand() {
                 icon={Icon.Globe}
                 shortcut={otp ? { modifiers: ['cmd'], key: 'o' } : undefined}
                 onAction={() => openGmailUrl(msg.link)}
+              />
+              <Action.CopyToClipboard
+                title="Copy Message Text"
+                content={rawBody}
+                shortcut={{ modifiers: ['cmd', 'shift'], key: 'm' }}
               />
               {msg.fromEmail ? (
                 <Action.CopyToClipboard
@@ -250,7 +265,7 @@ export default function InboxCommand() {
                 onAction={() => runMessageAction(msg, 'Moved to Trash', trashMessage)}
               />
             </ActionPanel.Section>
-            <ActionPanel.Section title="Filter & Sync">
+            <ActionPanel.Section title="Filter & Account">
               <Action
                 title="Show All Unread"
                 icon={Icon.Tray}
@@ -275,6 +290,16 @@ export default function InboxCommand() {
                 shortcut={{ modifiers: ['cmd'], key: 'r' }}
                 onAction={() => revalidate()}
               />
+              <Action
+                title="Sign Out Google Account"
+                icon={Icon.Logout}
+                style={Action.Style.Destructive}
+                onAction={async () => {
+                  await logoutGmail();
+                  await showToast({ style: Toast.Style.Success, title: 'Signed out' });
+                  await revalidate();
+                }}
+              />
             </ActionPanel.Section>
           </ActionPanel>
         }
@@ -286,8 +311,10 @@ export default function InboxCommand() {
     <List
       isLoading={isLoading}
       isShowingDetail={showingDetail}
+      filtering={{ keepSectionOrder: true }}
+      navigationTitle={data ? `Gmail Inbox (${data.unreadCount} unread)` : 'Gmail Inbox'}
       onSelectionChange={(id) => setSelectedId(id)}
-      searchBarPlaceholder="Search unread Gmail…"
+      searchBarPlaceholder="Search by sender, subject, or OTP…"
       searchBarAccessory={
         <List.Dropdown
           tooltip="Filter unread messages"

@@ -56,6 +56,10 @@ export async function authorizeGmail(): Promise<string> {
   return inFlightAuth;
 }
 
+export async function logoutGmail(): Promise<void> {
+  await getGoogleOAuth().client.removeTokens();
+}
+
 async function gmailFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = await authorizeGmail();
   const res = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/${path}`, {
