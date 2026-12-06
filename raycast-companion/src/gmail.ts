@@ -1,4 +1,5 @@
-import { getPreferenceValues, OAuth } from '@raycast/api';
+import { getPreferenceValues } from '@raycast/api';
+import { OAuthService } from '@raycast/utils';
 
 interface Preferences {
   googleClientId: string;
@@ -15,78 +16,24 @@ export interface GmailMessage {
   link: string;
 }
 
-const oauthClient = new OAuth.PKCEClient({
-  redirectMethod: OAuth.RedirectMethod.AppURI,
-  providerName: 'Gmail',
-  providerIcon: 'icon.png',
-  description: 'Connect your Google account to view and triage unread Gmail messages.'
-});
+let cachedService: OAuthService | null = null;
+let cachedClientId = '';
+
+function getGoogleOAuth(): OAuthService {
+  const { googleClientId } = getPreferenceValues<Preferences>();
+  const cleanId = googleClientId.trim();
+  if (!cachedService || cachedClientId !== cleanId) {
+    cachedClientId = cleanId;
+    cachedService = OAuthService.google({
+      clientId: cleanId,
+      scope: 'https://www.googleapis.com/auth/gmail.modify'
+    });
+  }
+  return cachedService;
+}
 
 export async function authorizeGmail(): Promise<string> {
-  const { googleClientId } = getPreferenceValues<Preferences>();
-  const existing = await oauthClient.getTokens();
-  if (existing?.accessToken) {
-    if (existing.refreshToken && existing.isExpired()) {
-      const refreshed = await refreshToken(googleClientId, existing.refreshToken);
-      await oauthClient.setTokens(refreshed);
-      return refreshed.access_token;
-    }
-    return existing.accessToken;
-  }
-
-  const authRequest = await oauthClient.authorizationRequest({
-    endpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
-    clientId: googleClientId.trim(),
-    scope: 'https://www.googleapis.com/auth/gmail.modify',
-    extraParameters: { access_type: 'offline', prompt: 'consent' }
-  });
-
-  const { authorizationCode } = await oauthClient.authorize(authRequest);
-  const tokens = await exchangeCode(googleClientId.trim(), authRequest, authorizationCode);
-  await oauthClient.setTokens(tokens);
-  return tokens.access_token;
-}
-
-async function exchangeCode(
-  clientId: string,
-  authRequest: OAuth.AuthorizationRequest,
-  code: string
-): Promise<OAuth.TokenResponse> {
-  const params = new URLSearchParams({
-    client_id: clientId,
-    code,
-    code_verifier: authRequest.codeVerifier,
-    grant_type: 'authorization_code',
-    redirect_uri: authRequest.redirectURI
-  });
-  const res = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: params
-  });
-  if (!res.ok) {
-    throw new Error(`Token exchange failed (${res.status})`);
-  }
-  return (await res.json()) as OAuth.TokenResponse;
-}
-
-async function refreshToken(clientId: string, token: string): Promise<OAuth.TokenResponse> {
-  const params = new URLSearchParams({
-    client_id: clientId,
-    refresh_token: token,
-    grant_type: 'refresh_token'
-  });
-  const res = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: params
-  });
-  if (!res.ok) {
-    await oauthClient.removeTokens();
-    throw new Error(`Token refresh failed (${res.status})`);
-  }
-  const data = (await res.json()) as OAuth.TokenResponse;
-  return { ...data, refresh_token: data.refresh_token || token };
+  return getGoogleOAuth().authorize();
 }
 
 async function gmailFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
