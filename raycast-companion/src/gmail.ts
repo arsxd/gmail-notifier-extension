@@ -1,5 +1,8 @@
-import { getPreferenceValues, open } from '@raycast/api';
+import { Cache, getPreferenceValues, open } from '@raycast/api';
 import { OAuthService } from '@raycast/utils';
+
+const messageCache = new Cache({ namespace: 'gmail-messages' });
+const bodyCache = new Cache({ namespace: 'gmail-bodies' });
 
 interface Preferences {
   googleClientId: string;
@@ -104,43 +107,73 @@ export async function fetchUnreadMessages(): Promise<{ unreadCount: number; mess
     return { unreadCount: 0, messages: [] };
   }
 
-  const details = await Promise.all(
-    rawMsgs.map((m) =>
-      gmailFetch<{
-        id: string;
-        threadId: string;
-        snippet?: string;
-        internalDate?: string;
-        payload?: { headers?: { name: string; value: string }[] };
-      }>(`messages/${encodeURIComponent(m.id)}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`)
-    )
-  );
+  const cachedMap = new Map<string, GmailMessage>();
+  const missingIds: string[] = [];
+  for (const m of rawMsgs) {
+    const rawCached = messageCache.get(m.id);
+    if (rawCached) {
+      try {
+        cachedMap.set(m.id, JSON.parse(rawCached) as GmailMessage);
+        continue;
+      } catch {
+        // Ignore corrupt cache entry
+      }
+    }
+    missingIds.push(m.id);
+  }
 
-  const messages: GmailMessage[] = details.map((msg) => {
-    const headers = msg.payload?.headers || [];
-    const getHeader = (n: string) =>
-      headers.find((h) => h.name.toLowerCase() === n.toLowerCase())?.value || '';
-    const { fromName, fromEmail } = parseFromHeader(getHeader('From'));
-    return {
-      id: msg.id,
-      threadId: msg.threadId,
-      subject: getHeader('Subject').trim() || '(No subject)',
-      fromName,
-      fromEmail,
-      snippet: msg.snippet || '',
-      date: new Date(Number(msg.internalDate) || Date.now()).toISOString(),
-      link: `https://mail.google.com/mail/u/0/#inbox/${msg.threadId}`
-    };
-  });
+  if (missingIds.length > 0) {
+    const details = await Promise.all(
+      missingIds.map((id) =>
+        gmailFetch<{
+          id: string;
+          threadId: string;
+          snippet?: string;
+          internalDate?: string;
+          payload?: { headers?: { name: string; value: string }[] };
+        }>(`messages/${encodeURIComponent(id)}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`)
+      )
+    );
+
+    for (const msg of details) {
+      const headers = msg.payload?.headers || [];
+      const getHeader = (n: string) =>
+        headers.find((h) => h.name.toLowerCase() === n.toLowerCase())?.value || '';
+      const { fromName, fromEmail } = parseFromHeader(getHeader('From'));
+      const parsed: GmailMessage = {
+        id: msg.id,
+        threadId: msg.threadId,
+        subject: getHeader('Subject').trim() || '(No subject)',
+        fromName,
+        fromEmail,
+        snippet: msg.snippet || '',
+        date: new Date(Number(msg.internalDate) || Date.now()).toISOString(),
+        link: `https://mail.google.com/mail/u/0/#inbox/${msg.threadId}`
+      };
+      cachedMap.set(msg.id, parsed);
+      messageCache.set(msg.id, JSON.stringify(parsed));
+    }
+  }
+
+  const messages: GmailMessage[] = rawMsgs
+    .map((m) => cachedMap.get(m.id))
+    .filter((m): m is GmailMessage => Boolean(m));
 
   return { unreadCount, messages };
 }
 
 export async function fetchMessageBody(messageId: string): Promise<string> {
+  const cached = bodyCache.get(messageId);
+  if (cached !== undefined) return cached;
+
   const data = await gmailFetch<{ payload?: Record<string, unknown> }>(
     `messages/${encodeURIComponent(messageId)}?format=full`
   );
-  return extractPlainText(data.payload).slice(0, 6000);
+  const text = extractPlainText(data.payload).slice(0, 6000);
+  if (text) {
+    bodyCache.set(messageId, text);
+  }
+  return text;
 }
 
 function extractPlainText(part: Record<string, unknown> | undefined): string {
