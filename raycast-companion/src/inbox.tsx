@@ -4,11 +4,12 @@ import {
   Clipboard,
   Color,
   Icon,
+  Image,
   List,
   showToast,
   Toast
 } from '@raycast/api';
-import { useCachedPromise } from '@raycast/utils';
+import { getFavicon, useCachedPromise } from '@raycast/utils';
 import { useState } from 'react';
 import {
   archiveMessage,
@@ -26,6 +27,43 @@ import {
 import { extractOtpCode } from './otp';
 
 type FilterMode = 'all' | 'otp' | 'today';
+
+const PERSONAL_DOMAINS = new Set([
+  'gmail.com',
+  'googlemail.com',
+  'yahoo.com',
+  'outlook.com',
+  'hotmail.com',
+  'live.com',
+  'icloud.com',
+  'me.com',
+  'proton.me',
+  'protonmail.com'
+]);
+
+function extractRootDomain(email: string): string {
+  const domain = (email.split('@')[1] || '').toLowerCase().trim();
+  if (!domain) return '';
+  const parts = domain.split('.');
+  if (parts.length <= 2) return domain;
+  const lastTwo = parts.slice(-2).join('.');
+  if (/^(co|com|org|net|ac|gov)\.[a-z]{2}$/.test(lastTwo) && parts.length >= 3) {
+    return parts.slice(-3).join('.');
+  }
+  return lastTwo;
+}
+
+function getEmailIcon(email: string): Image.ImageLike {
+  const rootDomain = extractRootDomain(email);
+  if (!rootDomain || PERSONAL_DOMAINS.has(rootDomain)) {
+    return { source: Icon.PersonCircle, tintColor: Color.Blue };
+  }
+  return getFavicon(`https://${rootDomain}`, {
+    size: 64,
+    mask: Image.Mask.RoundedRectangle,
+    fallback: Icon.Envelope
+  });
+}
 
 function formatShortAge(iso: string): string {
   const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
@@ -172,11 +210,7 @@ export default function InboxCommand() {
       <List.Item
         key={msg.id}
         id={msg.id}
-        icon={
-          otp
-            ? { source: Icon.Dot, tintColor: Color.Green }
-            : { source: Icon.Dot, tintColor: Color.Blue }
-        }
+        icon={getEmailIcon(msg.fromEmail)}
         title={
           showingDetail
             ? otp
