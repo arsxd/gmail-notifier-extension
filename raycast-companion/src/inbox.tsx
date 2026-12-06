@@ -39,6 +39,25 @@ function pickSenderColor(seed: string): Color {
   return SENDER_COLORS[Math.abs(hash) % SENDER_COLORS.length];
 }
 
+function formatShortAge(iso: string): string {
+  const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (diffSec < 60) return 'now';
+  const mins = Math.floor(diffSec / 60);
+  if (mins < 60) return `${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h`;
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return `${days}d`;
+  return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+function cleanBodyText(raw: string): string {
+  return raw
+    .replace(/https?:\/\/[^\s)>\]]{60,}/g, (u) => `${u.slice(0, 48)}…`)
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 export default function InboxCommand() {
   const [showingDetail, setShowingDetail] = useState(true);
   const [filterMode, setFilterMode] = useState<FilterMode>('all');
@@ -109,13 +128,25 @@ export default function InboxCommand() {
         id={msg.id}
         icon={{ source: Icon.Envelope, tintColor: pickSenderColor(msg.fromEmail || msg.fromName) }}
         title={msg.fromName}
-        subtitle={showingDetail ? undefined : msg.subject}
-        accessories={showingDetail ? undefined : accessories}
+        subtitle={
+          showingDetail
+            ? msg.subject.length > 26
+              ? `${msg.subject.slice(0, 25)}…`
+              : msg.subject
+            : msg.subject
+        }
+        accessories={
+          showingDetail
+            ? [{ text: formatShortAge(msg.date) }]
+            : accessories
+        }
         detail={
           <List.Item.Detail
             isLoading={isBodyLoading && selectedId === msg.id}
             markdown={`### ${msg.subject}\n\n${
-              selectedId === msg.id && bodyText ? bodyText : msg.snippet || '_Loading message…_'
+              selectedId === msg.id && bodyText
+                ? cleanBodyText(bodyText)
+                : msg.snippet || '_Loading message…_'
             }`}
             metadata={
               <List.Item.Detail.Metadata>

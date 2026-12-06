@@ -42,6 +42,16 @@ function cleanSender(name: string, email: string): string {
   return raw;
 }
 
+function formatShortAge(iso: string): string {
+  const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (diffSec < 60) return 'now';
+  const mins = Math.floor(diffSec / 60);
+  if (mins < 60) return `${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h`;
+  return `${Math.floor(hrs / 24)}d`;
+}
+
 export default function MenuBarCommand() {
   const { data, isLoading, revalidate } = useCachedPromise(fetchUnreadMessages, [], {
     keepPreviousData: true
@@ -89,8 +99,8 @@ export default function MenuBarCommand() {
               <MenuBarExtra.Item
                 key={msg.id}
                 icon={{ source: Icon.Envelope, tintColor: pickSenderColor(msg.fromEmail || sender) }}
-                title={truncate(sender, 20)}
-                subtitle={truncate(msg.subject, 32)}
+                title={truncate(sender, 18)}
+                subtitle={`${truncate(msg.subject, 28)} · ${formatShortAge(msg.date)}`}
                 tooltip={`${msg.subject}\n${msg.snippet}`}
                 onAction={() => open(msg.link)}
               />
