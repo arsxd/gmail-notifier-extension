@@ -10,6 +10,7 @@ import {
 } from '@raycast/api';
 import { useCachedPromise } from '@raycast/utils';
 import { useState } from 'react';
+import { getSenderAvatar } from './avatar';
 import {
   archiveMessage,
   fetchMessageBody,
@@ -22,21 +23,6 @@ import {
 import { extractOtpCode } from './otp';
 
 type FilterMode = 'all' | 'otp' | 'today';
-
-function pickEmailIcon(msg: GmailMessage, otp: string | null): { source: Icon; tintColor: Color } {
-  if (otp) return { source: Icon.Key, tintColor: Color.Green };
-  const text = `${msg.subject} ${msg.fromName}`.toLowerCase();
-  if (/\b(security|alert|sign-?in|password|suspicious|unrecogni[sz]ed|2fa)\b/.test(text)) {
-    return { source: Icon.Shield, tintColor: Color.Orange };
-  }
-  if (/\b(itinerary|flight|pnr|boarding|indigo|airline|booking|trip)\b/.test(text)) {
-    return { source: Icon.Airplane, tintColor: Color.Blue };
-  }
-  if (/\b(card|mandate|payment|invoice|receipt|statement|order|bank|transaction)\b/.test(text)) {
-    return { source: Icon.CreditCard, tintColor: Color.Purple };
-  }
-  return { source: Icon.Dot, tintColor: Color.Blue };
-}
 
 function formatShortAge(iso: string): string {
   const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
@@ -159,8 +145,12 @@ export default function InboxCommand() {
       <List.Item
         key={msg.id}
         id={msg.id}
-        icon={pickEmailIcon(msg, otp)}
-        title={displayName}
+        icon={
+          otp
+            ? { source: Icon.Key, tintColor: Color.Green }
+            : getSenderAvatar(displayName, msg.fromEmail)
+        }
+        title={showingDetail ? msg.subject : displayName}
         subtitle={showingDetail ? undefined : msg.subject}
         accessories={
           showingDetail
