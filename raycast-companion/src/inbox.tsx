@@ -52,9 +52,37 @@ function formatShortAge(iso: string): string {
 
 function cleanBodyText(raw: string): string {
   return raw
+    .replace(/\r\n/g, '\n')
     .replace(/https?:\/\/[^\s)>\]]{60,}/g, (u) => `${u.slice(0, 48)}…`)
     .replace(/\n{3,}/g, '\n\n')
+    .split('\n\n')
+    .map((para) =>
+      para
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .join(' ')
+    )
+    .filter(Boolean)
+    .join('\n\n')
     .trim();
+}
+
+function cleanDisplayName(name: string, email: string): string {
+  const raw = (name || email || 'Gmail').trim();
+  if (raw.includes('@')) {
+    return raw.split('@')[0];
+  }
+  return raw;
+}
+
+function formatReadableDate(iso: string): string {
+  return new Date(iso).toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit'
+  });
 }
 
 export default function InboxCommand() {
@@ -121,12 +149,18 @@ export default function InboxCommand() {
     }
     accessories.push({ date: new Date(msg.date) });
 
+    const displayName = cleanDisplayName(msg.fromName, msg.fromEmail);
+    const fromMeta =
+      msg.fromEmail && msg.fromEmail.toLowerCase() !== displayName.toLowerCase()
+        ? `${displayName} (${msg.fromEmail})`
+        : msg.fromEmail || displayName;
+
     return (
       <List.Item
         key={msg.id}
         id={msg.id}
         icon={pickEmailIcon(msg, otp)}
-        title={msg.fromName}
+        title={displayName}
         subtitle={showingDetail ? undefined : msg.subject}
         accessories={
           showingDetail
@@ -143,13 +177,10 @@ export default function InboxCommand() {
             }`}
             metadata={
               <List.Item.Detail.Metadata>
-                <List.Item.Detail.Metadata.Label title="From" text={msg.fromName} />
-                {msg.fromEmail ? (
-                  <List.Item.Detail.Metadata.Label title="Email" text={msg.fromEmail} />
-                ) : null}
+                <List.Item.Detail.Metadata.Label title="From" text={fromMeta} />
                 <List.Item.Detail.Metadata.Label
                   title="Received"
-                  text={new Date(msg.date).toLocaleString()}
+                  text={formatReadableDate(msg.date)}
                 />
                 {otp ? (
                   <List.Item.Detail.Metadata.TagList title="Verification Code">
@@ -162,52 +193,58 @@ export default function InboxCommand() {
         }
         actions={
           <ActionPanel>
-            {otp ? (
+            <ActionPanel.Section>
+              {otp ? (
+                <Action
+                  title={`Copy OTP (${otp})`}
+                  icon={Icon.Clipboard}
+                  onAction={async () => {
+                    await Clipboard.copy(otp);
+                    await showToast({ style: Toast.Style.Success, title: `Copied ${otp}` });
+                  }}
+                />
+              ) : null}
               <Action
-                title={`Copy OTP (${otp})`}
-                icon={Icon.Clipboard}
-                onAction={async () => {
-                  await Clipboard.copy(otp);
-                  await showToast({ style: Toast.Style.Success, title: `Copied ${otp}` });
-                }}
+                title="Open in Gmail"
+                icon={Icon.Globe}
+                onAction={() => openGmailUrl(msg.link)}
               />
-            ) : null}
-            <Action
-              title="Open in Gmail"
-              icon={Icon.Globe}
-              onAction={() => openGmailUrl(msg.link)}
-            />
-            <Action
-              title={showingDetail ? 'Compact List View' : 'Split Preview View'}
-              icon={Icon.Sidebar}
-              shortcut={{ modifiers: ['cmd'], key: 'p' }}
-              onAction={() => setShowingDetail((prev) => !prev)}
-            />
-            <Action
-              title="Mark as Read"
-              icon={Icon.Checkmark}
-              shortcut={{ modifiers: ['cmd'], key: 'e' }}
-              onAction={() => runMessageAction(msg, 'Marked as read', markAsRead)}
-            />
-            <Action
-              title="Archive"
-              icon={Icon.Tray}
-              shortcut={{ modifiers: ['cmd'], key: 'y' }}
-              onAction={() => runMessageAction(msg, 'Archived', archiveMessage)}
-            />
-            <Action
-              title="Move to Trash"
-              icon={Icon.Trash}
-              style={Action.Style.Destructive}
-              shortcut={{ modifiers: ['cmd'], key: 'backspace' }}
-              onAction={() => runMessageAction(msg, 'Moved to Trash', trashMessage)}
-            />
-            <Action
-              title="Refresh"
-              icon={Icon.ArrowClockwise}
-              shortcut={{ modifiers: ['cmd'], key: 'r' }}
-              onAction={() => revalidate()}
-            />
+              <Action
+                title={showingDetail ? 'Compact List View' : 'Split Preview View'}
+                icon={Icon.Sidebar}
+                shortcut={{ modifiers: ['cmd'], key: 'p' }}
+                onAction={() => setShowingDetail((prev) => !prev)}
+              />
+            </ActionPanel.Section>
+            <ActionPanel.Section title="Triage">
+              <Action
+                title="Mark as Read"
+                icon={Icon.Checkmark}
+                shortcut={{ modifiers: ['cmd'], key: 'e' }}
+                onAction={() => runMessageAction(msg, 'Marked as read', markAsRead)}
+              />
+              <Action
+                title="Archive"
+                icon={Icon.Tray}
+                shortcut={{ modifiers: ['cmd'], key: 'y' }}
+                onAction={() => runMessageAction(msg, 'Archived', archiveMessage)}
+              />
+              <Action
+                title="Move to Trash"
+                icon={Icon.Trash}
+                style={Action.Style.Destructive}
+                shortcut={{ modifiers: ['cmd'], key: 'backspace' }}
+                onAction={() => runMessageAction(msg, 'Moved to Trash', trashMessage)}
+              />
+            </ActionPanel.Section>
+            <ActionPanel.Section>
+              <Action
+                title="Refresh"
+                icon={Icon.ArrowClockwise}
+                shortcut={{ modifiers: ['cmd'], key: 'r' }}
+                onAction={() => revalidate()}
+              />
+            </ActionPanel.Section>
           </ActionPanel>
         }
       />
