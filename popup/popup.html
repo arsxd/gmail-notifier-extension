@@ -97,6 +97,20 @@
         <p id="gmail-api-id" class="subtle api-id" hidden></p>
       </section>
 
+      <section id="push-panel" class="panel">
+        <div class="panel-header">
+          <h2>Instant Push</h2>
+          <button id="push-toggle-btn" type="button" class="btn-link">Enable</button>
+        </div>
+        <p id="push-status" class="subtle">Optional sub-second alerts via your Cloudflare Worker + Pub/Sub relay.</p>
+        <div id="push-fields" class="push-fields">
+          <input id="push-worker-url" type="url" class="text-input" placeholder="Worker URL (https://...workers.dev)" aria-label="Cloudflare Worker URL">
+          <input id="push-vapid-key" type="text" class="text-input" placeholder="VAPID Public Key" aria-label="VAPID Public Key">
+          <input id="push-topic" type="text" class="text-input" placeholder="Pub/Sub Topic (projects/.../topics/...)" aria-label="Pub/Sub Topic">
+        </div>
+        <p id="push-error" class="subtle error-text" hidden></p>
+      </section>
+
       <section class="panel settings-panel">
         <h2>Delivery &amp; Alerts</h2>
         <div class="setting-row">

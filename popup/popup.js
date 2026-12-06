@@ -41,6 +41,16 @@ const gmailApiBtn = document.getElementById('gmail-api-btn');
 const gmailApiStatusEl = document.getElementById('gmail-api-status');
 const gmailApiErrorEl = document.getElementById('gmail-api-error');
 const gmailApiIdEl = document.getElementById('gmail-api-id');
+const pushToggleBtn = document.getElementById('push-toggle-btn');
+const pushStatusEl = document.getElementById('push-status');
+const pushFieldsEl = document.getElementById('push-fields');
+const pushWorkerUrlInput = document.getElementById('push-worker-url');
+const pushVapidKeyInput = document.getElementById('push-vapid-key');
+const pushTopicInput = document.getElementById('push-topic');
+const pushErrorEl = document.getElementById('push-error');
+
+const DEFAULT_VAPID_PUBLIC_KEY =
+  'BPZbGs8L-nl85aFLjp1kJhJChl08S3hMP947jk4vyfYU0ZpJ7YWS7R8McRSSqZkRwrtzOnNx-n2XfkP4KnCx0Nw';
 
 const AVATAR_COLORS = [
   '#D93025', '#1A73E8', '#188038', '#E37400',
@@ -934,12 +944,33 @@ function renderApiStatus(apiStatus) {
 }
 
 async function refreshUI() {
-  const [{ settings: storedSettings, accountStates = {} }, { lastCheckedAt = 0 }] =
+  const [{ settings: storedSettings, accountStates = {}, pushConfig = null }, { lastCheckedAt = 0 }] =
     await Promise.all([
-      chrome.storage.local.get(['settings', 'accountStates']),
+      chrome.storage.local.get(['settings', 'accountStates', 'pushConfig']),
       chrome.storage.session.get('lastCheckedAt')
     ]);
   const settings = { ...DEFAULT_SETTINGS, ...(storedSettings || {}) };
+
+  if (pushConfig?.enabled) {
+    pushToggleBtn.textContent = 'Disable';
+    pushToggleBtn.dataset.state = 'enabled';
+    pushStatusEl.textContent = `Active for ${pushConfig.email || 'connected account'} (auto-renews every 6 days).`;
+    pushFieldsEl.hidden = true;
+  } else {
+    pushToggleBtn.textContent = 'Enable';
+    pushToggleBtn.dataset.state = 'disabled';
+    pushStatusEl.textContent = 'Optional sub-second alerts via your Cloudflare Worker + Pub/Sub relay.';
+    pushFieldsEl.hidden = false;
+    if (!pushVapidKeyInput.value) {
+      pushVapidKeyInput.value = pushConfig?.vapidPublicKey || DEFAULT_VAPID_PUBLIC_KEY;
+    }
+    if (!pushWorkerUrlInput.value && pushConfig?.workerUrl) {
+      pushWorkerUrlInput.value = pushConfig.workerUrl;
+    }
+    if (!pushTopicInput.value && pushConfig?.topicName) {
+      pushTopicInput.value = pushConfig.topicName;
+    }
+  }
 
   toggleEnabledSwitch.checked = !settings.enabled;
   pausedBannerEl.hidden = Boolean(settings.enabled);
@@ -1266,6 +1297,60 @@ async function refreshIfStaleOnOpen() {
     // Ignore
   }
 }
+
+pushToggleBtn.addEventListener('click', async () => {
+  pushErrorEl.hidden = true;
+  if (pushToggleBtn.dataset.state === 'enabled') {
+    pushToggleBtn.disabled = true;
+    try {
+      await sendBg({ type: 'DISABLE_PUSH_WATCH' });
+      await refreshUI();
+    } finally {
+      pushToggleBtn.disabled = false;
+    }
+    return;
+  }
+
+  const workerUrl = pushWorkerUrlInput.value.trim();
+  const vapidPublicKey = pushVapidKeyInput.value.trim();
+  const topicName = pushTopicInput.value.trim();
+  if (!workerUrl || !vapidPublicKey || !topicName) {
+    pushErrorEl.textContent = 'Enter Worker URL, VAPID Public Key, and Pub/Sub Topic.';
+    pushErrorEl.hidden = false;
+    return;
+  }
+
+  let originPattern = '';
+  try {
+    originPattern = `${new URL(workerUrl).origin}/*`;
+  } catch {
+    pushErrorEl.textContent = 'Enter a valid https:// Worker URL.';
+    pushErrorEl.hidden = false;
+    return;
+  }
+
+  pushToggleBtn.disabled = true;
+  try {
+    const granted = await chrome.permissions.request({ origins: [originPattern] });
+    if (!granted) {
+      pushErrorEl.textContent = 'Permission to access the Worker URL was denied.';
+      pushErrorEl.hidden = false;
+      return;
+    }
+    const res = await sendBg({
+      type: 'ENABLE_PUSH_WATCH',
+      config: { workerUrl, vapidPublicKey, topicName }
+    });
+    if (!res?.ok) {
+      pushErrorEl.textContent = res?.error || 'Could not enable Instant Push';
+      pushErrorEl.hidden = false;
+    } else {
+      await refreshUI();
+    }
+  } finally {
+    pushToggleBtn.disabled = false;
+  }
+});
 
 document.addEventListener('DOMContentLoaded', async () => {
   updateOsNotificationTip();
