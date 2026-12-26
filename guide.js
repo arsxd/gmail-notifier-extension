@@ -105,3 +105,54 @@ one('.sample').hidden = false;
 show(0, false);
 document.documentElement.classList.add('interactive');
 openTopic();
+
+// Fictional fixtures mirror buildEmailNotificationOptions in background.js.
+function setupDemo() {
+  const cases = {
+    otp: ['NO', '083416 · Northwind', 'Your sign-in code', 'Try Copy 083416 to see what happens.'],
+    mail: ['MC', 'Maya Chen', 'Friday design review\nCan we move the review to tomorrow?', 'Try Gmail Actions to see the buttons for a connected mailbox.'],
+    hidden: ['NO', 'Verification Code · Northwind', 'A verification code is available', 'Turn off Show OTP codes in banners to keep digits off screen.'],
+    sender: ['NO', 'Northwind', 'New message', 'Sender only hides the subject and removes the code button.'],
+    test: ['GN', 'Gmail Notifier test', 'Desktop alerts are working!', 'The real test checks desktop alerts. It does not test incoming mail or push.']
+  };
+  const feedback = {
+    'Copy 083416': 'The real button copies 083416. Paste it into the site that requested it.',
+    'Copy Code': 'The real button copies the code without showing it in the banner.',
+    Open: 'The real button opens the message in Gmail.',
+    'Mute Sender': 'Future alerts from this sender are muted until you unmute them in Notifications.',
+    'Mute Alerts 1h': 'This pauses alerts for all selected accounts for one hour.',
+    'Mark as Read': 'This marks the message as read in the connected mailbox.',
+    Archive: 'This removes the message from the inbox. It stays in Gmail’s All Mail.'
+  };
+  const choices = all('[data-case]');
+  const linked = one('#linked');
+  const result = one('#result');
+  const buttons = all('.banner-buttons button');
+  let selected = 'otp';
+  let connected = false;
+  function render() {
+    const [initials, title, body, tip] = cases[selected];
+    choices.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.case === selected)));
+    linked.disabled = selected === 'test';
+    linked.setAttribute('aria-pressed', String(connected));
+    one('.portrait').textContent = initials;
+    one('.banner-body b').textContent = title;
+    one('.banner-body p').textContent = body;
+    const code = selected === 'otp' || selected === 'hidden';
+    const labels = code ? [selected === 'otp' ? 'Copy 083416' : 'Copy Code', connected ? 'Mark as Read' : 'Open'] :
+      connected ? ['Mark as Read','Archive'] : ['Mute Sender','Mute Alerts 1h'];
+    one('.banner-buttons').hidden = selected === 'test';
+    buttons.forEach((button,i) => button.textContent = labels[i]);
+    result.textContent = connected && !linked.disabled ? 'Connected mailbox. Try an action to see what it does.' : tip;
+  }
+  choices.forEach(button => button.addEventListener('click', () => {
+    selected = button.dataset.case;
+    render();
+  }));
+  linked.addEventListener('click', () => { connected = !connected; render(); });
+  buttons.forEach(button => button.addEventListener('click', () => {
+    result.textContent = feedback[button.textContent];
+  }));
+  render();
+}
+if (all('[data-case]').length) setupDemo();
