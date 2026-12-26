@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gmail Notifier — Alerts &amp; OTP Copy for Chrome</title>
 <meta name="description" content="Practice installing Gmail Notifier, adding accounts, connecting Gmail and setting up Instant Push in Chrome. No sign-in needed to try the guide.">
-<link rel="icon" href="mail.svg"><link rel="stylesheet" href="guide.css"><script defer src="guide.js"></script>
+<link rel="icon" href="mail.svg"><link rel="stylesheet" href="guide.css?v=34"><script defer src="guide.js?v=34"></script>
 </head>
 <body>
 <a class="skip" href="#start">Skip to setup</a>
@@ -33,8 +33,8 @@
 <div class="hero wrap">
 <div class="pitch">
 <h1>Your inbox, without switching tabs.</h1>
-<p>Stay on the sign-in page. Turn on <a href="#auto-copy">Auto-copy</a> and Gmail Notifier can copy new sign-in codes for you. When you see <strong>Copied ✓</strong>, just paste.</p>
-<div class="cta"><a href="#start">Set up Gmail Notifier</a><a href="#watch">Watch the 18-second demo</a></div>
+<p>Check work and personal mail in Chrome, quiet noisy senders and <a href="#auto-copy">automatically copy sign-in codes</a>. When you see <strong>Copied ✓</strong>, just paste.</p>
+<div class="cta"><a href="#start">Set up Gmail Notifier</a><a href="#watch">Watch the 34-second tour</a></div>
 <p class="trust">Uses your existing Gmail sign-in. No separate account or push service needed for basic alerts. <a href="privacy.html">How mail stays private</a></p>
 </div><section id="demo" class="wrap topics" aria-labelledby="demo-heading">
 <h2 id="demo-heading">Try a notification</h2>
@@ -55,20 +55,20 @@
 <div class="banner-buttons"><button type="button">Copy 083416</button><button type="button">Open</button></div>
 </div>
 </div>
-<div class="experiment"><button type="button" id="linked" aria-pressed="false">Gmail Actions</button>
+<div class="experiment"><button type="button" id="linked" aria-pressed="false">Preview mark as read</button>
 <p id="result" role="status">Try Copy 083416 to see what happens.</p></div>
 </div>
-<p class="legend">Simulated alerts. Appearance and buttons depend on your computer. <a href="#inbox">See the inbox screenshot</a>, <a href="#alerts">change notification settings</a> or <a href="#missing">fix missing alerts</a>.</p>
+<p class="legend">Buttons vary by device. <a href="#alerts">Choose your alerts</a></p>
 </section>
 </div>
 <nav class="benefits wrap" aria-label="Explore features">
 <a href="#presets"><b>Only want codes?</b>Silence other mail alerts.</a>
 <a href="#hide"><b>Sharing your screen?</b>Hide subjects and code digits.</a>
-<a href="#actions"><b>Inbox piling up?</b>Preview and archive with Gmail Actions.</a>
+<a href="#actions"><b>Inbox piling up?</b>Read and archive from Chrome.</a>
 </nav>
-<details class="wrap film" id="watch"><summary><svg><use href="#view-codes"/></svg>Watch Auto-copy in action · 18 seconds</summary>
-<video controls playsinline preload="none" poster="auto-copy.jpg" width="1920" height="1080" aria-label="Auto-copy demonstration" aria-describedby="film-info" src="gmail-notifier-demo.mp4"></video>
-<p id="film-info">In this animated example, a code arrives, the alert says <strong>Copied ✓</strong>, and you paste the code and click Verify. Auto-copy is off by default and replaces what you copied last. <a href="#auto-copy">How to turn it on</a> · <a href="gmail-notifier-demo.mp4">Open video</a></p></details>
+<details class="wrap film" id="watch"><summary><svg><use href="#view-codes"/></svg>See Gmail Notifier in action · 34 seconds</summary>
+<video controls playsinline preload="none" poster="auto-copy.jpg?v=34" width="1920" height="1080" aria-label="Gmail Notifier product tour" aria-describedby="film-info" src="gmail-notifier-demo.mp4?v=34"></video>
+<p id="film-info">See how to paste a code, check two inboxes, find a recent code, archive mail and quiet unwanted alerts. Auto-copy is off by default and replaces what you copied last. <a href="#auto-copy">How to turn it on</a> · <a href="gmail-notifier-demo.mp4?v=34">Open video</a></p></details>
 <section id="start" class="wrap">
 <h2 class="setup-title">Set up Gmail Notifier</h2>
 <p class="intro">Use Chrome on your computer. Already installed? Start at step 2.</p>
@@ -292,7 +292,7 @@
 <p>Want to stay on the login page? Turn this on once. When Gmail Notifier finds a new eligible code, it copies it for you. <a href="#watch">Watch the short demo</a>.</p>
 <ol><li>Click the blue envelope in Chrome. Open <strong>Settings → Codes &amp; privacy</strong>.</li>
 <li>Turn on <strong>Auto-copy OTP to clipboard</strong>. It starts off because each new code replaces what you last copied. Choose your <a href="#presets">alert preset</a> first. Changing presets turns Auto-copy off.</li>
-<li>Request a new code. When the alert says <strong>Copied ✓</strong>, check the sender. Click the code box on the site that requested it and press <strong>⌘ V</strong> on Mac or <strong>Ctrl V</strong> on Windows or Linux. You still submit it yourself.</li></ol>
+<li>Request a new code. When the alert says <strong>Copied ✓</strong>, check the sender. Click the code box on the site that requested it and press <strong>⌘ V</strong> on Mac or <strong>Ctrl V</strong> on Windows or Linux. You still submit it yourself. After a successful copy the alert skips the Copy button. If copying fails, use the Copy button when available.</li></ol>
 <p>Keep <strong>Show OTP codes in banners</strong> off to hide the digits. If the wrong code appears or you copied something else, open <a href="#codes">Codes and choose the right one</a>. You can also <a href="#clear-clipboard">clear copied codes after a minute</a>.</p>
 </details>
 <details id="codes"><summary><svg><use href="#view-codes"/></svg>Copy a sign-in code</summary>

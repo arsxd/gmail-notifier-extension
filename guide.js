@@ -118,9 +118,9 @@ film?.addEventListener('toggle', () => {
 // Fictional fixtures mirror buildEmailNotificationOptions in background.js.
 function setupDemo() {
   const cases = {
-    auto: ['NO', 'Verification Code · Northwind', 'A verification code is available · Copied ✓', 'Already copied in the example. Paste with ⌘ V or Ctrl V in the real sign-in box. This demo leaves your clipboard alone.'],
+    auto: ['NO', 'Verification Code · Northwind', 'A verification code is available · Copied ✓', 'Copied ✓ means the code is ready. Paste with ⌘ V or Ctrl V on the sign-in page.'],
     otp: ['NO', '083416 · Northwind', 'Your sign-in code', 'Try Copy 083416 to see what happens.'],
-    mail: ['MC', 'Maya Chen', 'Friday design review\nCan we move the review to tomorrow?', 'Try Gmail Actions to see the buttons for a connected mailbox.'],
+    mail: ['MC', 'Maya Chen', 'Friday design review\nCan we move the review to tomorrow?', 'Try muting the sender, or preview read and archive.'],
     hidden: ['NO', 'Verification Code · Northwind', 'A verification code is available', 'New installs hide the digits. Try Copy Code to see how it works.'],
     sender: ['NO', 'Northwind', 'New message', 'Sender only hides the subject and removes the code button.'],
     test: ['GN', 'Gmail Notifier test', 'Desktop alerts are working!', 'The real test checks desktop alerts. It does not test incoming mail or push.']
@@ -138,22 +138,30 @@ function setupDemo() {
   const linked = one('#linked');
   const result = one('#result');
   const buttons = all('.banner-buttons button');
-  let selected = 'hidden';
+  function codeLabel(sample) {
+    return ['mail','sender'].includes(sample) ? 'Preview read & archive' : 'Preview mark as read';
+  }
+  let selected = 'auto';
   let connected = false;
   function render() {
     const [initials, title, body, tip] = cases[selected];
     choices.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.case === selected)));
-    linked.disabled = selected === 'test';
+    linked.hidden = selected === 'test';
+    linked.textContent = connected ? 'Show default buttons' : codeLabel(selected);
     linked.setAttribute('aria-pressed', String(connected));
     one('.portrait').textContent = initials;
     one('.banner-body b').textContent = title;
     one('.banner-body p').textContent = body;
     const code = selected === 'otp' || selected === 'hidden' || selected === 'auto';
-    const labels = code ? [selected === 'otp' ? 'Copy 083416' : 'Copy Code', connected ? 'Mark as Read' : 'Open'] :
+    const labels = code ? [connected ? 'Mark as Read' : 'Open'] :
       connected ? ['Mark as Read','Archive'] : ['Mute Sender','Mute Alerts 1h'];
+    if (code && selected !== 'auto') labels.unshift(selected === 'otp' ? 'Copy 083416' : 'Copy Code');
     one('.banner-buttons').hidden = selected === 'test';
-    buttons.forEach((button,i) => button.textContent = labels[i]);
-    result.textContent = connected && !linked.disabled ? 'Connected mailbox. Try an action to see what it does.' : tip;
+    buttons.forEach((button,i) => {
+      button.hidden = !labels[i];
+      button.textContent = labels[i] || '';
+    });
+    result.textContent = connected && !linked.hidden ? 'These buttons appear if you let the extension change mail. This preview leaves your inbox alone.' : tip;
   }
   choices.forEach(button => button.addEventListener('click', () => {
     selected = button.dataset.case;

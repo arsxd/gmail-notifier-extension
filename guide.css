@@ -300,8 +300,7 @@ footer{border-top:1px solid var(--edge);margin-top:42px;padding:24px 0 42px;just
 .banner-buttons button{flex:1;min-height:35px;background:var(--surface);font-size:13px;color:var(--blue);padding-inline:5px}
 .experiment{padding:19px;gap:16px;font-size:14px}
 #linked{flex:none;background:var(--surface);color:var(--ink)}
-#linked:after{content:'Off';color:var(--quiet)}
-#linked[aria-pressed=true]:after{content:'On';color:var(--blue)}
+#linked[aria-pressed=true]{color:var(--blue)}
 #linked:disabled{opacity:.6;cursor:default}
 .legend{margin-top:14px;color:var(--quiet);font-size:14px}
 .shot{display:block;width:100%;height:auto;border-radius:18px;margin:18px 0}
@@ -349,7 +348,7 @@ html:not(.interactive) :is(.choices,.experiment,.banner-buttons){display:none}
 .hero #demo .lead,.hero .legend{font-size:13px;margin-bottom:12px}
 .hero .choices{padding:9px;gap:2px}
 .hero .choices button{font-size:13px;padding-inline:10px}
-.hero .experiment{min-height:85px;padding:14px}
+.hero .experiment{min-height:85px;padding:14px;flex-wrap:wrap;gap:8px}
 .hero .desktop{min-height:225px}
 .benefits{border-block:1px solid var(--edge);display:grid;grid-template-columns:repeat(3,1fr);padding-block:22px;gap:25px}
 .benefits a{color:var(--quiet);font-size:15px;text-decoration:none}
