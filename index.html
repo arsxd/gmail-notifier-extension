@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Set up Gmail Notifier · Interactive guide</title>
-<meta name="description" content="Practice installing Gmail Notifier, pinning the envelope, checking your inbox and testing desktop alerts in Chrome. No sign-in needed to try the guide.">
+<meta name="description" content="Practice installing Gmail Notifier, adding accounts, connecting Gmail and setting up Instant Push in Chrome. No sign-in needed to try the guide.">
 <link rel="icon" href="mail.svg"><link rel="stylesheet" href="guide.css"><script defer src="guide.js"></script>
 </head>
 <body>
@@ -33,6 +33,7 @@
 <section id="start" class="wrap">
 <h1>Set up Gmail Notifier</h1>
 <p class="intro">Follow these four steps in Chrome on your computer.</p>
+<nav class="jump" aria-label="Setup shortcuts"><a href="#accounts">Add an account</a><a href="#actions">Connect Gmail</a><a href="#push">Instant Push</a><a href="#delivery">Delivery status</a></nav>
 <div class="walk">
 <nav class="steps" aria-label="Choose a setup step">
 <button type="button" aria-controls="scene" aria-pressed="true"><b>1</b><strong>Install</strong></button>
@@ -59,7 +60,7 @@
 <h2>Open your Gmail</h2>
 <p><a href="https://mail.google.com/" target="_blank" rel="noopener noreferrer">Open Gmail in a new tab ↗</a> and sign in. If Gmail was already open, reload that tab.</p>
 <p>Click the gray envelope, then <strong>Refresh</strong>. You should see your unread mail or a message that your inbox is clear.</p>
-<p class="hint">You can skip “Connect Gmail”. It’s only for extra features.</p>
+<p class="hint">Need another inbox? <a href="#accounts">Add a mailbox</a>. You can skip <a href="#actions">Connect Gmail</a> for basic alerts.</p>
 </article>
 <article>
 <h2>Try a test alert</h2>
@@ -149,17 +150,75 @@
 <noscript>All four steps are listed above. Enable JavaScript to try the examples.</noscript>
 </section>
 <section class="wrap topics" id="tips">
-<h2>What would you like to do?</h2>
+<h2>Accounts and delivery</h2>
+<p class="lead">For alerts and sign-in codes, start with Mailboxes. The other connections are optional.</p>
+<div class="shelf connections">
+<details id="accounts"><summary><svg><use href="#person"/></svg>Add or switch Gmail accounts</summary>
+<p>Click the gray envelope in Chrome and open <strong>Settings → Accounts</strong>. Look under <strong>Mailboxes</strong>. The first Gmail account is selected automatically.</p>
+<figure class="example"><figcaption>Example · Settings → Accounts</figcaption>
+<div><b>Mailboxes</b><span>Add account</span></div>
+<div>alex@example.com<small>2 unread</small></div>
+<details><summary>Try Add account</summary><div>work@example.com<span>Add</span></div><p>In the extension, click the address to add it. This example can’t access your email.</p></details>
+</figure>
+<ol><li><strong>Check the address.</strong> If it’s already listed with an unread count, you’re ready. Use ↗ beside it to open that inbox.</li>
+<li><strong>To add another address,</strong> open <a href="https://mail.google.com/" target="_blank" rel="noopener noreferrer">Gmail ↗</a> in the same Chrome profile. Click your account picture and sign in to the other account. Return to the envelope and reopen <strong>Settings → Accounts</strong>.</li>
+<li>Click <strong>Add account</strong>, then <strong>Add</strong> beside the address. Check that it appears under Mailboxes. Open <strong>All</strong> and use the account buttons above your messages to switch views.</li></ol>
+<details><summary>“No additional accounts found” or the wrong address?</summary>
+<p>Check Gmail’s account picture in this Chrome profile. The picker looks for addresses in the first six signed-in positions and skips mailboxes already listed. If a check failed, choose <strong>Retry</strong>. After signing out and back in, recheck the addresses under Mailboxes because their order can change.</p></details>
+<details><summary>How do I keep only one mailbox?</summary>
+<p>Add the address you want first. With two or more mailboxes, click <strong>×</strong> beside each one you want to stop checking. This keeps you signed in to Gmail. To stop all checks, use <strong>Settings → Delivery → Pause background checking</strong>.</p>
+<p>Mailbox selection and Google authorization are separate. Check <a href="#actions">Connected as</a> and <a href="#delivery">Watched account</a> if you used those features.</p></details>
+</details>
+<details id="actions"><summary><svg><use href="#view-all"/></svg>Connect Gmail for message actions</summary>
+<p>Use this to preview mail, mark messages as read, archive them, move them to Trash or set up Instant Push. You can connect one address at a time.</p>
+<ol><li>Check that the address you want appears under <a href="#accounts">Mailboxes</a>.</li>
+<li>Click the gray envelope, then <strong>Settings → Accounts</strong>. Under <strong>Gmail Actions (optional)</strong>, click <strong>Connect Gmail</strong>.</li>
+<li>On Google’s screen, check the email address. The permission allows the extension to read and change mail. Continue only if you agree. <a href="privacy.html">Read about mailbox access</a>.</li>
+<li>Reopen the envelope → <strong>Settings → Accounts</strong>. Look for <strong>Connected as</strong> and the correct address. Only messages for this address get the extra actions.</li></ol>
+<figure class="example"><figcaption>Example · After connecting</figcaption><div><b>Gmail Actions (optional)</b><span>Disconnect</span></div><p>Connected as alex@example.com. Disconnecting also turns off Instant Push.</p></figure>
+<details><summary>Chrome picked a different Google account</summary>
+<p>Cancel if the address is wrong. If already connected, choose <strong>Disconnect</strong> first. Switching the inbox view won’t change the authorization. <a href="https://developer.chrome.com/docs/extensions/reference/api/identity#type-TokenDetails">Chrome uses its sync account or the first Google web account</a>. Try a separate Chrome profile with the intended address and Gmail Notifier installed there.</p></details>
+<details><summary>I see “Learn more” or Google blocked access</summary><p><strong>Learn more</strong> means Gmail Actions are unavailable in this build. If Google blocks access, leave it disconnected. For a managed account, ask your administrator about access. You can still use basic alerts and copy codes. Instant Push requires a successful connection.</p></details>
+<details><summary>Disconnect or revoke access</summary><p>Choose <strong>Settings → Accounts → Disconnect</strong>. This also disables push. To remove Google’s authorization, review <a href="https://myaccount.google.com/connections">Google Account connections</a> for that address. To stop basic alerts too, <a href="#accounts">remove the mailbox or pause checks</a>.</p></details>
+<p class="next-link">Want faster checks with Gmail tabs closed? <a href="#push">Check whether you need Instant Push</a>.</p>
+</details>
+<details id="push"><summary><svg><use href="#bell"/></svg>Set up Instant Push</summary>
+<p>With Chrome running, scheduled checks already work when Gmail tabs are closed. Push lets Gmail tell Chrome when to check sooner. Delivery time can vary.</p>
+<p class="notice"><strong>Do you have a Pub/Sub Topic?</strong> This is a line of text starting with <code>projects/</code>. Ask the person who runs your Gmail Notifier relay for the full topic. If you don’t have one, leave push off and use <a href="#delivery">scheduled checks</a>. You can also keep Gmail open for faster detection.</p>
+<h3>1. Match the account</h3>
+<p>Open <strong>Settings → Accounts</strong>. The address beside <strong>Connected as</strong> should match the mailbox you want to watch. If it’s missing, <a href="#actions">connect Gmail first</a>.</p>
+<h3>2. Check all three fields</h3>
+<p>Open <strong>Settings → Advanced → Instant Push (optional)</strong>. A relay tells Chrome when your inbox changes. Confirm all three values with its operator. The first two may already be filled in.</p>
+<dl class="fields">
+<dt>Worker URL</dt><dd>The relay address. It starts with <code>https://</code> and its host ends in <code>.workers.dev</code>. Use the base address without a token or query string.</dd>
+<dt>VAPID Public Key</dt><dd>The long public key for that Worker. Copy it exactly. Never enter a private key, password or sign-in code.</dd>
+<dt>Pub/Sub Topic</dt><dd>Paste the entire topic, including the project and topic names. The format is <code>projects/PROJECT_ID/topics/TOPIC_NAME</code>. This example won’t work as written.</dd>
+</dl>
+<details><summary>I manage the relay. Which project do I use?</summary><p>The topic must belong to the Google Cloud project used by the extension’s OAuth client. A topic from an unrelated project won’t work. Grant the Gmail publisher access and route the subscription to the corresponding Worker. See Google’s <a href="https://developers.google.com/workspace/gmail/api/reference/rest/v1/users/watch">topic requirements</a> and <a href="https://developers.google.com/workspace/gmail/api/guides/push">push setup instructions</a>.</p></details>
+<h3>3. Enable and verify</h3>
+<p>Only continue if you trust the operator. The Worker receives your Gmail address and browser push subscription, even if Google later rejects the setup. <a href="privacy.html#push">See what’s stored and for how long</a>.</p>
+<ol><li>Click <strong>Enable</strong>. Check the Worker address in Chrome’s permission prompt before allowing access.</li><li>Open <strong>Settings → Delivery</strong>. Check <strong>Watched account</strong>. Look for <strong>Push received</strong> and a recent <strong>Last push</strong>. <a href="#delivery">See what each status means</a>.</li>
+<li>For a real test, keep Chrome running, close Gmail tabs and ask someone to send a new message to the watched address. Leave it unread. Reopen Delivery and check whether <strong>Last push</strong> advanced. A banner alone could come from a scheduled check. <strong>Send test notification</strong> only tests desktop alerts.</li></ol>
+<details><summary>Change the relay or turn push off</summary><p>Choose <strong>Settings → Advanced → Instant Push → Disable</strong>. The fields reappear. Leave push off for scheduled checks, or verify all three values before enabling again. Gmail Actions can stay connected.</p></details>
+</details>
+<details id="delivery"><summary><svg><use href="#time"/></svg>Check delivery or fix delayed alerts</summary>
+<p>Open <strong>Settings → Delivery</strong>. <strong>Last sync</strong> tells you when mail was checked. <strong>Last push</strong> tells you when Chrome heard from the relay. <strong>Active interval</strong> is the time between scheduled checks.</p>
+<figure class="example"><figcaption>Example · One mailbox with confirmed push</figcaption><div>Status<b>Push received</b></div><div>Active interval<b>10 min</b></div><div>Watched account<b>alex@example.com</b></div><div>Last push<b>10:42</b></div></figure>
+<h3>What does Status say?</h3>
+<details><summary>Scheduled checks</summary><p>This is normal with push off. The default is one minute. Choose <strong>Backup interval</strong> to change it. Longer intervals reduce scheduled checks but can delay alerts when Gmail is closed. <a href="#push">Set up Instant Push</a> only if you have the relay details.</p></details>
+<details><summary>Waiting for push</summary><p>Chrome hasn’t confirmed delivery for the current watch. Scheduled checks continue. Verify the watched address and try <strong>Reconnect push</strong>. If it stays here, ask the operator to check the topic, the Worker and the public key together.</p></details>
+<details><summary>Push received</summary><p>Chrome has received a signal for this connection. If you still see <strong>1 min</strong>, check your mailbox list. The interval changes to <strong>10 min</strong> only when one mailbox is selected, it matches the watched address, its last check succeeded and the current push connection is confirmed. With multiple mailboxes, the backup interval protects the others. Keep them if you need alerts for each one.</p></details>
+<details><summary>Push error or permission denied</summary><p>Read the error under <strong>Advanced</strong>. If access was declined, check the Worker address and choose <strong>Enable</strong> again only if you trust it. If push is already enabled, verify <strong>Connected as</strong> matches <strong>Watched account</strong>, then choose <strong>Delivery → Reconnect push</strong>. If the details are wrong, <a href="#push">disable and reconfigure push</a>.</p></details>
+<details><summary>Paused or no alerts</summary><p>Turn off <strong>Pause background checking</strong>. Check <a href="#alerts">snoozed alerts, muted senders and notification filters</a>. Under <strong>Advanced → Local diagnostics</strong>, click <strong>Check now</strong>. A browser subscription marked “present” alone doesn’t confirm push delivery. If the test banner fails, <a href="#missing">check desktop permissions</a>.</p></details>
+</details>
+</div>
+<h2 class="everyday">Everyday tasks</h2>
 <div class="shelf">
 <details id="codes"><summary><svg><use href="#view-codes"/></svg>Copy a sign-in code</summary>
 <p>A one-time password (OTP) is a short code a website emails you when you sign in.</p>
 <ol><li>Click the gray envelope, then <strong>Codes</strong>.</li><li>Check the sender. Click the digits beside the message.</li><li>Go back to the website that asked for the code. Paste with <strong>⌘ V</strong> on a Mac or <strong>Ctrl V</strong> on Windows or Linux.</li></ol>
 <div class="sample" hidden><div><small>Latest code</small><b>Your sign-in code</b></div><button type="button" id="copy">084 215</button><p id="copy-info" role="status">Try clicking the digits. Your clipboard stays unchanged.</p></div>
 <p>Recent codes can stay at the top for ten minutes. A countdown is an estimate. Check the original email if a code is missing or expired.</p>
-</details>
-<details id="accounts"><summary><svg><use href="#person"/></svg>Add another Gmail account</summary>
-<ol><li>Open <a href="https://mail.google.com/" target="_blank" rel="noopener noreferrer">Gmail ↗</a> in the same Chrome profile. Click your picture and sign in to the other account.</li><li>Click the gray envelope. Choose <strong>Settings → Accounts → Add account</strong>.</li><li>Choose the email address you want alerts for. Use the account buttons above your messages to switch inboxes.</li></ol>
-<p>The first Gmail account is selected automatically. The picker checks the first six signed-in accounts. If you sign out and back in, check the addresses again.</p>
 </details>
 <details id="alerts"><summary><svg><use href="#bell"/></svg>Change or silence alerts</summary>
 <p>Click the envelope and open <strong>Settings → Notifications</strong>. Choose which messages trigger alerts. Pick <strong>Silent</strong> to turn off the chime.</p>
@@ -176,19 +235,6 @@
 <tr><td>Open the inbox</td><td>⌘ ⇧ M</td><td>Ctrl Shift M</td></tr><tr><td>Copy latest code</td><td>⌘ ⇧ K</td><td>Ctrl Shift K</td></tr>
 <tr><td>Move through mail</td><td colspan="2">↑ and ↓ on a message</td></tr><tr><td>Switch views</td><td colspan="2">← and → on a view button</td></tr></tbody></table>
 <p>Copy latest code checks recent unread messages already loaded from your selected accounts. To change a shortcut, enter <code>chrome://extensions/shortcuts</code> in Chrome’s address bar.</p>
-</details>
-<details id="actions"><summary><svg><use href="#check"/></svg>Mark mail as read or archive it</summary>
-<p>This is optional. Basic notifications and copying codes already work with your Gmail sign-in.</p>
-<ol><li>Go to <strong>Settings → Accounts → Connect Gmail</strong>.</li><li>Check the address on Google’s screen. Review the permission to read and change your mail before deciding whether to allow it.</li><li>Return to the popup. You can now preview messages, mark them as read, archive them or move them to Trash for that account.</li></ol>
-<p>If Google blocks access, skip this step. To turn actions off, choose <strong>Disconnect</strong>. This also turns off Instant Push. To revoke access, visit <a href="https://myaccount.google.com/connections">Google Account connections</a>.</p>
-</details>
-<details id="delivery"><summary><svg><use href="#time"/></svg>See how often Gmail is checked</summary>
-<p>Keep Chrome running. An open Gmail tab can detect incoming mail as it appears. With Gmail closed, the usual scheduled check is once a minute. See <strong>Settings → Delivery → Active interval</strong> for your schedule.</p>
-<p>If you see <strong>Push received</strong> and a ten-minute interval, that’s the safety check. Push can still trigger an immediate check. With multiple accounts or a push error, the backup interval applies.</p>
-<details><summary>Do I need Instant Push?</summary>
-<p>No. Leave it off unless you have setup details from a trusted relay operator. The relay is a service that tells Chrome when Gmail changes.</p>
-<ol><li>Connect the matching Gmail account under Accounts.</li><li>In <strong>Settings → Advanced → Instant Push</strong>, check the Worker URL and public key against your operator’s instructions. Enter the full Pub/Sub topic they gave you.</li><li>Read <a href="privacy.html#push">what the relay receives</a>. Choose <strong>Enable</strong> and review the permission. Look for a new push time under Delivery.</li></ol>
-<p>Choose <strong>Disable</strong> in Advanced to stop. Never enter a password, private key or sign-in code in these fields.</p></details>
 </details>
 </div></section>
 <section id="help" class="wrap topics"><h2>Where are you stuck?</h2>
