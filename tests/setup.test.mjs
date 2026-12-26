@@ -177,19 +177,20 @@ test('demo matches the extension banner text and actions for both authorization 
   const background=read('background.js');
   const build=vm.runInNewContext(background.slice(background.indexOf('function formatNotificationMessage('),
     background.indexOf('async function resolveEntryWithOtpFallback('))+'\nbuildEmailNotificationOptions',{classifyEmail});
-  const choices=Array.from(read('docs/index.html').matchAll(/data-case="(\w+)"/g),
-    ([,name])=>({...node(),dataset:{case:name}}));
-  assert.equal(choices.length,6);
+  const choices=Array.from(read('docs/index.html').matchAll(/<option value="([a-z-]+)">/g), m=>m[1]);
+  assert.equal(choices.length,11);
   const buttons=[node(),node()];
   const nodes={};
   const select=key=>nodes[key]??=node();
+  select('#example').value='auto';
   const script=read('docs/guide.js');
   vm.runInNewContext(script.slice(script.indexOf('function setupDemo()')),{
-    one:select,all:selector=>selector==='[data-case]' ? choices : buttons
+    one:select,all:selector=>selector==='#example' ? [select('#example')] : buttons
   });
   for(const choice of choices){
-    choice.click();
-    const key=choice.dataset.case;
+    select('#example').value=choice;
+    select('#example').change();
+    const [key,connected]=choice.split('-');
     assert.equal(select('.banner-buttons').hidden,key==='test');
     if(key==='test'){
       assert.equal(select('.banner-body b').textContent,'Gmail Notifier test');
@@ -199,19 +200,17 @@ test('demo matches the extension banner text and actions for both authorization 
     const entry=key==='mail'
       ? {authorName:'Maya Chen',title:'Friday design review',summary:'Can we move the review to tomorrow?'}
       : {authorName:'Northwind',title:'Your sign-in code',summary:'Your OTP is 083416.'};
-    for(const apiConnected of [false,true]){
-      const expected=build(entry,'',false,{apiConnected,copiedOk:key==='auto',showOtpInBanner:key!=='hidden' && key!=='auto',senderOnlyBanner:key==='sender'});
-      assert.equal(select('.banner-body b').textContent,expected.title);
-      assert.equal(select('.banner-body p').textContent,expected.message);
-      buttons.forEach((btn,i)=>{
-        assert.equal(btn.hidden,!expected.buttons[i]);
-        if (btn.hidden) return;
-        assert.equal(btn.textContent,expected.buttons[i].title);
-        btn.click();
-        assert.ok(select('#result').textContent);
-      });
-      select('#linked').click();
-    }
+    const apiConnected=Boolean(connected);
+    const expected=build(entry,'',false,{apiConnected,copiedOk:key==='auto',showOtpInBanner:key!=='hidden' && key!=='auto',senderOnlyBanner:key==='sender'});
+    assert.equal(select('.banner-body b').textContent,expected.title);
+    assert.equal(select('.banner-body p').textContent,expected.message);
+    buttons.forEach((btn,i)=>{
+      assert.equal(btn.hidden,!expected.buttons[i]);
+      if (btn.hidden) return;
+      assert.equal(btn.textContent,expected.buttons[i].title);
+      btn.click();
+      assert.ok(select('#result').textContent);
+    });
   }
 });
 
