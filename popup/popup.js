@@ -1159,7 +1159,7 @@ async function refreshUI() {
     if (!pushWorkerUrlInput.value) {
       pushWorkerUrlInput.value = pushConfig?.workerUrl || DEFAULT_PUSH_WORKER_URL;
     }
-    pushStatusEl.textContent = 'Relay: ' + pushWorkerUrlInput.value;
+    pushStatusEl.textContent = 'Off. Chrome can still check for mail with Gmail tabs closed.';
     if (!pushTopicInput.value && pushConfig?.topicName) {
       pushTopicInput.value = pushConfig.topicName;
     }
@@ -1535,13 +1535,13 @@ pushToggleBtn.addEventListener('click', async () => {
   const topicName = pushTopicInput.value.trim();
   if (!workerUrl || !vapidPublicKey || !topicName) {
     if (!workerUrl || !vapidPublicKey) byId('relay-config').open = true;
-    pushErrorEl.textContent = 'Enter Worker URL, VAPID Public Key, and Pub/Sub Topic.';
+    pushErrorEl.textContent = 'For a private relay, enter your Worker URL, VAPID Public Key and Pub/Sub Topic. Otherwise leave push off.';
     pushErrorEl.hidden = false;
     return;
   }
 
   if (!/^projects\/[^/\s]+\/topics\/[^/\s]+$/.test(topicName) || topicName.includes('PROJECT_ID')) {
-    pushErrorEl.textContent = 'Use the full topic from your operator, starting with projects/ and including /topics/.';
+    pushErrorEl.textContent = 'Copy the full name from Google Cloud → Pub/Sub → Topics. It starts with projects/ and includes /topics/.';
     pushErrorEl.hidden = false;
     return;
   }

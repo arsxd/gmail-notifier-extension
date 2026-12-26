@@ -232,7 +232,7 @@
         </div>
         <p id="push-status" class="subtle">An optional service can tell Chrome when your inbox changes.</p>
         <div id="push-fields" class="push-fields">
-          <p class="subtle">Optional for private setups. Leave off unless you have a trusted relay. Connect Gmail and enter its matching topic.</p>
+          <p class="subtle">Leave this off for regular alerts and sign-in codes. Only fill in these boxes if you set up your own relay using Google Cloud and Cloudflare.</p>
           <p class="subtle">Enabling push sends your Gmail address and browser push subscription to this Worker. The bundled relay stores them for 30 days after each registration. It receives no message content or Gmail access token.</p>
           <details id="relay-config"><summary>Relay address and public key</summary>
           <div class="help-pair"><input id="push-worker-url" type="url" class="text-input" placeholder="Worker URL (https://...workers.dev)" aria-label="Cloudflare Worker URL"><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#worker-url" target="_blank" rel="noopener noreferrer" aria-label="Help for Worker URL (opens in a new tab)" title="Help for Worker URL">?</a></div>

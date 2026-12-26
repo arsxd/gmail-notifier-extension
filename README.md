@@ -15,7 +15,7 @@
 1. **Install in desktop Chrome.** The Web Store listing is pending. For a local copy, follow [Load an unpacked copy](#load-an-unpacked-copy). If installed, open Chrome’s Extensions menu and pin Gmail Notifier.
 2. **Open Gmail** in the same Chrome profile. Sign in and reload any existing Gmail tab. Open the envelope and select **Refresh**. In the preview’s welcome tab, **Check again** confirms mailbox access.
 3. **Try a desktop alert.** The welcome page checks your mailbox and permission. Choose **Send test notification**, then confirm that you saw the practice code. To repeat the test, open **Settings → Notifications → Send test notification**. Look for **Gmail Notifier test**. This checks banner delivery without sending email.
-4. **Check new mail separately.** Ask someone to send you a new message. Leave it unread, keep Chrome running and check for an alert. [If the test worked but the email didn’t appear](https://arsxd.github.io/gmail-notifier-extension/#delivery), review your filters and delivery status.
+4. **Check new mail separately.** Send yourself a message from another email account. Leave it unread, keep Chrome running and check for an alert. [If the test worked but the email didn’t appear](https://arsxd.github.io/gmail-notifier-extension/#delivery), review your filters and delivery status.
 
 Basic alerts and manual code copying work with your signed-in Gmail session. [Add account](https://arsxd.github.io/gmail-notifier-extension/#accounts) selects another mailbox. [Connect Gmail](https://arsxd.github.io/gmail-notifier-extension/#actions) grants additional permission to read and change messages for one address. You can skip it unless you want Gmail Actions or Instant Push.
 
@@ -78,7 +78,7 @@ If a shortcut is unavailable, assign it in `chrome://extensions/shortcuts`. [See
 
 ### Do I need push?
 
-Keep Chrome running. An open Gmail tab can detect incoming messages. With Gmail tabs closed, the preview schedules a check every minute by default. [Instant Push](https://arsxd.github.io/gmail-notifier-extension/#push) can wake the extension sooner. It needs a connected mailbox, a trusted Worker URL, its public key and a matching Google Cloud topic. The sample relay is for private development and lacks mailbox ownership checks. Leave it off if you don’t have those details.
+**Just want alerts and codes? Leave Instant Push off and skip the boxes under Advanced.** Keep Chrome running. An open Gmail tab can detect incoming messages. With Gmail tabs closed, the preview schedules a check every minute by default. [Instant Push](https://arsxd.github.io/gmail-notifier-extension/#push) can wake the extension sooner. To set this up yourself, you need access to the extension’s Google Cloud project and your own [private relay](push-server/README.md#development-setup). The sample relay is for private development and lacks mailbox ownership checks. Leave it off if you don’t have those details.
 
 **Push received** confirms Chrome heard from the relay. When one healthy mailbox matches the current confirmed watch, the scheduled safety check moves to ten minutes. With several accounts or a push error, the backup interval applies. [Read the status messages](https://arsxd.github.io/gmail-notifier-extension/#delivery) · [What the relay receives](https://arsxd.github.io/gmail-notifier-extension/privacy.html#push)
 
