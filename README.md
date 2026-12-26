@@ -2,7 +2,7 @@
 
 **Check multiple inboxes, silence noisy senders and archive mail from Chrome.** Turn on [Auto-copy OTP](https://arsxd.github.io/gmail-notifier-extension/#auto-copy) and Gmail Notifier copies eligible sign-in codes as it detects them. When you see **Copied ✓**, paste with **⌘ V** on Mac or **Ctrl V** on Windows and Linux. Prefer to choose each code? One-click copying works by default. Gmail Notifier puts recent unread mail from your selected Gmail accounts behind one envelope in Chrome’s toolbar.
 
-**[Watch Gmail Notifier in 34 seconds](https://arsxd.github.io/gmail-notifier-extension/#watch)** · **[Try the notification demo](https://arsxd.github.io/gmail-notifier-extension/#demo)** · [Setup walkthrough](https://arsxd.github.io/gmail-notifier-extension/#start) · [Settings guide](https://arsxd.github.io/gmail-notifier-extension/#features) · [Troubleshooting](https://arsxd.github.io/gmail-notifier-extension/#help) · [Privacy](https://arsxd.github.io/gmail-notifier-extension/privacy.html)
+**[Watch Gmail Notifier in 46 seconds](https://arsxd.github.io/gmail-notifier-extension/#watch)** · **[Try the notification demo](https://arsxd.github.io/gmail-notifier-extension/#demo)** · [Setup walkthrough](https://arsxd.github.io/gmail-notifier-extension/#start) · [Settings guide](https://arsxd.github.io/gmail-notifier-extension/#features) · [Troubleshooting](https://arsxd.github.io/gmail-notifier-extension/#help) · [Privacy](https://arsxd.github.io/gmail-notifier-extension/privacy.html)
 
 [![Gmail Notifier inbox with a pinned verification code and grouped messages beside simulated desktop banners for copying a code and archiving mail](https://arsxd.github.io/gmail-notifier-extension/overview.png)](https://arsxd.github.io/gmail-notifier-extension/#demo)
 
@@ -37,6 +37,12 @@ Use the welcome page or **Settings → Notifications → Alert preset**. Try **C
 | **Codes only** | Sign-ins | Alerts for detected verification codes while other unread mail stays in the popup |
 
 All presets disable auto-copy and hide recognized codes in banners. Existing settings are preserved on update. [Compare settings](https://arsxd.github.io/gmail-notifier-extension/#presets)
+
+## Know when mail arrives
+
+Keep Gmail open in a background tab for faster detection. With Gmail tabs closed, Chrome checks every minute by default. Delivery times vary.
+
+The red dot on the blue envelope means you have unread mail. Prefer a number? Choose **Settings → Appearance → [Toolbar indicator](https://arsxd.github.io/gmail-notifier-extension/#indicator) → Unread Count**. Hover over the envelope to see the total and the count for each inbox.
 
 ## What can I do from an alert?
 
