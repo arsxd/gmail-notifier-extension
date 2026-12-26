@@ -56,14 +56,14 @@ function practice() {
     one('#pinned').hidden = !one('#pinned').hidden;
     const pinned = !one('#pinned').hidden;
     control.setAttribute('aria-pressed', String(pinned));
-    cue.textContent = pinned ? 'See the blue envelope in the toolbar?' : hints[1];
+    cue.textContent = pinned ? 'See the gray envelope in the toolbar?' : hints[1];
   } else if (current === 2) {
     control.textContent = 'Refreshed ✓';
     cue.textContent = 'Practice complete. Try it in your own inbox.';
   } else if (current === 3) {
     one('.bubble').hidden = !one('.bubble').hidden;
     const visible = !one('.bubble').hidden;
-    control.textContent = visible ? 'Dismiss example' : 'Send test notification';
+    control.textContent = visible ? 'Sent ✓' : 'Send test notification';
     cue.textContent = visible ? 'Example only. Now try it in Chrome.' : hints[3];
   }
   announce.textContent = cue.textContent;
@@ -85,6 +85,7 @@ one('#restart').addEventListener('click', () => { show(0); steps[0].focus(); });
 one('#copy').addEventListener('click', () => {
   const example = one('#copy');
   const retry = example.textContent.includes('✓');
+  example.setAttribute('data-copied', String(!retry));
   example.textContent = retry ? '084 215' : 'Copied ✓';
   one('#copy-info').textContent = retry ? 'Try clicking the digits. Your clipboard stays unchanged.' :
     'That’s how it works. Only the real extension copies a code.';
