@@ -187,8 +187,8 @@ function render(time){
  group(932+640*(1-arrive+away),391-12*ease(7,.8),1,1-away,()=>{
  card(-288,-120,576,240,32);icon(-241,-76,40);text('Gmail Notifier',-208,-75,22,slate,600,'left');text('now',231,-76,19,slate);
  circle(-228,2,34,'#dbe8ff');text('NO',-228,4,22,blue,700);
- text('Verification Code · Northwind',-176,-16,26,ink,700,'left');
- text('A verification code is available',-176,21,21,slate,500,'left');
+ text('083416 · Northwind',-176,-16,26,ink,700,'left');
+ text('Your sign-in code',-176,21,21,slate,500,'left');
  const hi=spring(6.82,.67);
  const ripple=ease(6.8,.95);
  ring(176,20,110*ripple,'rgba(7,161,116,'+(.55*(1-ripple))+')',3);
@@ -197,7 +197,7 @@ function render(time){
  });
  box(-251,69,503,1,0,'#dbe4f1');text('Open',0,94,20,blue,600)
  });
- group(640,618,1,ease(7,.45)-ease(9.35,.41),()=>text('Your code stays hidden in the alert.',0,0,29,slate));
+ group(640,618,1,ease(7,.45)-ease(9.35,.41),()=>text('Prefer to type it? Read the digits in the alert.',0,0,29,slate));
  group(640,62,1,ease(9.44,.47)-ease(11.65,.42),()=>text('Just paste.',0,0,66,ink,700));
  group(640,205-60*ease(9.41,.56),.83,ease(9.4,.49)-ease(10.85,.36),()=>{
  let k=ease(10.02,.11)-ease(10.18,.19);key(-220,'Ctrl',103,k);key(-115,'V',78,k);text('or',-3,1,26,slate);key(130,'Command',181,k);key(276,'V',78,k)
@@ -271,14 +271,14 @@ function tour(){
  group(350,360,1,arrive,()=>{
   box(-302,-327,604,654,30,'#f5f9ff');c.clip();
   popup('controls',-650*(1-arrive),0,432+166*zoom,1,()=>{
-    focusBox(12,212,257,31,26.42,29.5);
+    focusBox(12,224,257,31,26.42,29.5);
     if(on){
-      box(237,221,25,14,7,blue);circle(244+11*on,228,5,white);
+      box(237,233,25,14,7,blue);circle(244+11*on,240,5,white);
       box(160,170,85,17,5,white);text('Codes only',162,179,9,ink,500,'left')
     }
   })
  });
- let press=ease(26.88,.61);cursor(385+201*press,551-140*press,ease(26.8,.3)-ease(27.83,.5));
+ let press=ease(26.88,.61);cursor(385+201*press,551-125*press,ease(26.8,.3)-ease(27.83,.5));
  circle(640,360,796*finish,blue);circle(640,360,797*ease(29.18,.94),white);
  const brand=spring(29.46,.92),lock=ease(30.03,.64);
  group(640-225*lock,348-121*lock,brand*(1-.52*lock),1,()=>icon(0,0,230));

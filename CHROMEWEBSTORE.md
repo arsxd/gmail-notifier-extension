@@ -51,7 +51,7 @@ Get Gmail alerts in Chrome. Copy sign-in codes in one click or let Auto-copy put
 
 Waiting for a sign-in code? Stay on the page. Turn on Auto-copy OTP to clipboard under Settings → Codes & privacy. When Gmail Notifier detects an eligible code, it replaces what you last copied. You decide when and where to paste. Sign in to Gmail in the same Chrome profile and send a test desktop alert from the welcome page.
 
-- Pick Balanced, Quiet, Private or Codes only. New installs hide detected code digits on the desktop and leave auto-copy off.
+- Pick Balanced, Quiet, Private or Codes only. Balanced shows sign-in codes in desktop alerts so you can type them. Other presets hide the digits. Auto-copy starts off.
 - Switch between Gmail accounts, group conversations and filter messages by Codes or Important.
 - Copy a code with one click or a keyboard shortcut. Hide codes in the popup or desktop banners.
 - Choose which messages trigger alerts, mute a sender or snooze notifications.

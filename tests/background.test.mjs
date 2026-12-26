@@ -68,7 +68,8 @@ test('failed clipboard setup still permits a body-only OTP notification',async t
   const {id,opts}=created.at(-1);
   assert.equal(local.notificationMap[id].otp,'123456');
   assert.doesNotMatch(opts.message,/Copied/);
-  assert.match(opts.buttons[0].title,/^Copy /);
+  assert.match(opts.title,/123456/);
+  assert.equal(opts.buttons[0].title,'Copy 123456');
 });
 test('failed renewal restores configured fallback and schedules a retry', async t=>{
   t.mock.method(console,'warn',()=>{});
@@ -217,15 +218,20 @@ test('setup opens on first install only, never on updates',async t=>{
   chrome.tabs.create=async tab=>opened.push(tab.url);
   t.mock.method(chrome.runtime,'getManifest',()=>({}));
   mockInbox(t,[]);
+  const previous=local.settings;
+  t.after(()=>{local.settings=previous;});
   await listeners.install({reason:'install'});
+  assert.equal(local.settings.showOtpInBanner,true);
+  local.settings.showOtpInBanner=false;
   await listeners.install({reason:'update'});
+  assert.equal(local.settings.showOtpInBanner,false);
   assert.deepEqual(opened,['setup/index.html']);
 });
 
 test('codes-only silences ordinary instant mail but keeps it in the inbox and hides detected digits',async t=>{
   const saved=structuredClone(local);
   t.after(()=>Object.assign(local,saved));
-  local.settings={...local.settings,enabled:true,accounts:[0],codesOnly:true,soundMode:'silent'};
+  local.settings={...local.settings,enabled:true,accounts:[0],codesOnly:true,showOtpInBanner:false,soundMode:'silent'};
   const notify=(id,title,summary)=>send({type:'INSTANT_EMAIL_DETECTED',accountIndex:0,email:{
     title,summary,authorName:'Sender',authorEmail:'sender@example.invalid',link:'https://mail.google.com/mail/u/0/#inbox/'+id
   }});
@@ -243,7 +249,7 @@ test('codes-only silences ordinary instant mail but keeps it in the inbox and hi
 test('codes-only filters before batch limits and suppresses generic overflow summaries',async t=>{
   const saved=structuredClone(local);
   t.after(()=>Object.assign(local,saved));
-  local.settings={...local.settings,enabled:true,accounts:[0],codesOnly:true,soundMode:'silent'};
+  local.settings={...local.settings,enabled:true,accounts:[0],codesOnly:true,showOtpInBanner:false,soundMode:'silent'};
   local.seenIds={0:[]};
   const feed='<feed><title>Gmail - Inbox for test@example.invalid</title>'+['A','B','C','D','Your verification code is 009317'].map((title,i)=>
     `<entry><id>x${i}</id><title>${title}</title><summary>Welcome</summary><issued>${new Date().toISOString()}</issued><author><email>sender@example.invalid</email></author></entry>`

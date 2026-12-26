@@ -3,10 +3,10 @@ import { ALERT_PRESETS, selectedPreset } from '../lib/settings.js';
 const get = id => document.getElementById(id);
 const preset = get('preset');
 const descriptions = {
-  balanced: 'All unread inbox mail, soft chime and hidden banner codes.',
+  balanced: 'A soft chime for new mail. Codes appear in alerts so you can type them.',
   private: 'Sender-only banners, soft chime and masked codes in the popup.',
   quiet: 'All unread inbox mail with silent banners and hidden banner codes.',
-  codes: 'Only detected codes trigger alerts. Other mail stays in the popup.',
+  codes: 'Only detected codes trigger alerts. Digits stay hidden in alerts.',
   custom: 'Your existing settings are active. Leave this unchanged to keep them.'
 };
 let saving = false;

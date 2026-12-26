@@ -23,7 +23,7 @@ Basic alerts and manual code copying work with your signed-in Gmail session. [Ad
 
 Open the blue envelope → **Settings → Codes & privacy → Auto-copy OTP to clipboard**. This is off by default because a new code replaces whatever you copied last. Choose your alert preset first. Applying a preset turns Auto-copy off again.
 
-Keep **Show OTP codes in banners** off to hide the digits. You can still paste the code on the site where you requested it. [See how clipboard cleanup works](https://arsxd.github.io/gmail-notifier-extension/#clear-clipboard).
+Turn **Show OTP codes in banners** off to hide the digits. You can still paste the code on the site where you requested it. [See how clipboard cleanup works](https://arsxd.github.io/gmail-notifier-extension/#clear-clipboard).
 
 ## Choose a starting point
 
@@ -31,12 +31,12 @@ Use the welcome page or **Settings → Notifications → Alert preset**. Try **C
 
 | Preset | Best for | What happens |
 | --- | --- | --- |
-| **Balanced** · default | Everyday mail | All unread inbox alerts with a soft chime and hidden banner codes |
+| **Balanced** · default | Everyday mail | All unread inbox alerts with a soft chime and visible sign-in codes |
 | **Quiet** | Meetings | All unread inbox alerts without sound |
 | **Private** | Screen sharing | Sender-only banners and masked popup codes |
 | **Codes only** | Sign-ins | Alerts for detected verification codes while other unread mail stays in the popup |
 
-All presets disable auto-copy and hide recognized codes in banners. Existing settings are preserved on update. [Compare settings](https://arsxd.github.io/gmail-notifier-extension/#presets)
+All presets disable auto-copy. Only Balanced shows the digits in alerts, so you can type a code if copying fails. Existing settings are preserved on update. [Compare settings](https://arsxd.github.io/gmail-notifier-extension/#presets)
 
 ## Know when mail arrives
 

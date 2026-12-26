@@ -350,8 +350,9 @@ html:not(.interactive) :is(.picker,#result,.banner-buttons){display:none}
 .cta a:last-child:hover{text-decoration:underline}
 .benefits svg:not(.water){margin-top:3px;color:var(--blue);width:24px;height:24px}
 #demo{min-width:0;width:min(100%,408px);justify-self:center}
-.picker{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;margin:0 4px 14px}
-.picker select{max-width:64%;width:13em;padding:9px 11px;background:var(--glass);border:1px solid var(--edge);border-radius:24px;color:var(--ink);font:500 14px system-ui;cursor:pointer}
+.picker{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;margin:0 4px 14px}
+.picker::after{content:"";position:absolute;right:16px;top:50%;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.picker select{appearance:none;max-width:64%;width:14em;padding:10px 36px 10px 16px;text-overflow:ellipsis;background:var(--glass);border:1px solid var(--edge);border-radius:24px;color:var(--ink);font:500 14px system-ui;cursor:pointer}
 .banner{width:100%;padding:20px;box-shadow:0 14px 38px #0d214d21,0 2px 5px #14203512}
 .banner-body b{font-size:16px}
 .banner-buttons button:hover{background:var(--surface-hover)}
@@ -368,7 +369,7 @@ html:not(.interactive) :is(.picker,#result,.banner-buttons){display:none}
  .brand{font-size:16px}
  .brand img{width:27px;height:27px}
  .picker{font-size:14px}
- .picker select{max-width:60%}
+ .picker select{max-width:64%;font-size:13px;padding-left:12px}
  .banner{padding:14px}
  .banner-body b{font-size:14px}
  .pitch .trust{font-size:13px}

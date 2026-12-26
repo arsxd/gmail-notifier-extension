@@ -177,12 +177,14 @@ test('demo matches the extension banner text and actions for both authorization 
   const background=read('background.js');
   const build=vm.runInNewContext(background.slice(background.indexOf('function formatNotificationMessage('),
     background.indexOf('async function resolveEntryWithOtpFallback('))+'\nbuildEmailNotificationOptions',{classifyEmail});
-  const choices=Array.from(read('docs/index.html').matchAll(/<option value="([a-z-]+)">/g), m=>m[1]);
+  const html=read('docs/index.html');
+  const choices=Array.from(html.matchAll(/<option value="([a-z-]+)"(?: selected)?>/g), m=>m[1]);
+  assert.match(html,/<option value="otp" selected>Show code/);
   assert.equal(choices.length,11);
   const buttons=[node(),node()];
   const nodes={};
   const select=key=>nodes[key]??=node();
-  select('#example').value='auto';
+  select('#example').value='otp';
   const script=read('docs/guide.js');
   vm.runInNewContext(script.slice(script.indexOf('function setupDemo()')),{
     one:select,all:selector=>selector==='#example' ? [select('#example')] : buttons
@@ -201,7 +203,7 @@ test('demo matches the extension banner text and actions for both authorization 
       ? {authorName:'Maya Chen',title:'Friday design review',summary:'Can we move the review to tomorrow?'}
       : {authorName:'Northwind',title:'Your sign-in code',summary:'Your OTP is 083416.'};
     const apiConnected=Boolean(connected);
-    const expected=build(entry,'',false,{apiConnected,copiedOk:key==='auto',showOtpInBanner:key!=='hidden' && key!=='auto',senderOnlyBanner:key==='sender'});
+    const expected=build(entry,'',false,{apiConnected,copiedOk:key==='auto',showOtpInBanner:key!=='hidden',senderOnlyBanner:key==='sender'});
     assert.equal(select('.banner-body b').textContent,expected.title);
     assert.equal(select('.banner-body p').textContent,expected.message);
     buttons.forEach((btn,i)=>{
@@ -262,13 +264,13 @@ test('guide opens both the outer section and nested troubleshooting topic before
 test('new installs default to Balanced without overriding customized settings',async()=>{
   const {DEFAULT_SETTINGS}=await import('../lib/settings.js');
   assert.equal(selectedPreset(DEFAULT_SETTINGS),'balanced');
-  assert.equal(DEFAULT_SETTINGS.showOtpInBanner,false);
+  assert.equal(DEFAULT_SETTINGS.showOtpInBanner,true);
   assert.equal(DEFAULT_SETTINGS.soundMode,'chime');
   assert.equal(selectedPreset({soundMode:'gmail',showOtpInBanner:true}),'custom');
   for(const [name,patch] of Object.entries(ALERT_PRESETS)){
     assert.equal(selectedPreset(patch),name);
     assert.equal(patch.autoCopyOtp,false);
-    assert.equal(patch.showOtpInBanner,false);
+    assert.equal(patch.showOtpInBanner,name==='balanced');
     assert.ok(!('accounts' in patch || 'pollIntervalMinutes' in patch));
   }
 });
