@@ -148,10 +148,10 @@ if (all('#query').length) setupFinder();
 // Fictional fixtures mirror buildEmailNotificationOptions in background.js.
 function setupDemo() {
   const cases = {
-    auto: ['NO', 'Verification Code · Northwind', 'A verification code is available · Copied ✓', 'In Chrome, paste with ⌘ V or Ctrl V. This example leaves your clipboard alone.'],
-    otp: ['NO', '083416 · Northwind', 'Your sign-in code', 'Try Copy 083416 to see what happens.'],
+    auto: ['NO', '083416 · Northwind', 'Your sign-in code · Copied ✓', 'In Chrome, paste with ⌘ V or Ctrl V. This example leaves your clipboard alone.'],
+    otp: ['NO', '083416 · Northwind', 'Your sign-in code', 'Copy the code or type 083416. This demo leaves your clipboard alone.'],
     mail: ['MC', 'Maya Chen', 'Friday design review\nCan we move the review to tomorrow?', 'Try a button to see what it does. This example won’t change your mail.'],
-    hidden: ['NO', 'Verification Code · Northwind', 'A verification code is available', 'New installs hide the digits. Try Copy Code to see how it works.'],
+    hidden: ['NO', 'Verification Code · Northwind', 'A verification code is available', 'Hide the digits when sharing your screen. You can still use Copy Code.'],
     sender: ['NO', 'Northwind', 'New message', 'Sender only hides the subject and removes the code button.'],
     test: ['GN', 'Gmail Notifier test', 'Desktop alerts are working!', 'The real test checks desktop alerts. It does not test incoming mail or push.']
   };
