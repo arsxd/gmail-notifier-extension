@@ -1,33 +1,79 @@
-# Gmail Notifier
+# Gmail Notifier for Chrome
 
-A lightweight, privacy-first Manifest V3 Chromium extension for native desktop Gmail notifications, multi-account inbox triage, and one-click verification code (OTP) copying across **macOS**, **Windows**, and **Linux**.
+Read a new email alert, copy a sign-in code or quiet a noisy sender without leaving your current tab. Gmail Notifier puts recent unread mail from your selected Gmail accounts behind one envelope in Chrome’s toolbar.
 
----
+**[Try the notification demo](https://arsxd.github.io/gmail-notifier-extension/#demo)** · [Setup walkthrough](https://arsxd.github.io/gmail-notifier-extension/#start) · [Settings guide](https://arsxd.github.io/gmail-notifier-extension/#features) · [Troubleshooting](https://arsxd.github.io/gmail-notifier-extension/#help) · [Privacy](https://arsxd.github.io/gmail-notifier-extension/privacy.html)
 
-## Features
+[![Gmail Notifier inbox with a pinned verification code and grouped messages beside simulated desktop banners for copying a code and archiving mail](https://arsxd.github.io/gmail-notifier-extension/overview.png)](https://arsxd.github.io/gmail-notifier-extension/#demo)
 
-- **Native Desktop Notifications:** Get instant alerts from open Gmail tabs/PWAs and reliable background checks (default every 30 seconds) across multiple signed-in Gmail accounts.
-- **One-Click Verification Codes (OTP):** Automatically detects 4–8 digit verification codes in incoming emails so you can copy them from the notification or popup, with optional **Auto-copy OTP to clipboard** and **Show OTP codes in banners** privacy controls.
-- **Sender-Only Privacy Mode:** Hide email subjects and snippets from desktop banners while still getting alerted on who emailed you.
-- **Compact Two-Tab Popup (`Inbox` | `Settings`):**
-  - Filter by account when multiple Gmail accounts are enabled (and automatically hide the filter bar for single-account setups).
-  - Keyboard-friendly navigation (`ArrowUp`/`ArrowDown` across messages, `Escape` to close menus, `Cmd+Shift+M` / `Ctrl+Shift+M` to open).
-- **Optional Gmail Quick Actions (OAuth):** Connect your Google account in **Settings** to **Mark as read**, **Archive** (with **Undo**), and **Preview** plain-text email content inline—without leaving the popup.
-- **Focus Controls:** Mute specific senders (and unmute them anytime in Settings), snooze alerts (30m, 1h, 2h, or until 8:00 AM), or pause background checking.
+*Version 1.2.1 preview with fictional messages. The popup is rendered in Chrome. The two desktop alerts are illustrations. Your operating system controls their appearance and may hide action buttons.*
 
----
+> **Which version do I have?** Check Gmail Notifier in `chrome://extensions`. The screenshots and settings below cover the 1.2.1 preview. The 1.0.0 source has a two-tab popup and defaults to 30-second checks. If you see Inbox and Settings, use the older controls in Settings. The preview adds All, Codes, Important and a new setup assistant.
 
-## Browser & OS Compatibility
+## Start with one inbox
 
-| Browser | Core Notifications, OTP, Mute & Multi-Account | Optional Gmail OAuth Actions (Mark Read / Archive / Preview) |
-|---|---|---|
-| **Google Chrome** (macOS, Windows, Linux) | Full support | Full support |
-| **Microsoft Edge / Arc** | Full support | Works when Chrome `identity` sign-in is enabled |
-| **Brave / Vivaldi / Opera** | Full support | Unavailable (these browsers disable Chrome's built-in Google token service) |
+1. **Install in desktop Chrome.** The Web Store listing is pending. For a local copy, follow [Load an unpacked copy](#load-an-unpacked-copy). If installed, open Chrome’s Extensions menu and pin Gmail Notifier.
+2. **Open Gmail** in the same Chrome profile. Sign in and reload any existing Gmail tab. Open the envelope and select **Refresh**. In the preview’s welcome tab, **Check again** confirms mailbox access.
+3. **Try a desktop alert.** In the preview, open **Settings → Notifications → Send test notification**. Look for **Gmail Notifier test**. This checks banner delivery without sending email.
+4. **Check new mail separately.** Ask someone to send you a new message. Leave it unread, keep Chrome running and check for an alert. [If the test worked but the email didn’t appear](https://arsxd.github.io/gmail-notifier-extension/#delivery), review your filters and delivery status.
 
----
+Basic alerts and manual code copying work with your signed-in Gmail session. [Add account](https://arsxd.github.io/gmail-notifier-extension/#accounts) selects another mailbox. [Connect Gmail](https://arsxd.github.io/gmail-notifier-extension/#actions) grants additional permission to read and change messages for one address. You can skip it unless you want Gmail Actions or Instant Push.
 
-## Installation (Developer / Unpacked)
+## What can I do from an alert?
+
+| Example | Available actions when supported |
+| --- | --- |
+| New mail | Click the alert to open Gmail. Mute the sender or silence all alerts for one hour. |
+| New mail with Gmail Actions | Mark as Read or Archive directly from the banner. |
+| Sign-in code | Copy the detected code. The second button opens the email or marks it as read for a connected mailbox. |
+| Hidden code | Copy Code keeps the digits out of the banner. Sender only also hides the subject and removes the copy button. |
+| Recognized mail | Security, delivery, travel, invite, receipt, refund, renewal and statement labels help distinguish messages. Transaction alerts can show an amount. |
+
+[Switch between five examples](https://arsxd.github.io/gmail-notifier-extension/#demo) and turn Gmail Actions on or off in the simulation. Nothing is sent or copied.
+
+## Inside the popup
+
+- **[All, Codes and Important](https://arsxd.github.io/gmail-notifier-extension/#inbox)** filter recent unread mail. Choose an account above the list. Expand **+1 more** to see replies. Important requires Gmail Actions or the Important Only delivery filter.
+- **[Verification codes](https://arsxd.github.io/gmail-notifier-extension/#codes)** can be pinned at the top for up to ten minutes. Click the digits to copy. A countdown is an estimate based on the email. Check the original message if a code is missing or expired.
+- **[Connected messages](https://arsxd.github.io/gmail-notifier-extension/#actions)** support inline preview, mark as read, archive and Trash. Check whether an action affects the whole conversation. Select **Undo** promptly after archiving or moving mail to Trash in the popup.
+- **[Quiet time](https://arsxd.github.io/gmail-notifier-extension/#quiet)** lets you mute a sender through **⋯**, snooze all alerts for 30 minutes, 1, 2 or 4 hours or until tomorrow at 8 AM, or pause background checks altogether.
+
+## Settings at a glance
+
+[![Chrome screenshots of the Notifications and Appearance panels in light and dark themes](https://arsxd.github.io/gmail-notifier-extension/preferences.png)](https://arsxd.github.io/gmail-notifier-extension/#features)
+
+| Open Settings, then | What you can change in 1.2.1 |
+| --- | --- |
+| [Accounts](https://arsxd.github.io/gmail-notifier-extension/#accounts) | Add, open or remove mailboxes. Connect or disconnect Gmail Actions. Disconnecting also disables push. |
+| [Notifications](https://arsxd.github.io/gmail-notifier-extension/#alerts) | Choose All Inbox Unread, Primary Tab Only or Important Only. Pick Gmail Chime, Soft Chime, System Default or Silent. Request persistent banners, hide subjects, unmute senders and send a test. |
+| [Codes & privacy](https://arsxd.github.io/gmail-notifier-extension/#hide) | Show or hide digits in banners, reveal masked codes on demand, enable automatic copying or request clipboard cleanup after one minute. |
+| [Appearance](https://arsxd.github.io/gmail-notifier-extension/#appearance) | Choose System, Light or Dark, Glass finish, Compact or Comfortable rows, conversation grouping, Red Dot, Unread Count or Off, and system, 12-hour or 24-hour time. |
+| [Delivery](https://arsxd.github.io/gmail-notifier-extension/#delivery) | Inspect the last sync, push status, watched account and active interval. Choose a 30-second, 1-, 2- or 5-minute backup, pause checks or reconnect push. |
+| [Advanced](https://arsxd.github.io/gmail-notifier-extension/#push) | Set up an optional relay. Use [Local diagnostics](https://arsxd.github.io/gmail-notifier-extension/#diagnostics) to check permission, scheduled checks, renewal and browser subscription. |
+
+**Sharing your screen?** Turn on **Sender only**, turn off **Show OTP codes in banners** and enable **Hide codes in popup until revealed**. Hiding digits doesn’t disable copying. Auto-copy and clipboard cleanup start off. [How clipboard access works](https://arsxd.github.io/gmail-notifier-extension/privacy.html#clipboard)
+
+### Keyboard shortcuts
+
+| Action | macOS | Windows / Linux |
+| --- | --- | --- |
+| Open the popup | ⌘ Shift M | Ctrl Shift M |
+| Copy the newest eligible unread code in 1.2.1 | ⌘ Shift K | Ctrl Shift K |
+| Move between messages or views | ↑ ↓ or ← → | ↑ ↓ or ← → |
+
+If a shortcut is unavailable, assign it in `chrome://extensions/shortcuts`. [See which codes qualify](https://arsxd.github.io/gmail-notifier-extension/#shortcuts).
+
+### Do I need push?
+
+Keep Chrome running. An open Gmail tab can detect incoming messages. With Gmail tabs closed, the preview schedules a check every minute by default. [Instant Push](https://arsxd.github.io/gmail-notifier-extension/#push) can wake the extension sooner. It needs a connected mailbox, a trusted Worker URL, its public key and a matching Google Cloud topic. Leave it off if you don’t have those details.
+
+**Push received** confirms Chrome heard from the relay. When one healthy mailbox matches the current confirmed watch, the scheduled safety check moves to ten minutes. With several accounts or a push error, the backup interval applies. [Read the status messages](https://arsxd.github.io/gmail-notifier-extension/#delivery) · [What the relay receives](https://arsxd.github.io/gmail-notifier-extension/privacy.html#push)
+
+## For developers
+
+[Raycast companion](raycast-companion/README.md) · [Publisher checklist](CHROMEWEBSTORE.md)
+
+### Load an unpacked copy
 
 1. Clone or download this repository:
    ```bash
@@ -40,26 +86,38 @@ A lightweight, privacy-first Manifest V3 Chromium extension for native desktop G
 
 ---
 
-## Optional: Setting Up Your Own Google OAuth Client ID
+### Optional OAuth for developers
 
 Core notifications and OTP copying work out of the box using your browser's signed-in Gmail session. If you fork this extension and want **Mark as read**, **Archive**, and **Inline Preview**:
 
 1. Create a project in [Google Cloud Console](https://console.cloud.google.com/) and enable the **Gmail API**.
 2. Configure the **OAuth consent screen** and add scope `https://www.googleapis.com/auth/gmail.modify`.
-3. Create an **OAuth Client ID** of type **Chrome Extension** using your extension's ID (shown under **Settings → Gmail Actions** if unconfigured).
+3. Create an **OAuth Client ID** of type **Chrome Extension** using your extension's ID (shown under **Settings → Accounts → Gmail Actions** if unconfigured).
 4. Put that client ID into `oauth2.client_id` in [`manifest.json`](manifest.json) and reload the extension.
 
 ---
 
-## Optional: Sub-Second Push Relay (`push-server/`)
+### Optional push relay
 
-An optional, zero-token **Cloudflare Workers + Google Cloud Pub/Sub** relay is included in [`push-server/`](push-server/README.md) for sub-second Web Push wake-ups even when Gmail tabs are closed.
+In the preview, the optional [Cloudflare Worker and Pub/Sub relay](push-server/README.md) wakes Chrome when Gmail reports a mailbox change. Chrome can receive these events with Gmail tabs closed. Delivery times vary. Settings → Delivery shows the last push and the interval currently scheduled in Chrome. With one matching mailbox, polling slows to every 10 minutes after the current watch receives a push. While push covers that account, tab and window switches skip inbox checks. Network reconnection and Gmail activity can still trigger checks. The extension renews the watch daily and retries failed renewals in an hour. See [relay data and retention](https://arsxd.github.io/gmail-notifier-extension/privacy.html#push) before enabling.
+
+## Regression tests for the preview
+
+The following test, packaging and guide maintenance steps require the 1.2.1 source tree.
+
+Run `node --test tests/*.mjs` with Node.js 22 or newer. These tests use local fixtures and mocked Chrome and Gmail APIs. Run `python3 scripts/package-chrome.py` to build the store ZIP. The popup and first-run assistant are bundled locally.
+
+## Maintain the guide
+
+Edit `docs/` and preview it with `python3 -m http.server 8000 --bind 127.0.0.1 --directory docs`. Visit `http://127.0.0.1:8000/`. The public site uses the root of the separate `gh-pages` branch. For this repository only, use `python3 scripts/publish-guide.py` with an authorized GitHub CLI account to update the allowlisted guide files and screenshots. This does not publish the extension or push the workspace branch. Forks must change the target repository and site links first.
 
 ---
 
-## Project Structure
+## Preview project structure
 
 ```text
+├── setup/                     # Local onboarding assistant
+├── docs/                      # Public user guide and privacy policy
 ├── manifest.json              # Manifest V3 configuration & permissions
 ├── background.js              # Polling, deduplication, notifications, OAuth & push handlers
 ├── content/
@@ -68,12 +126,15 @@ An optional, zero-token **Cloudflare Workers + Google Cloud Pub/Sub** relay is i
 │   ├── atom-parser.js         # Lightweight Gmail Atom feed parser
 │   ├── avatar.js              # OffscreenCanvas sender avatars, OTP badges & toolbar icon
 │   ├── gmail-api.js           # Gmail REST API helpers (Mark Read, Archive, Preview, Watch)
+│   ├── inbox.js               # Grouping, expiry and code pinning
+│   ├── push-health.js         # Watch status and fallback interval
+│   ├── settings.js            # Shared defaults
 │   └── otp.js                 # OTP extraction & email category classification
 ├── offscreen/
 │   ├── offscreen.html         # Offscreen document for chime playback & clipboard copy
 │   └── offscreen.js
 ├── popup/
-│   ├── popup.html             # Two-tab Inbox & Settings UI
+│   ├── popup.html             # Inbox filters, settings and setup links
 │   ├── popup.css              # Light/dark theme styles
 │   └── popup.js               # Popup state, filtering, keyboard nav & previews
 ├── push-server/               # Optional Cloudflare Worker + Pub/Sub push relay
