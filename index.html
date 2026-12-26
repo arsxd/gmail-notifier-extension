@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gmail Notifier — Alerts &amp; OTP Copy for Chrome</title>
 <meta name="description" content="Practice installing Gmail Notifier, adding accounts, connecting Gmail and setting up Instant Push in Chrome. No sign-in needed to try the guide.">
-<link rel="icon" href="mail.svg"><link rel="stylesheet" href="guide.css?v=34"><script defer src="guide.js?v=34"></script>
+<link rel="icon" href="mail.svg"><link rel="stylesheet" href="guide.css?v=35"><script defer src="guide.js?v=35"></script>
 </head>
 <body>
 <a class="skip" href="#start">Skip to setup</a>
@@ -27,27 +27,32 @@
 </svg>
 <header><div class="wrap">
 <a class="brand" href="./"><img src="mail.svg" width="40" height="40" alt=""> Gmail Notifier</a>
-<nav aria-label="Guide"><a href="#start">Setup</a><a href="#demo">Notification demo</a><a href="#help"><svg><use href="#question"/></svg>Get help</a></nav>
+<nav aria-label="Guide"><a href="#start">Setup</a><a href="#features">Settings</a><a href="#help">Help</a></nav>
 </div></header>
 <main>
 <div class="hero wrap">
 <div class="pitch">
-<h1>Your inbox, without switching tabs.</h1>
-<p>Check work and personal mail in Chrome, quiet noisy senders and <a href="#auto-copy">automatically copy sign-in codes</a>. When you see <strong>Copied ✓</strong>, just paste.</p>
-<div class="cta"><a href="#start">Set up Gmail Notifier</a><a href="#watch">Watch the 34-second tour</a></div>
-<p class="trust">Uses your existing Gmail sign-in. No separate account or push service needed for basic alerts. <a href="privacy.html">How mail stays private</a></p>
-</div><section id="demo" class="wrap topics" aria-labelledby="demo-heading">
-<h2 id="demo-heading">Try a notification</h2>
-<p class="lead">Choose a sample and try its buttons. No sign-in, clipboard access or real mail.</p>
-<div class="studio">
-<div class="choices" role="group" aria-label="Notification examples">
-<button type="button" data-case="auto" aria-pressed="false">Auto-copy</button>
-<button type="button" data-case="otp" aria-pressed="true">Sign-in code</button>
-<button type="button" data-case="mail" aria-pressed="false">New email</button>
-<button type="button" data-case="hidden" aria-pressed="false">Hidden code</button>
-<button type="button" data-case="sender" aria-pressed="false">Sender only</button>
-<button type="button" data-case="test" aria-pressed="false">Test alert</button>
+<h1>Your code, ready to paste.</h1>
+<p>Stay on the sign-in page. Gmail Notifier can copy your code as it arrives, even when the digits are hidden.</p>
+<div class="cta"><a href="#start">Get started</a><a href="#watch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z"/></svg>Watch the tour · 34s</a></div>
+<p class="trust">Auto-copy is optional. It replaces what you last copied.</p>
 </div>
+<section id="demo" aria-label="Try a notification">
+<label class="picker">Try an alert
+<select id="example">
+<option value="auto">Auto-copy</option>
+<option value="hidden">Copy a hidden code</option>
+<option value="otp">Show the digits</option>
+<option value="mail">Mute a sender</option>
+<option value="sender">Hide the subject</option>
+<option value="test">Test notification</option>
+<optgroup label="With permission to change mail">
+<option value="mail-connected">Read or archive mail</option>
+<option value="auto-connected">Mark a copied code as read</option>
+<option value="hidden-connected">Copy or mark as read</option>
+<option value="otp-connected">Show code or mark as read</option>
+<option value="sender-connected">Archive with subject hidden</option>
+</optgroup></select></label>
 <div class="desktop">
 <div class="banner" aria-live="polite">
 <div class="source"><img src="mail.svg" width="19" height="19" alt="">Gmail Notifier<small>now</small></div>
@@ -55,25 +60,20 @@
 <div class="banner-buttons"><button type="button">Copy 083416</button><button type="button">Open</button></div>
 </div>
 </div>
-<div class="experiment"><button type="button" id="linked" aria-pressed="false">Preview mark as read</button>
-<p id="result" role="status">Try Copy 083416 to see what happens.</p></div>
-</div>
-<p class="legend">Buttons vary by device. <a href="#alerts">Choose your alerts</a></p>
+<p id="result" role="status">Example only. Your clipboard stays unchanged.</p>
 </section>
 </div>
 <nav class="benefits wrap" aria-label="Explore features">
-<a href="#presets"><b>Only want codes?</b>Silence other mail alerts.</a>
-<a href="#hide"><b>Sharing your screen?</b>Hide subjects and code digits.</a>
-<a href="#actions"><b>Inbox piling up?</b>Read and archive from Chrome.</a>
+<a href="#auto-copy"><svg><use href="#view-codes"/></svg><span><b>Auto-copy codes</b>Set it up once, then just paste.</span></a>
+<a href="#accounts"><svg><use href="#view-all"/></svg><span><b>Multiple inboxes</b>Check work and personal mail together.</span></a>
+<a href="#codes-only"><svg><use href="#bell"/></svg><span><b>Quieter alerts</b>Get notified only for sign-in codes.</span></a>
 </nav>
 <details class="wrap film" id="watch"><summary><svg><use href="#view-codes"/></svg>See Gmail Notifier in action · 34 seconds</summary>
 <video controls playsinline preload="none" poster="auto-copy.jpg?v=34" width="1920" height="1080" aria-label="Gmail Notifier product tour" aria-describedby="film-info" src="gmail-notifier-demo.mp4?v=34"></video>
 <p id="film-info">See how to paste a code, check two inboxes, find a recent code, archive mail and quiet unwanted alerts. Auto-copy is off by default and replaces what you copied last. <a href="#auto-copy">How to turn it on</a> · <a href="gmail-notifier-demo.mp4?v=34">Open video</a></p></details>
 <section id="start" class="wrap">
 <h2 class="setup-title">Set up Gmail Notifier</h2>
-<p class="intro">Use Chrome on your computer. Already installed? Start at step 2.</p>
-<nav class="jump" aria-label="Setup shortcuts"><a href="#demo">Try notification demo</a><a href="#accounts">Add an account</a><a href="#actions">Connect Gmail</a><a href="#push">Instant Push</a><a href="#inbox">Inbox tour</a><a href="#features">All settings</a></nav>
-<p class="version">Version 1.2.1 preview · Chrome Web Store listing pending · <a href="https://github.com/arsxd/gmail-notifier-extension#load-an-unpacked-copy">Try the developer build ↗</a></p>
+<p class="intro">Practice in four steps. Already installed? Start with <strong>Pin it</strong>.</p>
 <div class="walk">
 <nav class="steps" aria-label="Choose a setup step">
 <button type="button" aria-controls="scene" aria-pressed="true"><b>1</b><strong>Install</strong></button>
@@ -86,9 +86,9 @@
 <div id="progress">Step 1 of 4</div>
 <article>
 <h2>Add it to Chrome</h2>
-<p>On the Gmail Notifier page in the Chrome Web Store, click <strong>Add to Chrome</strong>.</p>
-<p>Read what the extension can access. If you’re comfortable, click <strong>Add extension</strong>.</p>
-<p class="hint" id="availability">The store listing is pending. You can try the example here without installing anything.</p>
+<p>Gmail Notifier is in preview. The Chrome Web Store listing isn’t live yet.</p>
+<p>Practice with <strong>Add to Chrome</strong> here. Nothing gets installed.</p>
+<p class="hint" id="availability">Version 1.2.1 · <a href="https://github.com/arsxd/gmail-notifier-extension#load-an-unpacked-copy">Install the developer build ↗</a></p>
 </article>
 <article>
 <h2>Pin the envelope</h2>
@@ -191,7 +191,12 @@
 </section>
 <section class="wrap topics" id="features">
 <h2>Find a setting</h2>
-<p class="lead">Click the blue envelope, then <strong>Settings</strong>. Select the <strong>?</strong> beside a setting to open its instructions in a new tab. Or choose a section below.</p>
+<p class="lead">Click the blue envelope, then Settings. Each <strong>?</strong> opens the matching instructions here.</p>
+<div class="finder" hidden>
+<input type="search" id="query" placeholder="Search for a setting or problem" aria-label="Search settings and help" aria-controls="matches">
+<p role="status" id="count"></p><nav id="matches" aria-label="Search results"></nav>
+</div>
+<details class="browse"><summary>Browse by settings menu</summary>
 <nav class="directory" aria-label="Settings reference">
 <a href="#accounts"><b>Accounts</b>Add mailboxes and switch inboxes</a>
 <a href="#alerts"><b>Notifications</b>Pick mail, sounds and banner behavior</a>
@@ -199,7 +204,7 @@
 <a href="#appearance"><b>Appearance</b>Change the theme, badge and spacing</a>
 <a href="#delivery"><b>Delivery</b>Choose how often to check</a>
 <a href="#push"><b>Advanced</b>Do I need Instant Push?</a>
-</nav>
+</nav></details>
 <details class="photos"><summary>See the recommended settings</summary>
 <a href="preferences.png"><img loading="lazy" class="shot" src="preferences.png" width="940" height="676" alt="Notifications with the Balanced preset and Soft Chime beside Codes &amp; privacy with hidden banner codes."></a>
 <p>Open a screenshot to zoom in. Scroll inside Settings to reach Delivery and Advanced.</p></details>
@@ -224,7 +229,7 @@
 <p>Add the address you want first. With two or more mailboxes, click <strong>×</strong> beside each one you want to stop checking. This keeps you signed in to Gmail. To stop all checks, use <strong>Settings → Delivery → Pause background checking</strong>.</p>
 <p>Mailbox selection and Google authorization are separate. Check <a href="#actions">Connected as</a> and <a href="#delivery">Watched account</a> if you used those features.</p></details>
 </details>
-<details id="actions"><summary><svg><use href="#view-all"/></svg>Connect Gmail for message actions</summary>
+<details id="actions"><summary><svg><use href="#view-all"/></svg>Preview, mark as read or archive from Chrome</summary>
 <p>Want to read a preview, mark mail as read, archive it or move it to Trash from the extension? Connect Gmail here. Skip this step if you only want alerts and codes. You can connect one address at a time.</p>
 <ol><li>Check that the address you want appears under <a href="#accounts">Mailboxes</a>.</li>
 <li>Click the blue envelope, then <strong>Settings → Accounts</strong>. Under <strong>Gmail Actions (optional)</strong>, click <strong>Connect Gmail</strong>.</li>
@@ -370,8 +375,8 @@
 <details id="missing"><summary>I didn’t see the test notification</summary>
 <ol><li>Make sure you used the real extension. The example on this page only shows a practice alert.</li><li>Open your computer’s notification settings. Allow notifications for <strong>Google Chrome</strong>.</li><li>Check Focus or Do Not Disturb. The alert may be in your notification center.</li><li>Click the blue envelope and choose <strong>Settings → Notifications → Send test notification</strong> again.</li></ol>
 <p>Still nothing? In the popup, choose <strong>Settings → Advanced → Local diagnostics → Check now</strong> to check notification permission.</p></details>
-<details><summary>The test works, but new mail alerts are late</summary><p>Check whether <a href="#quiet">alerts are snoozed, the sender is muted or checking is paused</a>. Reload any Gmail tab you had open before installing. Check <a href="#delivery">how often Gmail is checked</a>. If you set up push and see a push error, choose <strong>Settings → Delivery → Reconnect push</strong>.</p></details>
-<details><summary>How do I remove Gmail Notifier?</summary><p>If you enabled Instant Push, disable it in Advanced. Disconnect Gmail in Accounts if connected. Right-click the envelope and choose <strong>Remove from Chrome</strong>. You can also <a href="https://myaccount.google.com/connections">revoke Google access</a>. See <a href="privacy.html#removal">what happens to your data</a>.</p></details>
+<details id="late"><summary>The test works, but new mail alerts are late</summary><p>Check whether <a href="#quiet">alerts are snoozed, the sender is muted or checking is paused</a>. Reload any Gmail tab you had open before installing. Check <a href="#delivery">how often Gmail is checked</a>. If you set up push and see a push error, choose <strong>Settings → Delivery → Reconnect push</strong>.</p></details>
+<details id="remove"><summary>How do I remove Gmail Notifier?</summary><p>If you enabled Instant Push, disable it in Advanced. Disconnect Gmail in Accounts if connected. Right-click the envelope and choose <strong>Remove from Chrome</strong>. You can also <a href="https://myaccount.google.com/connections">revoke Google access</a>. See <a href="privacy.html#removal">what happens to your data</a>.</p></details>
 </div>
 <p class="support">Still stuck? <a href="https://github.com/arsxd/gmail-notifier-extension/issues/new">Report a problem ↗</a> on GitHub. Reports are public. Leave out email addresses, message contents, passwords and codes.</p>
 </section>

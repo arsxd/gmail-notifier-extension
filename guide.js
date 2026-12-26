@@ -115,12 +115,42 @@ film?.addEventListener('toggle', () => {
   if (!film.open) film.querySelector('video').pause();
 });
 
+// Index named destinations so search and the popup's help icons use the same links.
+function setupFinder() {
+  const input = one('#query');
+  const matches = one('#matches');
+  const entries = all('.shelf :is(details,dt,li,p)[id]').map(node => {
+    const label = node.id === 'banner-codes' ? 'Show OTP codes in banners' :
+      (node.querySelector('summary, strong') || node).textContent.trim();
+    const description = node.tagName === 'DT' ? node.nextElementSibling.textContent : node.textContent;
+    return {label, id:node.id, text:description.toLowerCase()};
+  });
+  one('.finder').hidden = false;
+  input.addEventListener('input', () => {
+    const words = input.value.toLowerCase().trim().split(/[\s-]+/).filter(Boolean);
+    const hits = words.length ? entries.filter(item => words.every(word =>
+      (item.text + ' ' + item.id).includes(word))) : [];
+    hits.sort((a,b) => Number(words.every(w => b.label.toLowerCase().includes(w))) -
+      Number(words.every(w => a.label.toLowerCase().includes(w))));
+    one('#count').textContent = !words.length ? '' : hits.length ?
+      hits.length + (hits.length === 1 ? ' topic' : ' topics') : 'No matches. Try “codes”, “sound” or “accounts”.';
+    matches.replaceChildren(...hits.map(item => {
+      const link = document.createElement('a');
+      link.href = '#' + item.id;
+      link.textContent = item.label;
+      link.addEventListener('click', () => { if (location.hash === link.hash) openTopic(); });
+      return link;
+    }));
+  });
+}
+if (all('#query').length) setupFinder();
+
 // Fictional fixtures mirror buildEmailNotificationOptions in background.js.
 function setupDemo() {
   const cases = {
-    auto: ['NO', 'Verification Code · Northwind', 'A verification code is available · Copied ✓', 'Copied ✓ means the code is ready. Paste with ⌘ V or Ctrl V on the sign-in page.'],
+    auto: ['NO', 'Verification Code · Northwind', 'A verification code is available · Copied ✓', 'In Chrome, paste with ⌘ V or Ctrl V. This example leaves your clipboard alone.'],
     otp: ['NO', '083416 · Northwind', 'Your sign-in code', 'Try Copy 083416 to see what happens.'],
-    mail: ['MC', 'Maya Chen', 'Friday design review\nCan we move the review to tomorrow?', 'Try muting the sender, or preview read and archive.'],
+    mail: ['MC', 'Maya Chen', 'Friday design review\nCan we move the review to tomorrow?', 'Try a button to see what it does. This example won’t change your mail.'],
     hidden: ['NO', 'Verification Code · Northwind', 'A verification code is available', 'New installs hide the digits. Try Copy Code to see how it works.'],
     sender: ['NO', 'Northwind', 'New message', 'Sender only hides the subject and removes the code button.'],
     test: ['GN', 'Gmail Notifier test', 'Desktop alerts are working!', 'The real test checks desktop alerts. It does not test incoming mail or push.']
@@ -134,21 +164,12 @@ function setupDemo() {
     'Mark as Read': 'This marks the message as read in the connected mailbox.',
     Archive: 'This removes the message from the inbox. It stays in Gmail’s All Mail.'
   };
-  const choices = all('[data-case]');
-  const linked = one('#linked');
+  const picker = one('#example');
   const result = one('#result');
   const buttons = all('.banner-buttons button');
-  function codeLabel(sample) {
-    return ['mail','sender'].includes(sample) ? 'Preview read & archive' : 'Preview mark as read';
-  }
-  let selected = 'auto';
-  let connected = false;
   function render() {
+    const [selected, connected] = picker.value.split('-');
     const [initials, title, body, tip] = cases[selected];
-    choices.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.case === selected)));
-    linked.hidden = selected === 'test';
-    linked.textContent = connected ? 'Show default buttons' : codeLabel(selected);
-    linked.setAttribute('aria-pressed', String(connected));
     one('.portrait').textContent = initials;
     one('.banner-body b').textContent = title;
     one('.banner-body p').textContent = body;
@@ -161,16 +182,12 @@ function setupDemo() {
       button.hidden = !labels[i];
       button.textContent = labels[i] || '';
     });
-    result.textContent = connected && !linked.hidden ? 'These buttons appear if you let the extension change mail. This preview leaves your inbox alone.' : tip;
+    result.textContent = connected ? 'These buttons need permission to change mail. This example leaves your inbox alone.' : tip;
   }
-  choices.forEach(button => button.addEventListener('click', () => {
-    selected = button.dataset.case;
-    render();
-  }));
-  linked.addEventListener('click', () => { connected = !connected; render(); });
+  picker.addEventListener('change', render);
   buttons.forEach(button => button.addEventListener('click', () => {
     result.textContent = feedback[button.textContent];
   }));
   render();
 }
-if (all('[data-case]').length) setupDemo();
+if (all('#example').length) setupDemo();
