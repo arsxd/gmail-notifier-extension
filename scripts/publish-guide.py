@@ -8,7 +8,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1] / 'docs'
 REPO = 'repos/arsxd/gmail-notifier-extension/'
 BRANCH = 'gh-pages'
-FILES = ['.nojekyll', 'index.html', 'guide.css', 'guide.js', 'mail.svg', 'privacy.html', 'overview.png', 'preferences.png']
+FILES = ['.nojekyll', 'index.html', 'guide.css', 'guide.js', 'mail.svg', 'privacy.html', 'overview.png', 'preferences.png', 'auto-copy.jpg', 'gmail-notifier-demo.mp4']
 
 def api(path, payload=None, method='POST'):
     cmd = ['gh', 'api', REPO + path if path else REPO.rstrip('/')]
@@ -28,7 +28,7 @@ def publish():
         item = ROOT / name
         if item.is_symlink():
             raise SystemExit('Refusing to publish a symbolic link')
-        if item.suffix == '.png':
+        if item.suffix in {'.png', '.jpg', '.mp4'}:
             encoded = base64.b64encode(item.read_bytes()).decode('ascii')
             blob = api('git/blobs', {'content': encoded, 'encoding': 'base64'})
             files.append(dict(path=name, mode='100644', type='blob', sha=blob['sha']))

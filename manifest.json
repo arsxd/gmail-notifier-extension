@@ -5,7 +5,7 @@
   "version": "1.2.1",
   "homepage_url": "https://arsxd.github.io/gmail-notifier-extension/",
   "options_page": "setup/index.html",
-  "description": "Get Gmail alerts, copy verification codes in one click and manage multiple inboxes directly from Chrome.",
+  "description": "Get Gmail alerts in Chrome. Copy sign-in codes in one click or let Auto-copy put them on your clipboard, ready to paste.",
   "permissions": [
     "alarms",
     "notifications",

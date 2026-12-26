@@ -110,9 +110,15 @@ show(0, false);
 document.documentElement.classList.add('interactive');
 openTopic();
 
+const film = one('#watch');
+film?.addEventListener('toggle', () => {
+  if (!film.open) film.querySelector('video').pause();
+});
+
 // Fictional fixtures mirror buildEmailNotificationOptions in background.js.
 function setupDemo() {
   const cases = {
+    auto: ['NO', 'Verification Code · Northwind', 'A verification code is available · Copied ✓', 'Already copied in the example. Paste with ⌘ V or Ctrl V in the real sign-in box. This demo leaves your clipboard alone.'],
     otp: ['NO', '083416 · Northwind', 'Your sign-in code', 'Try Copy 083416 to see what happens.'],
     mail: ['MC', 'Maya Chen', 'Friday design review\nCan we move the review to tomorrow?', 'Try Gmail Actions to see the buttons for a connected mailbox.'],
     hidden: ['NO', 'Verification Code · Northwind', 'A verification code is available', 'New installs hide the digits. Try Copy Code to see how it works.'],
@@ -142,7 +148,7 @@ function setupDemo() {
     one('.portrait').textContent = initials;
     one('.banner-body b').textContent = title;
     one('.banner-body p').textContent = body;
-    const code = selected === 'otp' || selected === 'hidden';
+    const code = selected === 'otp' || selected === 'hidden' || selected === 'auto';
     const labels = code ? [selected === 'otp' ? 'Copy 083416' : 'Copy Code', connected ? 'Mark as Read' : 'Open'] :
       connected ? ['Mark as Read','Archive'] : ['Mute Sender','Mute Alerts 1h'];
     one('.banner-buttons').hidden = selected === 'test';

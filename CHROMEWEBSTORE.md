@@ -35,7 +35,7 @@ This checklist is for the publisher. Send users to the [illustrated setup guide]
 
 ## Listing assets
 
-Use [the prepared assets](store-assets/) from this preview. Upload the five numbered RGB screenshots in order. The small and marquee tiles are separate promotional images. The images use the popup rendered in Chrome with fictional messages and simulated services. The second image includes a labeled alert illustration. Compare against the final installed build before submission. The silent MP4 is a walkthrough for the listing video or documentation.
+Use [the prepared assets](store-assets/) from this preview. Upload the five numbered RGB screenshots in order. The small and marquee tiles are separate promotional images. The images use the popup rendered in Chrome with fictional messages and simulated services. The second image includes a labeled alert illustration. Compare against the final installed build before submission. The 18-second animated ad shows optional Auto-copy with a fictional sign-in, illustrated controls and sound effects.
 
 ## Suggested listing copy
 
@@ -45,11 +45,11 @@ Gmail Notifier — Alerts & OTP Copy
 
 **Short description**
 
-Get Gmail alerts, copy verification codes in one click and manage multiple inboxes directly from Chrome.
+Get Gmail alerts in Chrome. Copy sign-in codes in one click or let Auto-copy put them on your clipboard, ready to paste.
 
 **Detailed description**
 
-Your inbox, without switching tabs. Pin Gmail Notifier to see unread messages and copy recent sign-in codes in Chrome. Sign in to Gmail in the same Chrome profile and send a test desktop alert from the welcome page.
+Waiting for a sign-in code? Stay on the page. Turn on Auto-copy OTP to clipboard under Settings → Codes & privacy. When Gmail Notifier detects an eligible code, it replaces what you last copied. You decide when and where to paste. Sign in to Gmail in the same Chrome profile and send a test desktop alert from the welcome page.
 
 - Pick Balanced, Quiet, Private or Codes only. New installs hide detected code digits on the desktop and leave auto-copy off.
 - Switch between Gmail accounts, group conversations and filter messages by Codes or Important.

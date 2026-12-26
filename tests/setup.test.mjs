@@ -179,7 +179,7 @@ test('demo matches the extension banner text and actions for both authorization 
     background.indexOf('async function resolveEntryWithOtpFallback('))+'\nbuildEmailNotificationOptions',{classifyEmail});
   const choices=Array.from(read('docs/index.html').matchAll(/data-case="(\w+)"/g),
     ([,name])=>({...node(),dataset:{case:name}}));
-  assert.equal(choices.length,5);
+  assert.equal(choices.length,6);
   const buttons=[node(),node()];
   const nodes={};
   const select=key=>nodes[key]??=node();
@@ -200,7 +200,7 @@ test('demo matches the extension banner text and actions for both authorization 
       ? {authorName:'Maya Chen',title:'Friday design review',summary:'Can we move the review to tomorrow?'}
       : {authorName:'Northwind',title:'Your sign-in code',summary:'Your OTP is 083416.'};
     for(const apiConnected of [false,true]){
-      const expected=build(entry,'',false,{apiConnected,showOtpInBanner:key!=='hidden',senderOnlyBanner:key==='sender'});
+      const expected=build(entry,'',false,{apiConnected,copiedOk:key==='auto',showOtpInBanner:key!=='hidden' && key!=='auto',senderOnlyBanner:key==='sender'});
       assert.equal(select('.banner-body b').textContent,expected.title);
       assert.equal(select('.banner-body p').textContent,expected.message);
       buttons.forEach((btn,i)=>{

@@ -1,8 +1,8 @@
 # Gmail Notifier — Alerts & OTP Copy for Chrome
 
-**Your inbox, without switching tabs.** Copy a sign-in code in one click, quiet a noisy sender or choose alerts for codes alone. Gmail Notifier puts recent unread mail from your selected Gmail accounts behind one envelope in Chrome’s toolbar.
+**Stay on the sign-in page.** Turn on [Auto-copy OTP](https://arsxd.github.io/gmail-notifier-extension/#auto-copy) and Gmail Notifier copies eligible sign-in codes as it detects them. When you see **Copied ✓**, paste with **⌘ V** on Mac or **Ctrl V** on Windows and Linux. Prefer to choose each code? One-click copying works by default. Gmail Notifier puts recent unread mail from your selected Gmail accounts behind one envelope in Chrome’s toolbar.
 
-**[Watch the silent walkthrough](store-assets/gmail-notifier-demo.mp4)** · **[Try the notification demo](https://arsxd.github.io/gmail-notifier-extension/#demo)** · [Setup walkthrough](https://arsxd.github.io/gmail-notifier-extension/#start) · [Settings guide](https://arsxd.github.io/gmail-notifier-extension/#features) · [Troubleshooting](https://arsxd.github.io/gmail-notifier-extension/#help) · [Privacy](https://arsxd.github.io/gmail-notifier-extension/privacy.html)
+**[Watch Auto-copy in 18 seconds](https://arsxd.github.io/gmail-notifier-extension/#watch)** · **[Try the notification demo](https://arsxd.github.io/gmail-notifier-extension/#demo)** · [Setup walkthrough](https://arsxd.github.io/gmail-notifier-extension/#start) · [Settings guide](https://arsxd.github.io/gmail-notifier-extension/#features) · [Troubleshooting](https://arsxd.github.io/gmail-notifier-extension/#help) · [Privacy](https://arsxd.github.io/gmail-notifier-extension/privacy.html)
 
 [![Gmail Notifier inbox with a pinned verification code and grouped messages beside simulated desktop banners for copying a code and archiving mail](https://arsxd.github.io/gmail-notifier-extension/overview.png)](https://arsxd.github.io/gmail-notifier-extension/#demo)
 
@@ -18,6 +18,12 @@
 4. **Check new mail separately.** Send yourself a message from another email account. Leave it unread, keep Chrome running and check for an alert. [If the test worked but the email didn’t appear](https://arsxd.github.io/gmail-notifier-extension/#delivery), review your filters and delivery status.
 
 Basic alerts and manual code copying work with your signed-in Gmail session. [Add account](https://arsxd.github.io/gmail-notifier-extension/#accounts) selects another mailbox. [Connect Gmail](https://arsxd.github.io/gmail-notifier-extension/#actions) grants additional permission to read and change messages for one address. You can skip it unless you want Gmail Actions or Instant Push.
+
+## Get codes ready to paste
+
+Open the blue envelope → **Settings → Codes & privacy → Auto-copy OTP to clipboard**. This is off by default because a new code replaces whatever you copied last. Choose your alert preset first. Applying a preset turns Auto-copy off again.
+
+Keep **Show OTP codes in banners** off to hide the digits. You can still paste the code on the site where you requested it. [See how clipboard cleanup works](https://arsxd.github.io/gmail-notifier-extension/#clear-clipboard).
 
 ## Choose a starting point
 
