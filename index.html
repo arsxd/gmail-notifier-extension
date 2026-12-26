@@ -175,7 +175,7 @@
 </section>
 <section class="wrap topics" id="features">
 <h2>Find a setting</h2>
-<p class="lead">Click the blue envelope, then <strong>Settings</strong>. Open the section that matches your goal.</p>
+<p class="lead">Click the blue envelope, then <strong>Settings</strong>. Select the <strong>?</strong> beside a setting to open its instructions in a new tab. Or choose a section below.</p>
 <nav class="directory" aria-label="Settings reference">
 <a href="#accounts"><b>Accounts</b>Add mailboxes and switch inboxes</a>
 <a href="#alerts"><b>Notifications</b>Pick mail, sounds and banner behavior</a>
@@ -229,9 +229,9 @@
 <h3>2. Check all three fields</h3>
 <p>Open <strong>Settings → Advanced → Instant Push (optional)</strong>. A relay tells Chrome when your inbox changes. Confirm all three values with its operator. The first two may already be filled in.</p>
 <dl class="fields">
-<dt>Worker URL</dt><dd>The relay address. It starts with <code>https://</code> and its host ends in <code>.workers.dev</code>. Use the base address without a token or query string.</dd>
-<dt>VAPID Public Key</dt><dd>The long public key for that Worker. Copy it exactly. Never enter a private key, password or sign-in code.</dd>
-<dt>Pub/Sub Topic</dt><dd>Paste the entire topic, including the project and topic names. The format is <code>projects/PROJECT_ID/topics/TOPIC_NAME</code>. This example won’t work as written.</dd>
+<dt id="worker-url">Worker URL</dt><dd>The relay address. It starts with <code>https://</code> and its host ends in <code>.workers.dev</code>. Use the base address without a token or query string.</dd>
+<dt id="vapid-key">VAPID Public Key</dt><dd>The long public key for that Worker. Copy it exactly. Never enter a private key, password or sign-in code.</dd>
+<dt id="topic">Pub/Sub Topic</dt><dd>Paste the entire topic, including the project and topic names. The format is <code>projects/PROJECT_ID/topics/TOPIC_NAME</code>. This example won’t work as written.</dd>
 </dl>
 <details><summary>I manage the relay. Which project do I use?</summary><p>The topic must belong to the Google Cloud project used by the extension’s OAuth client. A topic from an unrelated project won’t work. Grant the Gmail publisher access and route the subscription to the corresponding Worker. See Google’s <a href="https://developers.google.com/workspace/gmail/api/reference/rest/v1/users/watch">topic requirements</a> and <a href="https://developers.google.com/workspace/gmail/api/guides/push">push setup instructions</a>.</p></details>
 <h3>3. Enable and verify</h3>
@@ -245,10 +245,10 @@
 <figure class="example"><figcaption>Example · One mailbox with confirmed push</figcaption><div>Status<b>Push received</b></div><div>Active interval<b>10 min</b></div><div>Watched account<b>alex@example.com</b></div><div>Last push<b>10:42</b></div></figure>
 <p>For notification permissions and scheduled checks, see <a href="#diagnostics">Local diagnostics</a>.</p>
 <h3>What does Status say?</h3>
-<details><summary>Scheduled checks</summary><p>This is normal with push off. The default is one minute. Choose <strong>Backup interval</strong> for 30 seconds, 1 minute, 2 minutes or 5 minutes. Longer intervals reduce scheduled checks but can delay alerts when Gmail is closed. <a href="#push">Set up Instant Push</a> only if you have the relay details.</p></details>
+<details id="backup"><summary>Scheduled checks and Backup interval</summary><p>This is normal with push off. The default is one minute. Choose <strong>Backup interval</strong> for 30 seconds, 1 minute, 2 minutes or 5 minutes. Longer intervals reduce scheduled checks but can delay alerts when Gmail is closed. <a href="#push">Set up Instant Push</a> only if you have the relay details.</p></details>
 <details><summary>Waiting for push</summary><p>Chrome hasn’t confirmed delivery for the current watch. Scheduled checks continue. Verify the watched address and try <strong>Reconnect push</strong>. If it stays here, ask the operator to check the topic, the Worker and the public key together.</p></details>
 <details><summary>Push received</summary><p>Chrome has received a signal for this connection. If you still see <strong>1 min</strong>, check your mailbox list. The interval changes to <strong>10 min</strong> only when one mailbox is selected, it matches the watched address, its last check succeeded and the current push connection is confirmed. With multiple mailboxes, the backup interval protects the others. Keep them if you need alerts for each one.</p></details>
-<details><summary>Push error or permission denied</summary><p>Read the error under <strong>Advanced</strong>. If access was declined, check the Worker address and choose <strong>Enable</strong> again only if you trust it. If push is already enabled, verify <strong>Connected as</strong> matches <strong>Watched account</strong>, then choose <strong>Delivery → Reconnect push</strong>. If the details are wrong, <a href="#push">disable and reconfigure push</a>.</p></details>
+<details id="reconnect"><summary>Reconnect push or fix a permission error</summary><p>Read the error under <strong>Advanced</strong>. If access was declined, check the Worker address and choose <strong>Enable</strong> again only if you trust it. If push is already enabled, verify <strong>Connected as</strong> matches <strong>Watched account</strong>, then choose <strong>Delivery → Reconnect push</strong>. If the details are wrong, <a href="#push">disable and reconfigure push</a>.</p></details>
 <details><summary>Paused or no alerts</summary><p>Turn off <strong>Pause background checking</strong>. Check <a href="#alerts">snoozed alerts, muted senders and notification filters</a>. Under <strong>Advanced → Local diagnostics</strong>, click <strong>Check now</strong>. A browser subscription marked “present” alone doesn’t confirm push delivery. <a href="#diagnostics">Read the diagnostic results</a>. If the test banner fails, <a href="#missing">check desktop permissions</a>.</p></details>
 </details>
 </div>
@@ -270,11 +270,11 @@
 <p>To pause alerts without changing your filters, <a href="#quiet">snooze or mute a sender</a>.</p>
 <p>Open <strong>Settings → Notifications</strong> or <a href="#demo">try the banner demo</a>.</p>
 <dl class="fields">
-<dt>Notify for</dt><dd><strong>All Inbox Unread</strong> is the default. Choose <strong>Primary Tab Only</strong> to limit mail to Gmail’s Primary category or <strong>Important Only</strong> for Gmail’s important messages. A filtered-out sign-in email may also be missing from Codes.</dd>
-<dt>Sound</dt><dd><strong>Gmail Chime</strong> is the default. Choose <strong>Soft Chime</strong> for a different tone, <strong>System Default</strong> for your computer’s alert sound or <strong>Silent</strong> for banners without a chime.</dd>
-<dt>Keep banner until dismissed</dt><dd>Turn this on to request persistent alerts. Code and security alerts can request this automatically. Your computer controls how long they stay visible.</dd>
-<dt>Sender only (hide subjects in banners)</dt><dd>Show the sender and “New message” instead of the subject, preview and code. With several accounts, your mailbox address may still appear.</dd>
-<dt>Send test notification</dt><dd>Check whether “Gmail Notifier test” appears. This doesn’t send mail or check push. <a href="#missing">Troubleshoot the test</a>.</dd>
+<dt id="notify-for">Notify for</dt><dd><strong>All Inbox Unread</strong> is the default. Choose <strong>Primary Tab Only</strong> to limit mail to Gmail’s Primary category or <strong>Important Only</strong> for Gmail’s important messages. A filtered-out sign-in email may also be missing from Codes.</dd>
+<dt id="sound">Sound</dt><dd><strong>Gmail Chime</strong> is the default. Choose <strong>Soft Chime</strong> for a different tone, <strong>System Default</strong> for your computer’s alert sound or <strong>Silent</strong> for banners without a chime.</dd>
+<dt id="keep-banner">Keep banner until dismissed</dt><dd>Turn this on to request persistent alerts. Code and security alerts can request this automatically. Your computer controls how long they stay visible.</dd>
+<dt id="sender-only">Sender only (hide subjects in banners)</dt><dd>Show the sender and “New message” instead of the subject, preview and code. With several accounts, your mailbox address may still appear.</dd>
+<dt id="test-alert">Send test notification</dt><dd>Check whether “Gmail Notifier test” appears. This doesn’t send mail or check push. <a href="#missing">Troubleshoot the test</a>.</dd>
 </dl>
 <p>When recognized, security alerts, calendar invites, deliveries, travel, receipts, renewals, refunds and statements get category labels. Transaction alerts can show an amount. Use <strong>Sender only</strong> to keep those details off your screen.</p>
 <p>For regular mail, supported banners offer <strong>Mute Sender</strong> and <strong>Mute Alerts 1h</strong>. Connected mailboxes offer <strong>Mark as Read</strong> and <strong>Archive</strong>. For detected codes, use <strong>Copy</strong> and either <strong>Open</strong> or <strong>Mark as Read</strong>. If your computer hides the buttons, use the popup.</p>
@@ -288,24 +288,26 @@
 </details>
 <details id="quiet"><summary><svg><use href="#time"/></svg>Snooze, mute a sender or pause checks</summary>
 <ul><li><strong>Take a break.</strong> Choose <strong>Snooze alerts</strong> below the inbox for 30 minutes, 1, 2 or 4 hours, or until tomorrow at 8 AM. Click <strong>Unmute</strong> to end it early. Background checks continue.</li>
-<li><strong>Quiet one sender.</strong> Hover over a message and select <strong>⋯ → Mute this sender</strong>. To reverse it, open <strong>Settings → Notifications → Muted Senders</strong> and click <strong>×</strong> beside the address.</li>
-<li><strong>Stop background checks.</strong> Open <strong>Settings → Delivery → Pause background checking</strong>. Click <strong>Resume</strong> to start again.</li></ul>
+<li id="muted"><strong>Muted Senders.</strong> Hover over a message and select <strong>⋯ → Mute this sender</strong>. To reverse it, open <strong>Settings → Notifications → Muted Senders</strong> and click <strong>×</strong> beside the address.</li>
+<li id="pause"><strong>Stop background checks.</strong> Open <strong>Settings → Delivery → Pause background checking</strong>. Click <strong>Resume</strong> to start again.</li></ul>
 </details>
 <details id="appearance"><summary><svg><use href="#view-settings"/></svg>Customize the popup and toolbar icon</summary>
 <p>Go to <strong>Settings → Appearance</strong>. Changes apply as you select them.</p>
 <dl class="fields">
-<dt>Theme and Glass finish</dt><dd><strong>System</strong> follows your device. Choose <strong>Light</strong> or <strong>Dark</strong> to keep a fixed theme. Turn off <strong>Glass finish</strong> for solid controls.</dd>
-<dt>Row spacing and Group conversations</dt><dd><strong>Compact</strong> fits more mail. <strong>Comfortable</strong> adds space. Turn off <strong>Group conversations</strong> to list replies separately.</dd>
-<dt>Toolbar indicator</dt><dd><strong>Red Dot</strong> shows when mail is unread. <strong>Unread Count</strong> shows the total up to 99, then 99+. <strong>Off</strong> hides the unread indicator while alerts continue.</dd>
-<dt>Time format</dt><dd>Choose <strong>System Default</strong>, <strong>24-hour</strong> (18:30) or <strong>12-hour</strong> (6:30 PM).</dd>
+<dt id="theme">Theme</dt><dd><strong>System</strong> follows your device. Choose <strong>Light</strong> or <strong>Dark</strong> to keep a fixed theme.</dd>
+<dt id="glass">Glass finish</dt><dd>Turn off <strong>Glass finish</strong> for solid controls. Turn it on for subtle highlights on buttons and tabs.</dd>
+<dt id="spacing">Row spacing</dt><dd><strong>Compact</strong> fits more mail. <strong>Comfortable</strong> adds space.</dd>
+<dt id="grouping">Group conversations</dt><dd>Turn off <strong>Group conversations</strong> to list replies separately. When grouping is on, click <strong>+1 more</strong> to see the other messages.</dd>
+<dt id="indicator">Toolbar indicator</dt><dd><strong>Red Dot</strong> shows when mail is unread. <strong>Unread Count</strong> shows the total up to 99, then 99+. <strong>Off</strong> hides the unread indicator while alerts continue.</dd>
+<dt id="time-format">Time format</dt><dd>Choose <strong>System Default</strong>, <strong>24-hour</strong> (18:30) or <strong>12-hour</strong> (6:30 PM).</dd>
 </dl>
 <a class="full-shot" href="preferences.png"><img loading="lazy" class="shot" src="preferences.png" width="940" height="676" alt="Notifications and Appearance panels in light and dark mode."></a>
 </details>
 <details id="hide"><summary><svg><use href="#mail"/></svg>Keep messages and codes private</summary>
 <p>If others can see your screen, click the envelope and open <strong>Settings</strong>.</p>
-<ol><li>Under <strong>Notifications</strong>, turn on <strong>Sender only</strong> to hide subjects.</li><li>Under <strong>Codes &amp; privacy</strong>, turn off <strong>Show OTP codes in banners</strong>.</li><li>Turn on <strong>Hide codes in popup until revealed</strong>. Click <strong>Reveal code</strong> when you need one.</li></ol>
-<p><strong>Auto-copy OTP to clipboard</strong> replaces whatever you copied last when a new eligible code arrives. Hiding digits on screen does not turn off copying.</p>
-<p><strong>Clear copied code after 1 minute</strong> asks for clipboard read access. It tries to clear the code only if the same plain text is still there. Both clipboard options are off by default. <a href="privacy.html#clipboard">Read about clipboard access</a>.</p>
+<ol><li>Under <strong>Notifications</strong>, turn on <strong>Sender only</strong> to hide subjects.</li><li id="banner-codes">Under <strong>Codes &amp; privacy</strong>, turn off <strong>Show OTP codes in banners</strong>.</li><li id="reveal-code">Turn on <strong>Hide codes in popup until revealed</strong>. Click <strong>Reveal code</strong> to show the digits, then click them to copy.</li></ol>
+<p id="auto-copy"><strong>Auto-copy OTP to clipboard</strong> replaces whatever you copied last when a new eligible code arrives. Hiding digits on screen does not turn off copying.</p>
+<p id="clear-clipboard"><strong>Clear copied code after 1 minute</strong> asks for clipboard read access. It tries to clear the code only if the same plain text is still there. Both clipboard options are off by default. <a href="privacy.html#clipboard">Read about clipboard access</a>.</p>
 </details>
 <details id="shortcuts"><summary><svg><use href="#keyboard"/></svg>Use keyboard shortcuts</summary>
 <table><thead><tr><th>Action</th><th>Mac</th><th>Windows / Linux</th></tr></thead><tbody>

@@ -327,3 +327,12 @@ html:not(.interactive) :is(.choices,.experiment,.banner-buttons){display:none}
 .photos p{font-size:14px}
 @media(max-width:610px){.directory{grid-template-columns:1fr}.directory a{padding:12px 17px}}
 .version{text-align:center;color:var(--quiet);margin:0 auto 18px;font-size:14px;text-wrap:balance}
+
+/* Point readers at the exact setting opened from the popup. */
+.shelf :is(dt,li,p):target { scroll-margin-top:65px; }
+.shelf :is(dt,li,p):target, .shelf details:target > summary {
+  color:var(--blue); background:var(--ice); border-radius:6px;
+  box-shadow:0 0 0 4px var(--ice);
+}
+.shelf details:target > summary { padding-inline:10px; }
+.shelf dt:target + dd { border-left:3px solid var(--focus); padding-left:10px; margin-top:10px; }

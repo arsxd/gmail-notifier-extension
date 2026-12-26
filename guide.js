@@ -92,10 +92,14 @@ one('#copy').addEventListener('click', () => {
 });
 function openTopic() {
   const target = document.getElementById(location.hash.slice(1));
-  if (target?.tagName === 'DETAILS') {
-    target.open = true;
-    target.scrollIntoView({block:'start'});
+  if (!target) return;
+  // Some settings sit inside a second disclosure, such as Delivery → Backup interval.
+  const topic = target.tagName === 'DETAILS' ? target : target.closest('details');
+  if (!topic) return;
+  for (let panel = topic; panel; panel = panel.parentElement?.closest('details')) {
+    panel.open = true;
   }
+  target.scrollIntoView({block:'start'});
 }
 window.addEventListener('hashchange', openTopic);
 all('a[href^="#"]').forEach(link => link.addEventListener('click', () => {
