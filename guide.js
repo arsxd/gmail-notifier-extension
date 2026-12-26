@@ -1,30 +1,106 @@
-const steps = [...document.querySelectorAll('.steps button')];
-const scene = document.querySelector('#scene');
+const one = selector => document.querySelector(selector);
+const all = selector => Array.from(document.querySelectorAll(selector));
+const steps = all('.steps button');
+const articles = all('.directions article');
+const slides = all('.slide');
+const actions = all('.try');
+const forward = one('#forward');
+const back = one('#back');
+const cue = one('#cue');
+const announce = one('#announcement');
+const progress = one('#progress');
+const hints = [
+  'Practice here. Nothing gets installed.',
+  'Try the pin in this example.',
+  'Try Refresh here. No sign-in needed.',
+  'Try the example. No email is sent.',
+  'Example complete'
+];
+const labels = ['Next step', 'Next step', 'Next step', 'I saw the real alert', 'Explore tips'];
 let current = 0;
-function show(index) {
-  current = (index + steps.length) % steps.length;
-  steps.forEach((button, i) => button.setAttribute('aria-pressed', String(i === current)));
-  scene.querySelectorAll('.slide').forEach((slide, i) => slide.hidden = i !== current);
-  scene.dataset.step = current + 1;
-  scene.querySelector('figcaption span').textContent =
-    (current + 1) + ' / ' + steps.length + ' · ' + steps[current].querySelector('strong').textContent;
-}
-steps.forEach((button, i) => button.addEventListener('click', () => {
-  show(i);
-  if (matchMedia('(max-width:680px)').matches) scene.scrollIntoView({ block: 'nearest' });
-}));
-scene.querySelectorAll('button').forEach((button, i) => button.addEventListener('click', () => show(current + (i ? 1 : -1))));
-const links = [...document.querySelectorAll('aside a')];
-const observe = new IntersectionObserver(entries => {
-  for (const entry of entries) if (entry.isIntersecting) {
-    links.forEach(link => link.hash === '#' + entry.target.id
-      ? link.setAttribute('aria-current','location') : link.removeAttribute('aria-current'));
+let phase = 0;
+
+function show(index, speak = true) {
+  current = Math.max(0, Math.min(steps.length, index));
+  phase = 0;
+  const done = current === steps.length;
+  steps.forEach((step, i) => step.setAttribute('aria-pressed', String(i === current)));
+  articles.forEach((article, i) => article.hidden = i !== current);
+  slides.forEach((slide, i) => slide.hidden = i !== current);
+  one('#scene').dataset.step = current + 1;
+  one('.bubble').hidden = true;
+  one('#pinned').hidden = current < 2;
+  one('#restart').hidden = !done;
+  back.hidden = !current;
+  progress.textContent = done ? 'Setup complete' : 'Step ' + (current + 1) + ' of 4';
+  one('#forward span').textContent = labels[current];
+  cue.textContent = hints[current];
+  actions[0].textContent = 'Add to Chrome';
+  actions[1].setAttribute('aria-pressed', 'false');
+  actions[2].textContent = 'Refresh';
+  actions[3].textContent = 'Send test notification';
+  if (speak) {
+    announce.textContent = progress.textContent + '. ' + articles[current].textContent.trim();
+    const bar = one('.steps');
+    if (bar.getBoundingClientRect().top < 0) bar.scrollIntoView({block:'start'});
   }
-}, { rootMargin: '-16% 0px -72% 0px' });
-document.querySelectorAll('main section').forEach(section => observe.observe(section));
-function expandAnswer() {
-  const target = document.getElementById(location.hash.slice(1));
-  if (target?.tagName === 'DETAILS') target.open = true;
 }
-window.addEventListener('hashchange', expandAnswer);
-expandAnswer();
+
+function practice() {
+  const control = actions[current];
+  if (current === 0) {
+    phase = (phase + 1) % 3;
+    control.textContent = ['Add to Chrome', 'Add extension', 'Added ✓'][phase];
+    cue.textContent = [hints[0], 'Now try “Add extension” to confirm.', 'Practice complete. Click Next step.'][phase];
+  } else if (current === 1) {
+    one('#pinned').hidden = !one('#pinned').hidden;
+    const pinned = !one('#pinned').hidden;
+    control.setAttribute('aria-pressed', String(pinned));
+    cue.textContent = pinned ? 'See the blue envelope in the toolbar?' : hints[1];
+  } else if (current === 2) {
+    control.textContent = 'Refreshed ✓';
+    cue.textContent = 'Practice complete. Try it in your own inbox.';
+  } else if (current === 3) {
+    one('.bubble').hidden = !one('.bubble').hidden;
+    const visible = !one('.bubble').hidden;
+    control.textContent = visible ? 'Dismiss example' : 'Send test notification';
+    cue.textContent = visible ? 'Example only. Now try it in Chrome.' : hints[3];
+  }
+  announce.textContent = cue.textContent;
+}
+
+steps.forEach((step, i) => step.addEventListener('click', () => show(i)));
+actions.forEach(button => button.addEventListener('click', practice));
+back.addEventListener('click', () => {
+  show(current - 1);
+  if (back.hidden) forward.focus();
+});
+forward.addEventListener('click', () => {
+  if (current === steps.length) {
+    location.hash = 'tips';
+    one('#tips summary').focus();
+  } else show(current + 1);
+});
+one('#restart').addEventListener('click', () => { show(0); steps[0].focus(); });
+one('#copy').addEventListener('click', () => {
+  const example = one('#copy');
+  const retry = example.textContent.includes('✓');
+  example.textContent = retry ? '084 215' : 'Copied ✓';
+  one('#copy-info').textContent = retry ? 'Try clicking the digits. Your clipboard stays unchanged.' :
+    'That’s how it works. Only the real extension copies a code.';
+});
+function openTopic() {
+  const target = document.getElementById(location.hash.slice(1));
+  if (target?.tagName === 'DETAILS') {
+    target.open = true;
+    target.scrollIntoView({block:'start'});
+  }
+}
+window.addEventListener('hashchange', openTopic);
+all('a[href^="#"]').forEach(link => link.addEventListener('click', () => {
+  if (link.hash === location.hash) openTopic();
+}));
+one('.sample').hidden = false;
+show(0, false);
+document.documentElement.classList.add('interactive');
+openTopic();
