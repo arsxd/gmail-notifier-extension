@@ -1,14 +1,16 @@
 {
   "manifest_version": 3,
-  "name": "Gmail Notifier",
-  "version": "1.0.0",
-  "description": "Lightweight native desktop notifications for new Gmail messages across multiple accounts.",
+  "name": "Gmail Notifier — Alerts & OTP Copy",
+  "short_name": "Gmail Notifier",
+  "version": "1.2.1",
+  "homepage_url": "https://arsxd.github.io/gmail-notifier-extension/",
+  "options_page": "setup/index.html",
+  "description": "Get Gmail alerts, copy verification codes in one click and manage multiple inboxes directly from Chrome.",
   "permissions": [
     "alarms",
     "notifications",
     "storage",
     "offscreen",
-    "tabs",
     "clipboardWrite",
     "identity"
   ],
@@ -16,6 +18,7 @@
     "https://mail.google.com/*",
     "https://gmail.googleapis.com/*"
   ],
+  "optional_permissions": ["clipboardRead"],
   "optional_host_permissions": [
     "https://*.workers.dev/*"
   ],
@@ -53,6 +56,10 @@
     "128": "icons/icon-128.png"
   },
   "commands": {
+    "copy-latest-code": {
+      "suggested_key": { "default": "Ctrl+Shift+K", "mac": "Command+Shift+K" },
+      "description": "Copy the newest recent OTP"
+    },
     "_execute_action": {
       "suggested_key": {
         "default": "Ctrl+Shift+M",

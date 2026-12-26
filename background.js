@@ -1,3 +1,6 @@
+import { newestCode, expiryTime } from './lib/inbox.js';
+import { DEFAULT_SETTINGS } from './lib/settings.js';
+import { pollPeriod, coversSelectedMailbox, renewalTime } from './lib/push-health.js';
 import { parseGmailAtom } from './lib/atom-parser.js';
 import {
   createSenderAvatarUrl,
@@ -9,9 +12,9 @@ import {
   disconnectAuth,
   fetchFullEmailText,
   fetchUnreadViaApi,
+  syncHistory,
   getAuthToken,
   getConnectedEmail,
-  isGmailApiConnected,
   isOAuthConfigured,
   markEmailAsRead,
   startGmailWatch,
@@ -22,6 +25,7 @@ import {
 } from './lib/gmail-api.js';
 import { classifyEmail, extractOtpCode, looksLikeOtpEmail } from './lib/otp.js';
 
+const CLEAR_CLIPBOARD = 'expire-copied-otp';
 const ALARM_NAME = 'poll-gmail-feeds';
 const WATCH_ALARM_NAME = 'renew-gmail-watch';
 const MAX_SEEN_IDS = 200;
@@ -35,10 +39,10 @@ const OFFSCREEN_PATH = 'offscreen/offscreen.html';
  * Build a normalized deduplication key for an email to avoid duplicate alerts between
  * instant DOM detection and Atom feed polling.
  */
-function makeDedupKey(accountIndex, authorEmail, title) {
+function makeDedupKey(accountIndex, {authorEmail, title, summary}) {
   const normEmail = (authorEmail || '').trim().toLowerCase();
   const normTitle = (title || '').replace(/\s+/g, ' ').trim().toLowerCase();
-  return `${accountIndex}|${normEmail}|${normTitle}`;
+  return JSON.stringify([accountIndex, normEmail, normTitle, extractOtpCode(title, summary)]);
 }
 
 function formatNotificationMessage(subject, summary) {
@@ -47,25 +51,22 @@ function formatNotificationMessage(subject, summary) {
   return cleanSummary ? `${cleanSubject}\n${cleanSummary}` : cleanSubject;
 }
 
-function formatOtpDisplay(otp) {
-  if (/^\d{6}$/.test(otp)) {
-    return `${otp.slice(0, 3)} ${otp.slice(3)}`;
-  }
-  return otp.split('').join(' ');
-}
-
 const CATEGORY_PREFIX = {
   security: 'Security · ',
+  refund: 'Refund · ',
   statement: 'Statement · ',
+  receipt: 'Receipt · ',
+  renewal: 'Renewal · ',
   calendar: 'Invite · ',
-  delivery: 'Delivery · '
+  delivery: 'Delivery · ',
+  travel: 'Travel · '
 };
 
 function buildEmailNotificationOptions(
   entry,
   accountLabel,
   multiAccount,
-  { copiedOk = false, apiConnected = false, showOtpInBanner = true, senderOnlyBanner = false } = {}
+  { copiedOk = false, apiConnected = false, showOtpInBanner = false, senderOnlyBanner = false } = {}
 ) {
   if (senderOnlyBanner) {
     return {
@@ -134,14 +135,18 @@ async function resolveEntryWithOtpFallback(entry, apiConnected, accountLabel = '
   }
 }
 
-async function removeEmailFromState(email, settings) {
+function removeEmailFromState(email, settings) {
+  return enqueueLocalUpdate(() => removeCachedMessage(email, settings));
+}
+
+async function removeCachedMessage(email, settings) {
   const key = String(email.accountIndex ?? 0);
   const { accountStates = {} } = await chrome.storage.local.get('accountStates');
   if (!accountStates[key]) return;
 
-  const nextEmails = (accountStates[key].recentEmails || []).filter(
-    (e) => e.id !== email.id && e.link !== email.link
-  );
+  const current = accountStates[key].recentEmails || [];
+  const nextEmails = current.filter(e => e.id !== email.id);
+  if (nextEmails.length === current.length) return;
   accountStates[key] = {
     ...accountStates[key],
     unreadCount: Math.max(0, (accountStates[key].unreadCount || 1) - 1),
@@ -152,11 +157,20 @@ async function removeEmailFromState(email, settings) {
   await updateBadge(accountStates, settings.enabled, isSnoozed, settings.badgeStyle || 'dot');
 }
 
+const iconCache = new Map();
+function cachedIcon(key, draw) {
+  if (!iconCache.has(key)) {
+    if (iconCache.size >= 48) iconCache.delete(iconCache.keys().next().value);
+    iconCache.set(key, draw());
+  }
+  return iconCache.get(key);
+}
+
 async function getNotificationIconUrl(notifOpts, authorName, authorEmail) {
   if (notifOpts.kind && notifOpts.kind !== 'default' && notifOpts.kind !== 'otp') {
-    return createSmartBadgeUrl(notifOpts.kind);
+    return cachedIcon(notifOpts.kind, () => createSmartBadgeUrl(notifOpts.kind));
   }
-  return createSenderAvatarUrl(authorName, authorEmail);
+  return cachedIcon(JSON.stringify([authorName,authorEmail]), () => createSenderAvatarUrl(authorName, authorEmail));
 }
 
 /**
@@ -277,21 +291,7 @@ async function verifyAuthorizedMailbox(accountIndex, interactive = false) {
   return { ok: true, accountLabel, connectedEmail };
 }
 
-export const DEFAULT_SETTINGS = {
-  enabled: true,
-  pollIntervalMinutes: 0.5,
-  soundMode: 'gmail', // 'gmail' | 'system' | 'chime' | 'silent'
-  feedFilter: 'all', // 'all' | 'primary' | 'important'
-  requireInteraction: false,
-  badgeStyle: 'dot', // 'dot' | 'count' | 'none'
-  autoCopyOtp: false,
-  showOtpInBanner: true,
-  senderOnlyBanner: false,
-  accounts: [0],
-  maxNotificationsPerBatch: 3,
-  mutedSenders: [],
-  snoozedUntil: 0
-};
+export { DEFAULT_SETTINGS };
 
 /**
  * Read settings merged with defaults.
@@ -306,19 +306,22 @@ async function getSettings() {
  * Ensure the polling alarm matches current settings.
  */
 async function syncAlarm() {
-  const settings = await getSettings();
+  const { settings: stored, pushConfig, lastPushAt, accountStates } =
+    await chrome.storage.local.get(['settings', 'pushConfig', 'lastPushAt', 'accountStates']);
+  const settings = { ...DEFAULT_SETTINGS, ...(stored || {}) };
   await chrome.alarms.clear(ALARM_NAME);
   if (settings.enabled) {
-    const period = Math.max(0.5, Number(settings.pollIntervalMinutes) || 0.5);
-    chrome.alarms.create(ALARM_NAME, { delayInMinutes: period, periodInMinutes: period });
+    const period = pollPeriod(settings, pushConfig, lastPushAt, accountStates);
+    await chrome.alarms.create(ALARM_NAME, { delayInMinutes: period, periodInMinutes: period });
   }
 }
 
 async function ensureAlarmActive() {
-  const settings = await getSettings();
+  const { settings: stored, pushConfig, lastPushAt, accountStates } = await chrome.storage.local.get(['settings', 'pushConfig', 'lastPushAt', 'accountStates']);
+  const settings = { ...DEFAULT_SETTINGS, ...(stored || {}) };
   if (!settings.enabled) return;
   const existing = await chrome.alarms.get(ALARM_NAME);
-  const expectedPeriod = Math.max(0.5, Number(settings.pollIntervalMinutes) || 0.5);
+  const expectedPeriod = pollPeriod(settings, pushConfig, lastPushAt, accountStates);
   if (!existing || existing.periodInMinutes !== expectedPeriod) {
     await syncAlarm();
   }
@@ -340,37 +343,29 @@ function extractAccountLabel(feedTitle, accountIndex) {
 /**
  * Ensure offscreen document exists for audio chime playback and clipboard copy.
  */
-async function ensureOffscreenDocument() {
-  const offscreenUrl = chrome.runtime.getURL(OFFSCREEN_PATH);
-  const existingContexts = await chrome.runtime.getContexts({
-    contextTypes: ['OFFSCREEN_DOCUMENT'],
-    documentUrls: [offscreenUrl]
-  });
-
-  if (existingContexts.length === 0) {
-    const { creatingOffscreen } = await chrome.storage.session.get('creatingOffscreen');
-    if (!creatingOffscreen) {
-      await chrome.storage.session.set({ creatingOffscreen: true });
-      try {
+let offscreenReady;
+function ensureOffscreenDocument() {
+  if (!offscreenReady) {
+    offscreenReady = (async () => {
+      const contexts = await chrome.runtime.getContexts({
+        contextTypes: ['OFFSCREEN_DOCUMENT'],
+        documentUrls: [chrome.runtime.getURL(OFFSCREEN_PATH)]
+      });
+      if (!contexts.length) {
         await chrome.offscreen.createDocument({
           url: OFFSCREEN_PATH,
           reasons: ['AUDIO_PLAYBACK', 'CLIPBOARD'],
           justification: 'Play notification chimes and copy OTP codes to the clipboard.'
         });
-      } catch (err) {
-        if (!String(err?.message || err).includes('Only a single offscreen')) {
-          throw err;
-        }
-      } finally {
-        await chrome.storage.session.set({ creatingOffscreen: false });
       }
-    }
+    })().finally(() => { offscreenReady = null; });
   }
+  return offscreenReady;
 }
 
 async function playChimeSound(accountIndex = 0, soundMode = 'chime') {
-  await ensureOffscreenDocument();
   try {
+    await ensureOffscreenDocument();
     await chrome.runtime.sendMessage({ type: 'PLAY_CHIME', accountIndex, soundMode });
   } catch (err) {
     console.warn('Could not play chime:', err);
@@ -378,15 +373,48 @@ async function playChimeSound(accountIndex = 0, soundMode = 'chime') {
 }
 
 async function copyToClipboard(text) {
-  await ensureOffscreenDocument();
   try {
+    await ensureOffscreenDocument();
     const res = await chrome.runtime.sendMessage({ type: 'COPY_TEXT', text });
-    return Boolean(res?.ok);
+    if (!res?.ok) return false;
   } catch (err) {
     console.warn('Could not copy OTP:', err);
     return false;
   }
+  try {
+    if ((await getSettings()).clearClipboard) {
+      const when = Date.now() + 60_000;
+      await chrome.storage.session.set({copiedCode: {text, when}});
+      await chrome.alarms.create(CLEAR_CLIPBOARD, {when});
+    }
+  } catch (err) {
+    console.warn('Could not schedule clipboard cleanup:', err);
+  }
+  return true;
 }
+
+async function expireClipboard() {
+  const {copiedCode} = await chrome.storage.session.get('copiedCode');
+  if (!copiedCode || copiedCode.when > Date.now()) return;
+  await chrome.storage.session.remove('copiedCode');
+  if (!(await getSettings()).clearClipboard ||
+      !(await chrome.permissions.contains({permissions:['clipboardRead']}))) return;
+  await ensureOffscreenDocument();
+  await chrome.runtime.sendMessage({type:'CLEAR_MATCHING_CODE', text:copiedCode.text});
+}
+
+chrome.commands?.onCommand.addListener(async command => {
+  if (command !== 'copy-latest-code') return;
+  const settings = await getSettings();
+  const {accountStates = {}} = await chrome.storage.local.get('accountStates');
+  const emails = settings.accounts.flatMap(idx => accountStates[idx]?.recentEmails || []);
+  const latest = newestCode(emails.filter(e => !settings.mutedSenders.includes(e.authorEmail?.toLowerCase())));
+  const copied = latest && await copyToClipboard(latest.code);
+  await chrome.notifications.create('copy-result', {
+    type:'basic', iconUrl:'icons/icon-128.png', title:'Gmail Notifier', silent:true,
+    message:copied ? 'Recent code copied' : latest ? 'Could not copy code' : 'No recent unread code'
+  });
+});
 
 /**
  * Create a native macOS notification via chrome.notifications.
@@ -414,11 +442,13 @@ async function showNotification({
 
   await enqueueLocalUpdate(async () => {
     const { notificationMap = {} } = await chrome.storage.local.get('notificationMap');
-    notificationMap[notificationId] = { url, accountIndex, emailId: id, senderEmail, otp, apiButtons };
+    notificationMap[notificationId] = { createdAt: Date.now(), url, accountIndex, emailId: id, senderEmail, otp, apiButtons };
 
     const keys = Object.keys(notificationMap);
     if (keys.length > 50) {
-      for (const oldKey of keys.slice(0, keys.length - 50)) {
+      // Chrome storage can return object keys in lexical order.
+      keys.sort((a, b) => (notificationMap[a].createdAt || 0) - (notificationMap[b].createdAt || 0));
+      for (const oldKey of keys.filter(k => k !== notificationId).slice(0, keys.length - 50)) {
         delete notificationMap[oldKey];
       }
     }
@@ -449,7 +479,12 @@ async function showNotification({
       iconUrl: chrome.runtime.getURL('icons/icon-128.png')
     };
     delete fallbackOptions.buttons;
-    await chrome.notifications.create(notificationId, fallbackOptions);
+    try {
+      await chrome.notifications.create(notificationId, fallbackOptions);
+    } catch (error) {
+      await forgetNotification(notificationId);
+      throw error;
+    }
   }
 
   if (soundMode === 'chime' || soundMode === 'gmail') {
@@ -578,7 +613,8 @@ async function updateBadge(accountStates, enabled, isSnoozed = false, badgeStyle
     if (errorCount > 0 && okCount === 0 && total === 0) {
       tooltip = "Gmail Notifier — Couldn't check mail";
     } else if (okCount === 0 && errorCount === 0) {
-      tooltip = 'Gmail Notifier — Checking…';
+      tooltip = Object.values(accountStates).some(state => state.status === 'signed_out')
+        ? 'Gmail Notifier — Sign in to Gmail' : 'Gmail Notifier — Checking…';
     } else {
       tooltip = total > 0 ? `Gmail Notifier — ${total} unread` : 'Gmail Notifier — All caught up';
     }
@@ -599,7 +635,6 @@ async function updateBadge(accountStates, enabled, isSnoozed = false, badgeStyle
   const { lastBadgeKey } = await chrome.storage.session.get('lastBadgeKey');
   if (lastBadgeKey === nextKey) return;
 
-  await chrome.storage.session.set({ lastBadgeKey: nextKey });
   await chrome.action.setTitle({ title: tooltip });
   await chrome.action.setBadgeText({ text: nativeBadge });
   if (nativeBadge) {
@@ -612,10 +647,30 @@ async function updateBadge(accountStates, enabled, isSnoozed = false, badgeStyle
   const imageData = createToolbarIconSet(badgeText, badgeColor, effectiveStyle);
   if (imageData) {
     await chrome.action.setIcon({ imageData });
+    await chrome.storage.session.set({ lastBadgeKey: nextKey });
   }
 }
 
 const inFlightByAccount = new Map();
+const pendingInstant = new Map();
+
+// A resend can have a new Gmail ID but still contain the same code.
+// Keep only successful deliveries, scoped by mailbox and sender.
+async function recentCode(idx,entry,code,record = false) {
+  if (!code || !entry.authorEmail) return false;
+  const key = JSON.stringify([idx,entry.authorEmail.toLowerCase(),code]);
+  return enqueueLocalUpdate(async () => {
+    const { deliveredCodes = {} } = await chrome.storage.session.get('deliveredCodes');
+    const now = Date.now();
+    if (!record) return now - (deliveredCodes[key] || 0) < 60_000;
+    for (const k of Object.keys(deliveredCodes)) {
+      if (now - deliveredCodes[k] >= 60_000) delete deliveredCodes[k];
+    }
+    deliveredCodes[key] = now;
+    await chrome.storage.session.set({deliveredCodes});
+    return true;
+  });
+}
 let localStorageQueue = Promise.resolve();
 
 function enqueueLocalUpdate(fn) {
@@ -628,7 +683,7 @@ function enqueueLocalUpdate(fn) {
  * Single-flight check for one Gmail account so overlapping full refreshes
  * and tab-activity triggers share the exact same operation and never double-alert.
  */
-function checkSingleAccount(idx, settings, configuredAccounts) {
+function checkSingleAccount(idx, settings, configuredAccounts, incremental) {
   if (inFlightByAccount.has(idx)) {
     return inFlightByAccount.get(idx);
   }
@@ -639,30 +694,28 @@ function checkSingleAccount(idx, settings, configuredAccounts) {
     const mutedSet = new Set((settings.mutedSenders || []).map((s) => s.toLowerCase()));
     const key = String(idx);
 
-    let apiConnected = false;
-    let connectedEmail = '';
-    try {
-      apiConnected = await isGmailApiConnected();
-      connectedEmail = apiConnected ? (await getConnectedEmail(false)).toLowerCase() : '';
-    } catch {
-      apiConnected = false;
-      connectedEmail = '';
-    }
-
+    const connectedEmail = (await getConnectedEmail(false)).toLowerCase();
     let data = null;
-    if (apiConnected && connectedEmail) {
-      const { accountStates: cachedStates = {} } = await chrome.storage.local.get('accountStates');
+    if (connectedEmail) {
+      const { accountStates: cachedStates = {}, pushConfig } = await chrome.storage.local.get(['accountStates','pushConfig']);
       const cachedLabel = (cachedStates[key]?.accountLabel || '').toLowerCase();
       if (cachedLabel && cachedLabel === connectedEmail) {
-        const apiData = await fetchUnreadViaApi(
-          idx,
-          settings.feedFilter,
-          connectedEmail,
-          cachedStates[key]?.recentEmails || []
-        );
-        if (apiData?.status === 'ok') {
-          data = apiData;
+        const previous = cachedStates[key];
+        const cursor = settings.feedFilter === 'all' && pushConfig?.email === connectedEmail
+          ? pushConfig.historyId : null;
+        // Retire an unusable cursor until the next watch renewal.
+        let historyId = previous.watchCursor === cursor ? previous.historyId : cursor;
+        if (incremental && cursor && historyId && previous.watchCursor === cursor) {
+          data = await syncHistory(idx, connectedEmail, previous, () => { historyId = null; });
         }
+        if (!data) {
+          const snapshot = await fetchUnreadViaApi(idx, settings.feedFilter, connectedEmail, previous.recentEmails || []);
+          // The watch cursor predates this snapshot. Replaying changes is idempotent.
+          if (snapshot.status === 'ok') {
+            data = {...snapshot, historyId};
+          }
+        }
+        if (data) data.watchCursor = cursor;
       }
     }
     if (!data) {
@@ -678,6 +731,9 @@ function checkSingleAccount(idx, settings, configuredAccounts) {
         'seenIds',
         'accountStates'
       ]);
+      const latest = await getSettings();
+      if (latest.feedFilter !== settings.feedFilter ||
+          JSON.stringify(latest.accounts) !== JSON.stringify(configuredAccounts)) return;
       const prevAccountState = accountStates[key];
       const isTransientError = data.status === 'error' && prevAccountState;
       const recentEmails = isTransientError
@@ -690,6 +746,8 @@ function checkSingleAccount(idx, settings, configuredAccounts) {
       const nextAccountState = {
         accountIndex: idx,
         status: data.status,
+        historyId: data.historyId || null,
+        watchCursor: data.watchCursor || null,
         accountLabel:
           data.status === 'ok' ? data.accountLabel : (prevAccountState?.accountLabel || data.accountLabel),
         unreadCount: isTransientError ? (prevAccountState.unreadCount || 0) : data.unreadCount,
@@ -713,7 +771,9 @@ function checkSingleAccount(idx, settings, configuredAccounts) {
         const existingSeen = Array.isArray(seenIds[key]) ? seenIds[key] : null;
         const currentIds = data.entries.map((e) => e.id);
 
-        if (existingSeen === null) {
+        const changedMailbox = prevAccountState?.accountLabel?.includes('@') &&
+          prevAccountState.accountLabel.toLowerCase() !== data.accountLabel.toLowerCase();
+        if (existingSeen === null || changedMailbox) {
           seenIds[key] = currentIds.slice(0, MAX_SEEN_IDS);
           seenChanged = true;
         } else {
@@ -734,8 +794,20 @@ function checkSingleAccount(idx, settings, configuredAccounts) {
                       !mutedSet.has((e.authorEmail || '').toLowerCase())
                   );
 
-            notificationsToSend = notifyEntries.slice(0, settings.maxNotificationsPerBatch);
-            if (notifyEntries.length > settings.maxNotificationsPerBatch) {
+            // Filter banners only. Keep the complete unread list and badge.
+            // Direct matches take priority over candidates needing a body lookup.
+            if (latest.codesOnly) {
+              const direct = [];
+              const possible = [];
+              for (const entry of notifyEntries) {
+                if (extractOtpCode(entry.title, entry.summary)) direct.push(entry);
+                else if (connectedEmail && looksLikeOtpEmail(entry.title, entry.summary)) possible.push(entry);
+              }
+              notificationsToSend = [...direct, ...possible].slice(0, latest.maxNotificationsPerBatch);
+            } else {
+              notificationsToSend = notifyEntries.slice(0, latest.maxNotificationsPerBatch);
+            }
+            if (!latest.codesOnly && notifyEntries.length > settings.maxNotificationsPerBatch) {
               batchOverflow = notifyEntries.length - settings.maxNotificationsPerBatch;
             }
 
@@ -773,15 +845,19 @@ function checkSingleAccount(idx, settings, configuredAccounts) {
     );
 
     let playedChimeThisBatch = false;
+    let copiedBatchOtp = false;
     const deliveredIds = [];
     for (const rawEntry of notificationsToSend) {
       try {
         const latestSettings = await getSettings();
-        if (!latestSettings.enabled) break;
+        if (!latestSettings.enabled || !latestSettings.accounts.includes(idx) || latestSettings.feedFilter !== settings.feedFilter) break;
         if (latestSettings.snoozedUntil && Date.now() < latestSettings.snoozedUntil) break;
 
-        const dedupKey = makeDedupKey(idx, rawEntry.authorEmail, rawEntry.title);
-        if (await consumeInstantDedup(dedupKey)) {
+        const dedupKey = makeDedupKey(idx, rawEntry);
+        // Wait outside the storage queue. A failed banner must be retried by polling.
+        await pendingInstant.get(dedupKey);
+        if (await enqueueLocalUpdate(() => consumeInstantDedup(dedupKey))) {
+          if (extractOtpCode(rawEntry.title, rawEntry.summary)) copiedBatchOtp = true;
           deliveredIds.push(rawEntry.id);
           continue;
         }
@@ -798,8 +874,18 @@ function checkSingleAccount(idx, settings, configuredAccounts) {
 
         let copiedOk = false;
         const preliminaryOtp = extractOtpCode(entry.title, entry.summary);
-        if (preliminaryOtp && latestSettings.autoCopyOtp) {
+        if (latestSettings.codesOnly && !preliminaryOtp) {
+          deliveredIds.push(rawEntry.id);
+          continue;
+        }
+        if (await recentCode(idx,entry,preliminaryOtp)) {
+          deliveredIds.push(rawEntry.id);
+          copiedBatchOtp = true;
+          continue;
+        }
+        if (preliminaryOtp && latestSettings.autoCopyOtp && !copiedBatchOtp && (expiryTime(entry) ?? Infinity) > Date.now()) {
           copiedOk = await copyToClipboard(preliminaryOtp);
+          copiedBatchOtp = copiedOk;
         }
 
         const notifOpts = buildEmailNotificationOptions(
@@ -830,10 +916,11 @@ function checkSingleAccount(idx, settings, configuredAccounts) {
           iconUrl: avatarUrl,
           senderEmail: entry.authorEmail || ''
         });
+        await recentCode(idx,entry,preliminaryOtp,true);
         if (effectiveSoundMode === 'chime' || effectiveSoundMode === 'gmail') {
           playedChimeThisBatch = true;
         }
-        await recordPolledDedup(dedupKey);
+        await enqueueLocalUpdate(() => recordPolledDedup(dedupKey));
         deliveredIds.push(rawEntry.id);
       } catch (err) {
         console.warn('[Gmail Notifier] Failed to deliver notification:', err?.message || err);
@@ -852,7 +939,7 @@ function checkSingleAccount(idx, settings, configuredAccounts) {
     if (batchOverflow > 0) {
       try {
         const latestSettings = await getSettings();
-        if (latestSettings.enabled && !(latestSettings.snoozedUntil && Date.now() < latestSettings.snoozedUntil)) {
+        if (latestSettings.enabled && !latestSettings.codesOnly && !(latestSettings.snoozedUntil && Date.now() < latestSettings.snoozedUntil)) {
           await showNotification({
             id: `batch_${idx}_${Date.now()}`,
             title: accountLabelForBatch,
@@ -880,8 +967,7 @@ function checkSingleAccount(idx, settings, configuredAccounts) {
  * Poll configured Gmail accounts (or a specific subset) with per-account single-flight coalescing.
  * @param {number[] | null} targetAccounts
  */
-async function checkAllAccounts(targetAccounts = null, { force = false } = {}) {
-  await ensureAlarmActive();
+async function checkAllAccounts(targetAccounts = null, { force = false, incremental = false } = {}) {
   const settings = await getSettings();
   if (!settings.enabled && !force) {
     const { accountStates = {} } = await chrome.storage.local.get('accountStates');
@@ -907,11 +993,13 @@ async function checkAllAccounts(targetAccounts = null, { force = false } = {}) {
   }
 
   await Promise.all(
-    accountsToPoll.map((idx) => checkSingleAccount(idx, settings, configuredAccounts))
+    accountsToPoll.map((idx) => checkSingleAccount(idx, settings, configuredAccounts, incremental))
   );
 
+  // Use the result of this check so a failure or recovery changes the next alarm immediately.
+  await ensureAlarmActive();
   const { accountStates = {} } = await chrome.storage.local.get('accountStates');
-  const anySucceeded = Object.values(accountStates).some((s) => s.status === 'ok' && s.lastSuccessAt === now);
+  const anySucceeded = accountsToPoll.some(idx => accountStates[idx]?.lastSuccessAt >= now);
   if (anySucceeded) {
     await chrome.storage.session.set({ lastCheckedAt: now });
   }
@@ -955,6 +1043,8 @@ async function openOrFocusGmail(targetUrl, accountIndex) {
 chrome.runtime.onInstalled.addListener(async (details) => {
   if (details.reason === 'install') {
     await chrome.storage.local.set({ settings: DEFAULT_SETTINGS });
+    await chrome.tabs.create({ url: chrome.runtime.getURL('setup/index.html') })
+      .catch(() => console.warn('Open the setup guide from Settings.'));
   }
   await syncAlarm();
   await checkAllAccounts();
@@ -966,10 +1056,13 @@ chrome.runtime.onStartup.addListener(async () => {
 });
 
 chrome.alarms.onAlarm.addListener(async (alarm) => {
-  if (alarm.name === ALARM_NAME) {
-    await checkAllAccounts();
+  if (alarm.name === CLEAR_CLIPBOARD) {
+    await expireClipboard();
+  } else if (alarm.name === ALARM_NAME) {
+    const result = await checkAllAccounts(null,{incremental:true});
+    if (result.accountStates) await recoverMissedPush(result.accountStates);
   } else if (alarm.name === WATCH_ALARM_NAME) {
-    await renewGmailWatchIfConfigured();
+    await queueWatch(renewGmailWatchIfConfigured);
   }
 });
 
@@ -978,37 +1071,61 @@ ensureAlarmActive().catch(() => {});
 
 const ACTIVITY_CHECK_COOLDOWN_MS = 20_000;
 
-async function checkIfStale(minAgeMs = ACTIVITY_CHECK_COOLDOWN_MS) {
+async function checkIfStale(minAgeMs = ACTIVITY_CHECK_COOLDOWN_MS, reconnect = false) {
   try {
-    const { settings: storedSettings, pushConfig } = await chrome.storage.local.get([
-      'settings',
-      'pushConfig'
+    const { settings: storedSettings, pushConfig, lastPushAt, accountStates } = await chrome.storage.local.get([
+      'settings', 'lastPushAt', 'accountStates', 'pushConfig'
     ]);
     const settings = { ...DEFAULT_SETTINGS, ...(storedSettings || {}) };
     if (!settings.enabled) return;
-    const effectiveCooldown = pushConfig?.enabled ? Math.max(minAgeMs, 60_000) : minAgeMs;
+    // Switching tabs or windows is not evidence of new mail. Keep reconnect
+    // checks and the scheduled safety alarm independent of browser activity.
+    if (!reconnect && coversSelectedMailbox(settings, pushConfig, lastPushAt, accountStates)) return;
     const { lastCheckedAt = 0, lastActivityCheckAt = 0 } = await chrome.storage.session.get([
       'lastCheckedAt',
       'lastActivityCheckAt'
     ]);
     const now = Date.now();
-    if (now - Math.max(lastCheckedAt, lastActivityCheckAt) < effectiveCooldown) return;
+    if (now - Math.max(lastCheckedAt, lastActivityCheckAt) < minAgeMs) return;
     await chrome.storage.session.set({ lastActivityCheckAt: now });
-    await checkAllAccounts();
+    const result = await checkAllAccounts(null, {incremental:true});
+    if (result.accountStates) await recoverMissedPush(result.accountStates);
   } catch {
     // Ignore
   }
 }
 
+// Use evidence of an inbox arrival after the last push, not a quiet mailbox,
+// to recover a silent subscription. Never run a separate heartbeat timer.
+async function recoverMissedPush(states) {
+  const {pushConfig, lastPushAt = 0} = await chrome.storage.local.get(['pushConfig','lastPushAt']);
+  if (!pushConfig?.enabled || pushConfig.lastError) return;
+  const state = Object.values(states).find(s => s.accountLabel?.toLowerCase() === pushConfig.email);
+  const now = Date.now();
+  const since = Math.max(lastPushAt, pushConfig.watchStartedAt || 0);
+  if (now - since < 120_000 || !state?.recentEmails?.some(e => {
+    const issued = Date.parse(e.issued);
+    return issued > since + 5000 && issued < now - 30_000;
+  })) return;
+  await queueWatch(async () => {
+    const current = await chrome.storage.local.get(['pushConfig','lastPushAt']);
+    if (current.pushConfig?.watchStartedAt === pushConfig.watchStartedAt &&
+        (current.lastPushAt || 0) === lastPushAt) await renewGmailWatchIfConfigured(true);
+  });
+}
+
+self.addEventListener('online', event => {
+  const check = checkIfStale(5000, true);
+  event.waitUntil?.(check);
+});
+
 chrome.windows?.onFocusChanged?.addListener((windowId) => {
   if (windowId !== chrome.windows.WINDOW_ID_NONE) {
-    checkIfStale();
+    return checkIfStale();
   }
 });
 
-chrome.tabs?.onActivated?.addListener(() => {
-  checkIfStale();
-});
+chrome.tabs?.onActivated?.addListener(() => checkIfStale());
 
 function urlBase64ToUint8Array(base64String) {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -1021,7 +1138,7 @@ function urlBase64ToUint8Array(base64String) {
   return out;
 }
 
-async function enablePushWatch({ workerUrl, vapidPublicKey, topicName }) {
+async function enablePushWatch({ workerUrl, vapidPublicKey, topicName, email: expectedEmail }) {
   const cleanUrl = String(workerUrl || '').trim().replace(/\/+$/, '');
   const cleanVapid = String(vapidPublicKey || '').trim();
   const cleanTopic = String(topicName || '').trim();
@@ -1031,15 +1148,15 @@ async function enablePushWatch({ workerUrl, vapidPublicKey, topicName }) {
   if (!self.registration?.pushManager) {
     return { ok: false, error: 'Web Push is unavailable in this browser context' };
   }
-  const connected = await isGmailApiConnected();
-  if (!connected) {
-    return { ok: false, error: 'Connect Gmail OAuth first' };
-  }
+
   const email = (await getConnectedEmail(false)).toLowerCase();
   if (!email) {
     return { ok: false, error: 'Could not verify connected Gmail address' };
   }
 
+  if (expectedEmail && expectedEmail.toLowerCase() !== email) {
+    return { ok: false, error: 'Reconnect the original Gmail account to renew push' };
+  }
   let subscription = await self.registration.pushManager.getSubscription();
   if (!subscription) {
     subscription = await self.registration.pushManager.subscribe({
@@ -1057,22 +1174,27 @@ async function enablePushWatch({ workerUrl, vapidPublicKey, topicName }) {
     return { ok: false, error: `Push relay returned HTTP ${regRes.status}` };
   }
 
+  const watchStartedAt = Date.now();
   const watchRes = await startGmailWatch(cleanTopic, email);
   if (!watchRes.ok) {
     return { ok: false, error: watchRes.error || 'Gmail users.watch failed' };
   }
 
+  const expiresAt = Number(watchRes.data?.expiration);
+  const renewAt = renewalTime(expiresAt);
   await chrome.storage.local.set({
     pushConfig: {
-      enabled: true,
+      enabled: true, watchStartedAt, expiresAt, renewAt,
+      historyId: watchRes.data.historyId || null,
       workerUrl: cleanUrl,
       vapidPublicKey: cleanVapid,
       topicName: cleanTopic,
       email
     }
   });
-  await chrome.alarms.clear(WATCH_ALARM_NAME);
-  chrome.alarms.create(WATCH_ALARM_NAME, { periodInMinutes: 6 * 24 * 60 });
+  await chrome.storage.session.set({ registeredWatch: watchStartedAt });
+  await chrome.alarms.create(WATCH_ALARM_NAME, { when: renewAt });
+  await syncAlarm();
   return { ok: true, email };
 }
 
@@ -1092,29 +1214,81 @@ async function disablePushWatch() {
       // Ignore
     }
   }
-  await chrome.storage.local.remove('pushConfig');
+  await chrome.storage.local.remove(['pushConfig', 'lastPushAt']);
+  await syncAlarm();
   return { ok: true };
 }
 
-async function renewGmailWatchIfConfigured() {
+// Serialize enable/disable with automatic renewals, including simultaneous
+// service worker startup and alarm delivery.
+let watchQueue = Promise.resolve();
+function queueWatch(operation) {
+  const next = watchQueue.then(() => operation(), () => operation());
+  watchQueue = next.catch(() => {});
+  return next;
+}
+
+async function renewGmailWatchIfConfigured(force = false) {
   const { pushConfig } = await chrome.storage.local.get('pushConfig');
   if (!pushConfig?.enabled) return;
+  // A Chrome reload can invalidate the push endpoint before Gmail's watch
+  // expires. Re-register once per browser session, not on every worker wake.
+  const { registeredWatch } = await chrome.storage.session.get('registeredWatch');
+  const registered = registeredWatch && registeredWatch === pushConfig.watchStartedAt;
+  if (!force && pushConfig.renewAt > Date.now() && (registered || pushConfig.lastError)) {
+    const alarm = await chrome.alarms.get(WATCH_ALARM_NAME);
+    if (!alarm || alarm.scheduledTime !== pushConfig.renewAt) {
+      await chrome.alarms.create(WATCH_ALARM_NAME, { when: pushConfig.renewAt });
+    }
+    return;
+  }
   try {
-    await enablePushWatch(pushConfig);
+    const res = await enablePushWatch(pushConfig);
+    if (res?.ok) return;
+    throw new Error(res?.error || 'Watch renewal failed');
   } catch (err) {
-    console.warn('[Gmail Notifier] Failed to renew Gmail watch:', err?.message || err);
+    const message = err?.message || 'Watch renewal failed';
+    console.warn('[Gmail Notifier] Failed to renew Gmail watch:', message);
+    const wasAlreadyBroken = Boolean(pushConfig.lastError);
+    const renewAt = Date.now() + 3_600_000;
+    await chrome.storage.local.set({
+      pushConfig: { ...pushConfig, lastError: message, renewAt }
+    });
+    await chrome.alarms.create(WATCH_ALARM_NAME, { when: renewAt });
+    await syncAlarm();
+    if (!wasAlreadyBroken) {
+      await chrome.notifications.create('push-relay-error', {
+        type: 'basic',
+        iconUrl: 'icons/icon-128.png',
+        title: 'Push Relay paused',
+        message: `${message}. Reverted to normal polling interval.`
+      });
+    }
   }
 }
 
+self.addEventListener('pushsubscriptionchange', event => {
+  event.waitUntil(queueWatch(async () => {
+    await chrome.storage.session.remove('registeredWatch');
+    await renewGmailWatchIfConfigured();
+  }));
+});
+
+queueWatch(renewGmailWatchIfConfigured).catch(err => console.warn('Watch recovery failed', err.message));
+
 self.addEventListener('push', (event) => {
   event.waitUntil((async () => {
+    await chrome.storage.local.set({ lastPushAt: Date.now() });
     const settings = await getSettings();
     if (!settings.enabled) return;
-    await checkAllAccounts(null, { force: true });
+    // A push arriving during an older fetch must not be swallowed by coalescing.
+    await Promise.allSettled([...inFlightByAccount.values()]);
+    await checkAllAccounts();
   })());
 });
 
 chrome.notifications.onClicked.addListener(async (notificationId) => {
+  if (notificationId === 'copy-result') return;
   const { notificationMap = {} } = await chrome.storage.local.get('notificationMap');
   const info = notificationMap[notificationId];
   if (info?.emailId?.startsWith('test_')) {
@@ -1140,7 +1314,7 @@ chrome.notifications.onButtonClicked.addListener(async (notificationId, buttonIn
     'accountStates'
   ]);
   const info = notificationMap[notificationId];
-  if (info?.emailId?.startsWith('test_')) {
+  if (!info || info.emailId?.startsWith('test_')) {
     await chrome.notifications.clear(notificationId);
     return;
   }
@@ -1153,7 +1327,7 @@ chrome.notifications.onButtonClicked.addListener(async (notificationId, buttonIn
       if (info.apiButtons) {
         const authCheck = await verifyAuthorizedMailbox(info.accountIndex ?? 0, false);
         if (authCheck.ok) {
-          const res = await markEmailAsRead({ link: info.url }, false);
+          const res = await markEmailAsRead({ id: info.emailId, link: info.url }, false, authCheck.connectedEmail);
           if (res.ok) {
             await removeEmailFromState(
               { id: info.emailId, link: info.url, accountIndex: info.accountIndex },
@@ -1173,8 +1347,8 @@ chrome.notifications.onButtonClicked.addListener(async (notificationId, buttonIn
       const emailPayload = { id: info.emailId, link: info.url, accountIndex: info.accountIndex };
       const res =
         buttonIndex === 0
-          ? await markEmailAsRead(emailPayload, false)
-          : await archiveEmail(emailPayload, false);
+          ? await markEmailAsRead(emailPayload, false, authCheck.connectedEmail)
+          : await archiveEmail(emailPayload, false, authCheck.connectedEmail);
       if (res.ok) {
         await removeEmailFromState(emailPayload, settings);
       }
@@ -1198,17 +1372,96 @@ chrome.notifications.onButtonClicked.addListener(async (notificationId, buttonIn
   await chrome.notifications.clear(notificationId);
 });
 
-chrome.notifications.onClosed.addListener(async (notificationId) => {
-  const { notificationMap = {} } = await chrome.storage.local.get('notificationMap');
-  if (notificationMap[notificationId]) {
-    delete notificationMap[notificationId];
-    await chrome.storage.local.set({ notificationMap });
+function forgetNotification(notificationId) {
+  return enqueueLocalUpdate(async () => {
+    const { notificationMap = {} } = await chrome.storage.local.get('notificationMap');
+    if (notificationMap[notificationId]) {
+      delete notificationMap[notificationId];
+      await chrome.storage.local.set({ notificationMap });
+    }
+  });
+}
+
+chrome.notifications.onClosed.addListener(forgetNotification);
+
+async function deliverInstant(result) {
+  const { settings, configuredAccounts, email, idx, now, prev } = result;
+  const visibleOtp = extractOtpCode(email.title, email.summary);
+  if (settings.codesOnly && !visibleOtp && !looksLikeOtpEmail(email.title, email.summary)) return false;
+  if (await recentCode(idx,email,visibleOtp)) return;
+  // Start the clipboard operation before waiting for optional Gmail actions.
+  const canCopy = settings.autoCopyOtp && (expiryTime({...email,issued:email.issuedMs ? new Date(email.issuedMs).toISOString() : null}) ?? Infinity) > Date.now();
+  const copying = visibleOtp && canCopy ? copyToClipboard(visibleOtp) : null;
+  const connectedEmail = (await getConnectedEmail(false)).toLowerCase();
+  const accountMatchesApi = Boolean(
+    connectedEmail && prev.accountLabel.toLowerCase() === connectedEmail && /#inbox\/[^/]+/.test(email.link || '')
+  );
+
+  const resolvedEmail = await resolveEntryWithOtpFallback(email, accountMatchesApi, prev.accountLabel);
+  const preliminaryOtp = extractOtpCode(resolvedEmail.title, resolvedEmail.summary);
+  if (settings.codesOnly && !preliminaryOtp) return false;
+  let copiedOk = false;
+  if (copying) {
+    copiedOk = await copying;
+  } else if (preliminaryOtp && canCopy) {
+    copiedOk = await copyToClipboard(preliminaryOtp);
   }
-});
+
+  const multiAccount = configuredAccounts.length > 1;
+  const notifOpts = buildEmailNotificationOptions(
+    resolvedEmail,
+    prev.accountLabel,
+    multiAccount,
+    {
+      copiedOk,
+      apiConnected: accountMatchesApi,
+      showOtpInBanner: settings.showOtpInBanner !== false,
+      senderOnlyBanner: Boolean(settings.senderOnlyBanner)
+    }
+  );
+  const { forceRequireInteraction, ...cleanNotifOpts } = notifOpts;
+  if (notifOpts.apiButtons && cleanNotifOpts.buttons) {
+    // Gmail rows expose a thread URL until the exact message arrives via API.
+    for (const button of cleanNotifOpts.buttons) {
+      if (button.title === 'Mark as Read') button.title = 'Mark thread read';
+      if (button.title === 'Archive') button.title = 'Archive thread';
+    }
+  }
+  const instantIconUrl = await getNotificationIconUrl(notifOpts, email.authorName, email.authorEmail);
+  await showNotification({
+    id: `instant_${idx}_${now}`,
+    ...cleanNotifOpts,
+    requireInteraction:
+      Boolean(settings.requireInteraction) ||
+      Boolean(notifOpts.requireInteraction) ||
+      Boolean(forceRequireInteraction),
+    url: email.link,
+    accountIndex: idx,
+    soundMode: settings.soundMode,
+    iconUrl: instantIconUrl,
+    senderEmail: email.authorEmail || ''
+  });
+  await recentCode(idx,email,preliminaryOtp,true);
+}
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   (async () => {
     try {
+      if (message?.type === 'COPY_OTP') {
+        const code = String(message.code || '');
+        const ok = /^[a-z0-9]{4,8}$/i.test(code) && await copyToClipboard(code);
+        sendResponse({ok});
+        return;
+      }
+      if (message?.type === 'RESTORE_PUSH') {
+        await queueWatch(async () => {
+          await chrome.storage.session.remove('registeredWatch');
+          await renewGmailWatchIfConfigured(true);
+        });
+        const {pushConfig} = await chrome.storage.local.get('pushConfig');
+        sendResponse({ok: Boolean(pushConfig?.enabled && !pushConfig.lastError), error:pushConfig?.lastError});
+        return;
+      }
       if (message?.type === 'CHECK_NOW') {
         const result = await checkAllAccounts(null, { force: true });
         sendResponse(result);
@@ -1251,28 +1504,32 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
             !configuredAccounts.includes(idx) ||
             isSnoozed ||
             !email ||
+            (email.issuedMs && now - email.issuedMs > MAX_NOTIFY_AGE_MS) ||
             mutedSet.has((email.authorEmail || '').toLowerCase()) ||
             (settings.feedFilter === 'important' && email.isImportant === false)
           ) {
             return { ok: true, skipped: true };
           }
 
-          if (settings.feedFilter === 'important' && email.isImportant === null) {
+          if (settings.feedFilter === 'important' && email.isImportant == null) {
             return { fallbackToFeed: true, idx };
           }
 
-          const rowClaimKey = `${idx}|${email.key || makeDedupKey(idx, email.authorEmail, email.title)}`;
+          const dedupKey = makeDedupKey(idx, email);
+          const rowClaimKey = JSON.stringify([dedupKey, email.link]);
           const claimed = await claimInstantRow(rowClaimKey);
           if (!claimed) {
             return { ok: true, deduplicated: true };
           }
 
-          const dedupKey = makeDedupKey(idx, email.authorEmail, email.title);
           if (await consumePolledDedup(dedupKey)) {
             return { ok: true, deduplicated: true };
           }
 
-          const { accountStates = {} } = await chrome.storage.local.get('accountStates');
+          const { accountStates = {}, seenIds = {} } = await chrome.storage.local.get([
+            'accountStates',
+            'seenIds'
+          ]);
           const key = String(idx);
           const prev = accountStates[key] || {
             accountIndex: idx,
@@ -1285,31 +1542,35 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           // Never notify for an already-known unread email re-rendered on PWA reload
           const incomingThreadMatch = String(email.link || '').match(/#inbox\/([^/?#]+)/);
           const incomingThreadId = incomingThreadMatch ? incomingThreadMatch[1] : '';
+          const alreadyInSeen =
+            Boolean(incomingThreadId) &&
+            Array.isArray(seenIds[key]) &&
+            seenIds[key].some((id) => id === incomingThreadId || String(id).endsWith(`:${incomingThreadId}`));
           const incomingSummaryPrefix = String(email.summary || '').trim().slice(0, 40).toLowerCase();
-          const alreadyInRecent = (prev.recentEmails || []).some((r) => {
+          const alreadyInRecent = alreadyInSeen || (prev.recentEmails || []).some((r) => {
+            if (makeDedupKey(idx, r) !== dedupKey) return false;
+            const previousThread = r.link?.match(/#inbox\/([^/?#]+)/)?.[1];
+            if (incomingThreadId && previousThread && previousThread !== incomingThreadId) return false;
             if (incomingThreadId && String(r.link || '').includes(incomingThreadId)) {
               const rSummary = String(r.summary || '').trim().slice(0, 40).toLowerCase();
               return !incomingSummaryPrefix || !rSummary || rSummary === incomingSummaryPrefix;
             }
-            return (
-              (r.authorEmail || '').toLowerCase() === (email.authorEmail || '').toLowerCase() &&
-              (r.title || '').trim().toLowerCase() === (email.title || '').trim().toLowerCase()
-            );
+            return true;
           });
           if (alreadyInRecent) {
             return { ok: true, deduplicated: true };
           }
 
-          await recordInstantDedup(dedupKey);
-
           accountStates[key] = {
             ...prev,
             status: 'ok',
+            historyId: null,
             unreadCount: (prev.unreadCount || 0) + 1,
             lastChecked: now,
             recentEmails: [
               {
-                id: `instant_${now}`,
+                id: `instant_${idx}_${now}`,
+                isImportant: email.isImportant,
                 title: email.title,
                 summary: email.summary,
                 issued: new Date(now).toISOString(),
@@ -1325,7 +1586,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           await chrome.storage.session.set({ lastCheckedAt: now });
           await updateBadge(accountStates, settings.enabled, false, settings.badgeStyle || 'dot');
 
-          return { settings, configuredAccounts, email, idx, now, prev };
+          let finish;
+          const pending = new Promise(resolve => { finish = resolve; });
+          pendingInstant.set(dedupKey, pending);
+          return { settings, configuredAccounts, email, idx, now, prev, dedupKey, pending, finish };
         });
 
         if (result.fallbackToFeed) {
@@ -1339,52 +1603,16 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           return;
         }
 
-        const { settings, configuredAccounts, email, idx, now, prev } = result;
-        let connectedEmail = '';
         try {
-          const apiConnected = await isGmailApiConnected();
-          connectedEmail = apiConnected ? (await getConnectedEmail(false)).toLowerCase() : '';
-        } catch {
-          connectedEmail = '';
-        }
-        const accountMatchesApi = Boolean(
-          connectedEmail && prev.accountLabel.toLowerCase() === connectedEmail
-        );
-
-        const resolvedEmail = await resolveEntryWithOtpFallback(email, accountMatchesApi, prev.accountLabel);
-        const preliminaryOtp = extractOtpCode(resolvedEmail.title, resolvedEmail.summary);
-        let copiedOk = false;
-        if (preliminaryOtp && settings.autoCopyOtp) {
-          copiedOk = await copyToClipboard(preliminaryOtp);
-        }
-
-        const multiAccount = configuredAccounts.length > 1;
-        const notifOpts = buildEmailNotificationOptions(
-          resolvedEmail,
-          prev.accountLabel,
-          multiAccount,
-          {
-            copiedOk,
-            apiConnected: accountMatchesApi,
-            showOtpInBanner: settings.showOtpInBanner !== false,
-            senderOnlyBanner: Boolean(settings.senderOnlyBanner)
+          if (await deliverInstant(result) === false) {
+            sendResponse({ ok: true, skipped: true });
+            return;
           }
-        );
-        const { forceRequireInteraction, ...cleanNotifOpts } = notifOpts;
-        const instantIconUrl = await getNotificationIconUrl(notifOpts, email.authorName, email.authorEmail);
-        await showNotification({
-          id: `instant_${idx}_${now}`,
-          ...cleanNotifOpts,
-          requireInteraction:
-            Boolean(settings.requireInteraction) ||
-            Boolean(notifOpts.requireInteraction) ||
-            Boolean(forceRequireInteraction),
-          url: email.link,
-          accountIndex: idx,
-          soundMode: settings.soundMode,
-          iconUrl: instantIconUrl,
-          senderEmail: email.authorEmail || ''
-        });
+          await enqueueLocalUpdate(() => recordInstantDedup(result.dedupKey));
+        } finally {
+          if (pendingInstant.get(result.dedupKey) === result.pending) pendingInstant.delete(result.dedupKey);
+          result.finish();
+        }
         sendResponse({ ok: true, instant: true });
         return;
       }
@@ -1398,7 +1626,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         }
 
         const isArchive = message.type === 'ARCHIVE_EMAIL';
-        const result = isArchive ? await archiveEmail(email, true) : await markEmailAsRead(email, true);
+        const action = isArchive ? archiveEmail : markEmailAsRead;
+        const result = await action(email, true, authCheck.connectedEmail);
         if (result.ok) {
           await removeEmailFromState(email, await getSettings());
         }
@@ -1464,13 +1693,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       }
 
       if (message?.type === 'ENABLE_PUSH_WATCH') {
-        const result = await enablePushWatch(message.config || {});
+        const result = await queueWatch(() => enablePushWatch(message.config || {}));
         sendResponse(result);
         return;
       }
 
       if (message?.type === 'DISABLE_PUSH_WATCH') {
-        const result = await disablePushWatch();
+        const result = await queueWatch(disablePushWatch);
         sendResponse(result);
         return;
       }
@@ -1509,6 +1738,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       }
 
       if (message?.type === 'DISCONNECT_GMAIL_API') {
+        const { pushConfig } = await chrome.storage.local.get('pushConfig');
+        if (pushConfig?.enabled) await queueWatch(disablePushWatch);
         await disconnectAuth();
         sendResponse({ ok: true, connected: false, connectedEmail: '' });
         return;
@@ -1538,37 +1769,6 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         return;
       }
 
-      if (message?.type === 'GMAIL_TITLE_COUNT') {
-        const settings = await getSettings();
-        const configuredAccounts = Array.isArray(settings.accounts) && settings.accounts.length > 0
-          ? settings.accounts
-          : [0];
-        const idx = message.accountIndex ?? 0;
-        if (
-          !settings.enabled ||
-          !configuredAccounts.includes(idx) ||
-          settings.feedFilter !== 'all' ||
-          typeof message.unreadCount !== 'number' ||
-          Number.isNaN(message.unreadCount)
-        ) {
-          sendResponse({ ok: true, skipped: true });
-          return;
-        }
-        const key = String(idx);
-        const { accountStates = {} } = await chrome.storage.local.get('accountStates');
-        if (accountStates[key] && accountStates[key].unreadCount !== message.unreadCount) {
-          accountStates[key] = {
-            ...accountStates[key],
-            unreadCount: Math.max(0, Number(message.unreadCount) || 0)
-          };
-          await chrome.storage.local.set({ accountStates });
-          const isSnoozed = Boolean(settings.snoozedUntil && Date.now() < settings.snoozedUntil);
-          await updateBadge(accountStates, settings.enabled, isSnoozed, settings.badgeStyle || 'dot');
-        }
-        sendResponse({ ok: true });
-        return;
-      }
-
       if (message?.type === 'GMAIL_TAB_ACTIVITY') {
         const settings = await getSettings();
         const configuredAccounts = Array.isArray(settings.accounts) && settings.accounts.length > 0
@@ -1579,13 +1779,14 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           sendResponse({ ok: true, skipped: true });
           return;
         }
-        const { lastInstantCheckAt = 0 } = await chrome.storage.session.get('lastInstantCheckAt');
+        const activityKey = `lastInstantCheckAt:${idx}`;
+        const { [activityKey]: lastInstantCheckAt = 0 } = await chrome.storage.session.get(activityKey);
         const now = Date.now();
-        if (now - lastInstantCheckAt < INSTANT_CHECK_COOLDOWN_MS) {
+        if (!message.force && now - lastInstantCheckAt < INSTANT_CHECK_COOLDOWN_MS) {
           sendResponse({ ok: true, throttled: true });
           return;
         }
-        await chrome.storage.session.set({ lastInstantCheckAt: now });
+        await chrome.storage.session.set({ [activityKey]: now });
         const result = await checkAllAccounts([idx]);
         sendResponse(result);
         return;
@@ -1594,6 +1795,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       if (message?.type === 'UPDATE_SETTINGS') {
         const current = await getSettings();
         const patch = message.settings || {};
+        if (patch.clearClipboard === false) {
+          await chrome.alarms.clear(CLEAR_CLIPBOARD);
+          await chrome.storage.session.remove('copiedCode');
+        }
         const next = { ...current, ...patch };
         const storageUpdates = { settings: next };
 
@@ -1606,16 +1811,25 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           ('pollIntervalMinutes' in patch && patch.pollIntervalMinutes !== current.pollIntervalMinutes);
         const needsFetch = filterChanged || accountsChanged || (patch.enabled === true && !current.enabled);
 
-        if (filterChanged) {
-          storageUpdates.seenIds = {};
+        if (filterChanged || accountsChanged) {
+          await enqueueLocalUpdate(async () => {
+            const { seenIds = {}, accountStates = {} } = await chrome.storage.local.get(['seenIds','accountStates']);
+            const selected = value => Object.fromEntries(Object.entries(value).filter(([k]) => next.accounts.includes(Number(k))));
+            await chrome.storage.local.set({
+              ...storageUpdates, seenIds: filterChanged ? {} : selected(seenIds),
+              accountStates: selected(accountStates)
+            });
+          });
+        } else {
+          await chrome.storage.local.set(storageUpdates);
         }
-        await chrome.storage.local.set(storageUpdates);
 
         if (alarmChanged) {
           await syncAlarm();
         }
 
         if (needsFetch) {
+          await Promise.allSettled([...inFlightByAccount.values()]);
           const result = await checkAllAccounts();
           sendResponse({ ok: true, settings: next, ...result });
         } else {
@@ -1633,7 +1847,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         await showNotification({
           id: `test_${Date.now()}`,
           title: 'Gmail Notifier test',
-          message: 'Desktop alerts are working!',
+          message: message.sample ? 'Practice sign-in code · 083 416' : 'Desktop alerts are working!',
           contextMessage: '',
           url: '',
           accountIndex: settings.accounts?.[0] ?? 0,

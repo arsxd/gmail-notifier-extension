@@ -1,24 +1,10 @@
 /**
  * Lightweight watcher for open Gmail tabs and PWA windows.
- * 1. Detects newly inserted unread inbox rows (tr.zE) for 0ms instant notifications.
+ * 1. Detects newly inserted unread inbox rows (tr.zE) for immediate processing.
  * 2. Watches <title> changes as a fallback when viewing non-inbox folders/threads.
  */
 
 (() => {
-  const IGNORED_HASH_PREFIXES = [
-    '#sent',
-    '#drafts',
-    '#scheduled',
-    '#outbox',
-    '#spam',
-    '#trash',
-    '#snoozed',
-    '#category/promotions',
-    '#category/social',
-    '#category/updates',
-    '#category/forums'
-  ];
-
   function getAccountIndex() {
     const match = location.pathname.match(/\/mail\/u\/(\d+)/);
     return match ? Number.parseInt(match[1], 10) : 0;
@@ -37,11 +23,21 @@
   }
 
   function parseTitleUnread(title) {
-    const match = title.match(/\((\d+)\)/);
-    if (match) return Number.parseInt(match[1], 10);
-    // Only treat missing (N) as 0 when clearly on an Inbox list title; otherwise unknown (null)
-    if (/^inbox\b/i.test(title.trim())) return 0;
-    return null;
+    // Folder, search, and conversation titles can contain unrelated numbers.
+    const match = title.trim().match(/^inbox(?:\s+\(([\d,]+)\))?(?:\s+-|$)/i);
+    return match ? Number((match[1] || '0').replaceAll(',', '')) : null;
+  }
+
+  function updateAppBadge(count) {
+    const n = Math.max(0, Number(count) || 0);
+    if (n === lastKnownAppBadge) return;
+    lastKnownAppBadge = n;
+    if (typeof navigator.setAppBadge !== 'function') return;
+    if (n > 0) {
+      navigator.setAppBadge(n).catch(() => {});
+    } else if (typeof navigator.clearAppBadge === 'function') {
+      navigator.clearAppBadge().catch(() => {});
+    }
   }
 
   function detectImportance(row) {
@@ -61,6 +57,9 @@
     const subjectEl = row.querySelector('.bog') || row.querySelector('.y6 span');
     const snippetEl = row.querySelector('.y2');
     const threadEl = row.querySelector('[data-legacy-thread-id]') || row;
+    const dateEl = row.querySelector('td.xW span[title], td.xW [aria-label]');
+    const dateTitle = dateEl?.getAttribute('title') || dateEl?.getAttribute('aria-label') || '';
+    const parsedDateMs = dateTitle ? Date.parse(dateTitle) : Number.NaN;
     const isImportant = detectImportance(row);
 
     const authorEmail = senderEl?.getAttribute('email') || '';
@@ -73,13 +72,13 @@
     const baseKey = threadId || `${authorEmail.toLowerCase()}|${title}`;
 
     return {
-      key: baseKey,
-      replyKey: `${baseKey}|${summary.slice(0, 40)}`,
+      key: `${baseKey}|${summary.slice(0, 120)}`,
       authorName,
       authorEmail,
       title,
       summary,
       isImportant,
+      issuedMs: Number.isFinite(parsedDateMs) ? parsedDateMs : null,
       link: threadId
         ? `https://mail.google.com/mail/u/${getAccountIndex()}/#inbox/${threadId}`
         : `https://mail.google.com/mail/u/${getAccountIndex()}/#inbox`
@@ -87,19 +86,27 @@
   }
 
   // Track enabled state locally and disconnect observers completely while paused
-  let isEnabled = true;
+  let isEnabled = false;
   let bodyObserver = null;
   let headObserver = null;
   let lastHeadNotifyAt = 0;
+  let lastKnownAppBadge = null;
+  function watchesAccount(settings) {
+    return settings?.enabled !== false && (settings?.accounts || [0]).includes(getAccountIndex());
+  }
+
+  // Gmail toggles classes throughout the page on hover and focus. Only
+  // message rows need attribute history. Keep child-list discovery for SPA navigation.
+  function watchRow(row) {
+    bodyObserver.observe(row, {
+      attributes: true, attributeOldValue: true, attributeFilter: ['class']
+    });
+  }
 
   function startObservers() {
     if (bodyObserver && document.body) {
-      bodyObserver.observe(document.body, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['class']
-      });
+      bodyObserver.observe(document.body, { childList: true, subtree: true });
+      document.querySelectorAll('tr').forEach(watchRow);
     }
     if (headObserver && document.head) {
       headObserver.observe(document.head, {
@@ -113,20 +120,29 @@
   function stopObservers() {
     bodyObserver?.disconnect();
     headObserver?.disconnect();
+    clearPendingRows();
   }
 
   try {
-    chrome.storage.local.get('settings', ({ settings }) => {
-      if (settings && typeof settings.enabled === 'boolean') {
-        isEnabled = settings.enabled;
-        if (!isEnabled) {
-          stopObservers();
-        }
+    chrome.storage.local.get(['settings', 'accountStates'], ({ settings, accountStates }) => {
+      isEnabled = watchesAccount(settings);
+      if (!isEnabled) {
+        stopObservers();
+        return;
+      }
+      seedVisibleRows();
+      startObservers();
+      const storedCount = accountStates?.[String(getAccountIndex())]?.unreadCount;
+      const titleCount = parseTitleUnread(document.title);
+      if (typeof storedCount === 'number') {
+        updateAppBadge(storedCount);
+      } else if (titleCount !== null) {
+        updateAppBadge(titleCount);
       }
     });
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area === 'local' && changes.settings?.newValue) {
-        const nextEnabled = changes.settings.newValue.enabled !== false;
+        const nextEnabled = watchesAccount(changes.settings.newValue);
         if (nextEnabled !== isEnabled) {
           isEnabled = nextEnabled;
           if (isEnabled) {
@@ -137,6 +153,12 @@
           }
         }
       }
+      if (isEnabled && area === 'local' && changes.accountStates?.newValue) {
+        const count = changes.accountStates.newValue[String(getAccountIndex())]?.unreadCount;
+        if (typeof count === 'number') {
+          updateAppBadge(count);
+        }
+      }
     });
   } catch {
     // Ignore
@@ -144,13 +166,17 @@
 
   // Track known unread rows so initial load & folder navigation never replay old emails
   const seenRowKeys = new Set();
-  const pendingRows = new Map(); // Weak/small map of incomplete TR -> { shouldNotify, trackKey }
+  const pendingRows = new Map();
+  function clearPendingRows() {
+    for (const meta of pendingRows.values()) meta.observer.disconnect();
+    pendingRows.clear();
+  }
   let hasSeededInitial = false;
   let suppressUntil = Date.now() + 5000;
 
   function seedVisibleRows() {
     const rows = document.querySelectorAll('tr.zE');
-    if (rows.length > 0) {
+    if (rows.length > 0 || document.querySelector('div[role="main"]')) {
       hasSeededInitial = true;
     }
     rows.forEach((row) => {
@@ -158,11 +184,16 @@
     });
   }
 
-  seedVisibleRows();
+  window.addEventListener('online', () => {
+    if (!isEnabled || !chrome.runtime?.id) return;
+    chrome.runtime.sendMessage({type:'GMAIL_TAB_ACTIVITY',accountIndex:getAccountIndex()})
+      .catch(() => { if (!chrome.runtime?.id) stopObservers(); });
+  });
 
   window.addEventListener('hashchange', () => {
+    if (!isEnabled) return;
     suppressUntil = Date.now() + 2500;
-    pendingRows.clear();
+    clearPendingRows();
     setTimeout(seedVisibleRows, 800);
   });
 
@@ -178,17 +209,23 @@
       const canNotifyView = isNotifiableView();
       let seededThisBatch = false;
 
-      const processUnreadRow = (row, shouldNotify, trackKey = 'key') => {
+      const clearPendingRow = (row) => {
+        const meta = pendingRows.get(row);
+        if (meta?.observer) meta.observer.disconnect();
+        pendingRows.delete(row);
+      };
+
+      const processUnreadRow = (row, shouldNotify) => {
         if (!row.isConnected || !row.classList.contains('zE')) {
-          pendingRows.delete(row);
+          clearPendingRow(row);
           return true;
         }
         const data = extractRowData(row);
         // Skip incomplete placeholder rows that haven't rendered a sender or subject yet
         if (!data.authorEmail && data.title === '(No subject)') return false;
-        pendingRows.delete(row);
+        clearPendingRow(row);
 
-        const dedupKey = data[trackKey] || data.key;
+        const dedupKey = data.key;
         if (seenRowKeys.has(dedupKey)) return true;
         if (seenRowKeys.size > 300) {
           const oldest = seenRowKeys.values().next().value;
@@ -197,48 +234,55 @@
         seenRowKeys.add(dedupKey);
 
         if (!shouldNotify) return true;
+        if (data.issuedMs && Date.now() - data.issuedMs > 15 * 60 * 1000) return true;
 
         try {
           chrome.runtime.sendMessage({
             type: 'INSTANT_EMAIL_DETECTED',
             accountIndex: getAccountIndex(),
             email: data
-          });
+          }).catch(() => { if (!chrome.runtime.id) stopObservers(); });
         } catch {
           // Extension context invalidated
         }
         return true;
       };
 
-      const handleUnreadRow = (row, bulkRender = false, trackKey = 'key') => {
+      const handleUnreadRow = (row, bulkRender = false) => {
         if (!isEnabled) return;
         const shouldNotify = hasSeededInitial && !isSuppressed && canNotifyView && !bulkRender;
         // Try synchronously first (avoids Chrome's background-tab setTimeout throttling up to 60s)
-        if (!processUnreadRow(row, shouldNotify, trackKey)) {
-          if (pendingRows.size > 50) pendingRows.clear();
-          pendingRows.set(row, { shouldNotify, trackKey });
-          setTimeout(() => processUnreadRow(row, shouldNotify, trackKey), 80);
+        if (!processUnreadRow(row, shouldNotify)) {
+          if (pendingRows.size > 50) {
+            clearPendingRows();
+          }
+          if (!pendingRows.has(row)) {
+            const rowObserver = new MutationObserver(() => {
+              processUnreadRow(row, shouldNotify);
+            });
+            rowObserver.observe(row, { childList: true, subtree: true, characterData: true });
+            pendingRows.set(row, { observer: rowObserver });
+            setTimeout(() => {
+              if (isEnabled && pendingRows.get(row)?.observer === rowObserver) {
+                processUnreadRow(row, shouldNotify);
+              }
+            }, 80);
+          }
         }
       };
-
-      // Re-check any previously incomplete rows that just received child mutations
-      if (pendingRows.size > 0) {
-        for (const [row, meta] of [...pendingRows.entries()]) {
-          processUnreadRow(row, meta.shouldNotify, meta.trackKey);
-        }
-      }
 
       for (const mutation of mutations) {
         if (mutation.type === 'attributes') {
           const target = mutation.target;
           if (target?.nodeType === 1 && target.tagName === 'TR') {
+            if (target.classList.contains('zE') === /\bzE\b/.test(mutation.oldValue || '') &&
+                target.classList.contains('yO') === /\byO\b/.test(mutation.oldValue || '')) continue;
             if (target.classList.contains('zE')) {
               if (!hasSeededInitial) seededThisBatch = true;
-              handleUnreadRow(target, false, 'replyKey');
-            } else if (target.classList.contains('yO') && seenRowKeys.size > 0) {
+              handleUnreadRow(target);
+            } else if (target.classList.contains('yO')) {
               const d = extractRowData(target);
               seenRowKeys.delete(d.key);
-              seenRowKeys.delete(d.replyKey);
             }
           }
           continue;
@@ -249,15 +293,16 @@
 
           let rows = null;
           if (node.tagName === 'TR') {
+            watchRow(node);
             if (!node.classList.contains('zE')) continue;
             rows = [node];
-          } else if (
-            node.tagName === 'TBODY' ||
-            node.tagName === 'TABLE' ||
-            node.getAttribute?.('role') === 'main' ||
-            (node.tagName === 'DIV' && node.firstElementChild?.tagName === 'TABLE')
-          ) {
-            rows = node.querySelectorAll('tr.zE');
+          } else if (typeof node.querySelectorAll === 'function') {
+            if (!node.childElementCount) continue;
+            rows = [];
+            for (const row of node.querySelectorAll('tr')) {
+              watchRow(row);
+              if (row.classList.contains('zE')) rows.push(row);
+            }
           } else {
             continue;
           }
@@ -271,7 +316,7 @@
           }
 
           for (const row of rows) {
-            handleUnreadRow(row, bulkRender, 'key');
+            handleUnreadRow(row, bulkRender);
           }
         }
       }
@@ -279,13 +324,6 @@
       if (seededThisBatch) {
         hasSeededInitial = true;
       }
-    });
-
-    bodyObserver.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['class']
     });
   }
 
@@ -301,48 +339,23 @@
     const nextCount = parseTitleUnread(nextTitle);
     const prevCount = lastCount;
     lastTitle = nextTitle;
-    if (nextCount !== null) {
-      lastCount = nextCount;
-    }
-
-    // Missing count (e.g. navigated to a conversation thread): don't wipe badge to 0; trigger check
+    if (nextCount !== null) lastCount = nextCount;
+    if (nextCount !== null && nextCount === prevCount) return;
+    const changed = nextCount !== null && prevCount !== null;
     const now = Date.now();
-    if (nextCount === null) {
-      if (now - lastHeadNotifyAt < 300) return;
-      lastHeadNotifyAt = now;
-      try {
-        chrome.runtime.sendMessage({
-          type: 'GMAIL_TAB_ACTIVITY',
-          accountIndex: getAccountIndex()
-        });
-      } catch {
-        // Extension context invalidated
-      }
-      return;
-    }
-
-    const decreased = prevCount !== null && nextCount < prevCount;
-    const increasedOrUnread = (prevCount !== null && nextCount > prevCount) || nextCount > 0;
-
-    if (!decreased && !increasedOrUnread) return;
-    if (now - lastHeadNotifyAt < 300) return;
+    if (!changed && now - lastHeadNotifyAt < 300) return;
     lastHeadNotifyAt = now;
 
+    // Multiple tabs may observe the same transition. Reconcile with Gmail once
+    // instead of applying the same delta to the shared unread count repeatedly.
     try {
-      if (decreased) {
-        chrome.runtime.sendMessage({
-          type: 'GMAIL_TITLE_COUNT',
-          accountIndex: getAccountIndex(),
-          unreadCount: nextCount
-        });
-      } else {
-        chrome.runtime.sendMessage({
-          type: 'GMAIL_TAB_ACTIVITY',
-          accountIndex: getAccountIndex()
-        });
-      }
+      chrome.runtime.sendMessage({
+        type: 'GMAIL_TAB_ACTIVITY',
+        accountIndex: getAccountIndex(),
+        force: changed
+      }).catch(() => { if (!chrome.runtime.id) stopObservers(); });
     } catch {
-      // Extension context invalidated
+      stopObservers();
     }
   }
 
@@ -350,7 +363,4 @@
     headObserver = new MutationObserver(onHeadChange);
   }
 
-  if (isEnabled) {
-    startObservers();
-  }
 })();

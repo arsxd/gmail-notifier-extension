@@ -82,6 +82,7 @@ export default {
 
       const rawSub = await env.SUBSCRIPTIONS_KV.get(`sub:${email}`);
       if (!rawSub) {
+        console.warn('No registered push subscription');
         return new Response('OK', { status: 200 });
       }
 
@@ -97,11 +98,18 @@ export default {
         method: 'POST',
         headers: {
           TTL: '60',
+          Urgency: 'high',
           Authorization: `vapid t=${jwt}, k=${env.VAPID_PUBLIC_KEY}`,
           'Content-Length': '0'
         }
       });
 
+      // Log only status, never the mailbox, subscription URL or Pub/Sub payload.
+      console.log('Web Push status', pushRes.status);
+      if (pushRes.status === 429 || pushRes.status === 408 || pushRes.status >= 500) {
+        // A successful HTTP response would prevent Pub/Sub redelivery.
+        return new Response('Temporary push failure', { status: 503 });
+      }
       if (pushRes.status === 404 || pushRes.status === 410) {
         await env.SUBSCRIPTIONS_KV.delete(`sub:${email}`);
       }

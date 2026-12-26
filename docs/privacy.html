@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gmail Notifier · Privacy policy</title>
+<meta name="description" content="How Gmail Notifier for Chrome handles mailbox data, desktop alerts, clipboard access and optional push delivery.">
+<link rel="icon" href="mail.svg"><link rel="stylesheet" href="guide.css">
+</head><body>
+<a class="skip" href="#start">Skip to policy</a>
+<header><div class="wrap"><a class="brand" href="./"><img src="mail.svg" alt="" width="34" height="34"> Gmail Notifier</a>
+<nav class="policy-nav" aria-label="Site"><a href="./">User guide</a></nav></div></header>
+<main class="policy" id="start"><h1>Privacy policy</h1>
+<p>Gmail Notifier for Chrome · Updated December 27, 2026</p>
+<p class="intro">Gmail Notifier checks unread mail to show desktop alerts, display an inbox and help you copy verification codes. The Chrome extension processes message content on your device.</p>
+<section><h2>Mailbox access</h2>
+<p>For selected accounts, the extension reads the signed-in Gmail feed and watches Gmail tabs for incoming mail. It uses addresses, sender names, subjects, snippets, message identifiers, links, labels, dates and unread counts. Add account checks other Gmail account positions in the current browser profile to find available addresses. Tab access lets the extension find and focus Gmail windows.</p>
+<p>Chrome and your operating system can show notifications containing senders, subjects and codes. Use Settings → Notifications and Codes &amp; privacy to limit what appears on screen.</p></section>
+<section><h2>Optional Google authorization</h2>
+<p>If you connect Gmail, the extension requests Google’s <code>gmail.modify</code> scope. It uses Chrome identity and Google’s Gmail API to identify the authorized mailbox, check unread mail and changes, retrieve message text for previews and code detection, perform mailbox actions such as archive or trash, and manage optional mail watches. Access tokens are used with Google and can be cached in browser session storage.</p></section>
+<section id="push"><h2>Optional Instant Push</h2>
+<p>If you enable push, your Gmail address and browser push subscription, including the endpoint, public key and subscription authentication material, go to the Worker URL shown in Advanced. Registration can occur even if Gmail later rejects the watch. Google Cloud Pub/Sub forwards your mailbox address and history ID to the relay. The relay asks the browser’s push service to wake Chrome. It receives no email bodies, verification codes or Google OAuth tokens.</p>
+<p>The bundled Cloudflare Worker stores the address and subscription in Cloudflare KV for 30 days after each registration or renewal. Disabling push unsubscribes the browser and requests a stop to the Gmail watch. A registration can remain until expiry or detection of an expired endpoint. Other relay operators may use different retention practices.</p></section>
+<section id="clipboard"><h2>Clipboard and codes</h2>
+<p>The welcome page’s practice copy button writes the fictional code 083416 to your clipboard only when clicked. The public website’s simulated notifications do not copy anything.</p>
+<p>Copy actions, the keyboard shortcut and optional auto-copy write a code to your system clipboard. Optional cleanup requests clipboard read permission, saves the code and cleanup time in session storage, and after about one minute checks locally whether the clipboard contains only the same plain text before attempting to clear it. The extension does not upload clipboard contents. Sleep, lost permission or closing Chrome may prevent cleanup. Clipboard managers may retain their own copies.</p>
+<p>Session storage also holds sender and code data to suppress duplicate alerts for 60 seconds. Older entries are pruned when another code is recorded or the session ends.</p></section>
+<section id="removal"><h2>Retention and removal</h2>
+<p>Preferences, selected mailboxes, muted senders, recent unread messages, notification actions including detected codes, and delivery settings are kept in Chrome extension storage. Local data can persist until replaced, cleared or the extension is removed. Session caches are temporary.</p>
+<p>To stop using the extension, disable Instant Push under Advanced if enabled, disconnect Gmail in Accounts, and remove the extension from Chrome. You can revoke authorization in <a href="https://myaccount.google.com/connections">Google Account connections</a>. Removing the extension does not clear your system clipboard, desktop notification history or relay registration.</p></section>
+<section><h2>Sharing and support</h2><p>The extension does not sell or rent user data, use it for advertising, or send it to analytics services. This guide is hosted on GitHub Pages and has no added analytics. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub’s privacy statement</a> covers its hosting services.</p>
+<p>Contact the maintainer through <a href="https://github.com/arsxd/gmail-notifier-extension/issues/new">GitHub Issues</a>. Reports are public. Do not post email content, account addresses, codes, tokens or other private information.</p></section>
+<footer><a href="./">Back to the user guide</a><a href="#start">Back to top ↑</a></footer></main></body></html>

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Welcome to Gmail Notifier</title>
+<link rel="icon" href="../icons/mail.svg"><link rel="stylesheet" href="setup.css"><script src="setup.js" type="module"></script>
+</head><body><main>
+<header><span class="brand"><img src="../icons/mail.svg" alt="" width="36" height="36"> Gmail Notifier</span>
+<a href="https://arsxd.github.io/gmail-notifier-extension/#start" target="_blank" rel="noopener noreferrer">Setup guide ↗</a></header>
+<div class="layout">
+<aside>
+<h1>Your inbox, without switching tabs.</h1>
+<p>Get a desktop alert when mail arrives. Copy a sign-in code from the banner or the blue envelope in Chrome.</p>
+<div class="sample">
+<div class="brand"><img src="../icons/mail.svg" alt="" width="23" height="23"> Practice message</div>
+<b>Northwind</b><p>Your sign-in code</p>
+<button id="sample" type="button" aria-describedby="sample-note">Copy 083 416</button>
+<p id="sample-note" role="status">Try it with a fictional code. This replaces your clipboard.</p>
+</div>
+<details><summary>What can the extension access?</summary>
+<p>Gmail Notifier reads unread mail in your signed-in Gmail accounts to find codes and show alerts. Recent mail is stored in Chrome. Copying writes to your clipboard. Auto-copy and clipboard cleanup are off by default.</p>
+<p>Connecting Gmail grants extra access to read and change mail. Optional push shares your address and browser subscription with a relay. You can skip both.</p>
+<a href="https://arsxd.github.io/gmail-notifier-extension/privacy.html" target="_blank" rel="noopener noreferrer">Privacy policy ↗</a>
+</details>
+</aside>
+<section aria-label="Setup" id="steps">
+<h2>1. Check your inbox</h2>
+<p id="mail-status" role="status">Checking your inbox…</p>
+<div class="actions"><a id="open-mail" target="_blank" rel="noopener noreferrer" href="https://mail.google.com/">Open Gmail ↗</a><button id="check" type="button">Check again</button></div>
+<p class="small">Reload any Gmail tabs you had open before installing. <a href="https://arsxd.github.io/gmail-notifier-extension/#accounts" target="_blank" rel="noopener noreferrer">Manage accounts ↗</a></p>
+<h2>2. Choose your alerts</h2>
+<label for="preset">Alert preset</label>
+<select id="preset" disabled aria-describedby="preset-status">
+<option value="custom" disabled>Custom</option>
+<option value="balanced">Balanced · Recommended</option>
+<option value="quiet">Quiet</option><option value="private">Private</option><option value="codes">Codes only</option>
+</select>
+<p id="preset-status" role="status">Checking your preferences…</p>
+<p class="small">Choosing a preset changes mail filters, sound, banner and code visibility, and turns off auto-copy. <a href="https://arsxd.github.io/gmail-notifier-extension/#presets" target="_blank" rel="noopener noreferrer">Compare presets ↗</a></p>
+<h2>3. Try a desktop alert</h2>
+<p id="permission">Checking notification access…</p>
+<button id="test" type="button">Send test notification</button>
+<p id="test-status" role="status"></p>
+<div class="actions"><button id="confirm" hidden type="button">I saw the alert</button>
+<a id="help" hidden target="_blank" rel="noopener noreferrer" href="https://arsxd.github.io/gmail-notifier-extension/#missing">Troubleshoot missing alerts ↗</a></div>
+</section>
+<section id="finish" hidden aria-labelledby="done">
+<h2 id="done" tabindex="-1">You’re ready for new mail.</h2>
+<p>You confirmed the test banner. To check real delivery, leave a new message unread and watch for its alert.</p>
+<p>In Chrome’s Extensions menu, pin Gmail Notifier. Click the blue envelope <img src="../icons/icon-48.png" alt="" width="20" height="20"> to see your mail.</p>
+<p id="keys"></p>
+<button id="close" type="button">Done</button>
+</section>
+</div>
+<footer><span>Optional setup</span>
+<a href="https://arsxd.github.io/gmail-notifier-extension/#actions" target="_blank" rel="noopener noreferrer">Connect Gmail ↗</a>
+<a href="https://arsxd.github.io/gmail-notifier-extension/#push" target="_blank" rel="noopener noreferrer">Instant Push ↗</a>
+<a href="https://arsxd.github.io/gmail-notifier-extension/#delivery" target="_blank" rel="noopener noreferrer">Delivery help ↗</a></footer>
+</main></body></html>

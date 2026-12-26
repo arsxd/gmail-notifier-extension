@@ -1,4 +1,6 @@
-import { classifyEmail } from '../lib/otp.js';
+import { DEFAULT_SETTINGS, ALERT_PRESETS, selectedPreset, PUBLISHED_STORE_ID, reviewLink } from '../lib/settings.js';
+import { coversSelectedMailbox, pushConfirmed } from '../lib/push-health.js';
+import { groupMail, newestCode, expiryTime, displaySubject, PIN_MS } from '../lib/inbox.js';
 
 const toggleEnabledSwitch = document.getElementById('toggle-enabled-switch');
 const pausedBannerEl = document.getElementById('paused-banner');
@@ -36,7 +38,6 @@ const autoCopyOtpCheckbox = document.getElementById('auto-copy-otp');
 const toastBannerEl = document.getElementById('toast-banner');
 const toastTextEl = document.getElementById('toast-text');
 const toastActionBtn = document.getElementById('toast-action');
-const gmailApiPanelEl = document.getElementById('gmail-api-panel');
 const gmailApiBtn = document.getElementById('gmail-api-btn');
 const gmailApiStatusEl = document.getElementById('gmail-api-status');
 const gmailApiErrorEl = document.getElementById('gmail-api-error');
@@ -53,27 +54,16 @@ const DEFAULT_VAPID_PUBLIC_KEY =
   'BPZbGs8L-nl85aFLjp1kJhJChl08S3hMP947jk4vyfYU0ZpJ7YWS7R8McRSSqZkRwrtzOnNx-n2XfkP4KnCx0Nw';
 const DEFAULT_PUSH_WORKER_URL = 'https://gmail-notifier-push-relay.arshadmdvr.workers.dev';
 
+const serviceMarks = {
+  'google.com':['G','#285bc2'], 'amazon.in':['a','#27384f'], 'amazon.com':['a','#27384f'],
+  'github.com':['GH','#393b45'], 'netflix.com':['N','#ad111e'], 'linkedin.com':['in','#0a66c2'],
+  'microsoft.com':['MS','#225992'], 'apple.com':['A','#485469'], 'paypal.com':['P','#173784']
+};
+
 const AVATAR_COLORS = [
   '#D93025', '#1A73E8', '#188038', '#E37400',
   '#8430CE', '#007B83', '#C5221F', '#3F51B5'
 ];
-
-const DEFAULT_SETTINGS = {
-  enabled: true,
-  pollIntervalMinutes: 0.5,
-  soundMode: 'gmail',
-  feedFilter: 'all',
-  requireInteraction: false,
-  badgeStyle: 'dot',
-  timeFormat: 'auto',
-  senderOnlyBanner: false,
-  showOtpInBanner: true,
-  autoCopyOtp: false,
-  accounts: [0],
-  maxNotificationsPerBatch: 3,
-  mutedSenders: [],
-  snoozedUntil: 0
-};
 
 let selectedAccountFilter = 'all'; // 'all' | number
 let lastEmailsSignature = '';
@@ -137,7 +127,13 @@ function pickColor(str) {
 }
 
 async function sendBg(message) {
-  return chrome.runtime.sendMessage(message);
+  try {
+    return await chrome.runtime.sendMessage(message);
+  } catch {
+    const error = 'Could not reach Gmail Notifier. Reopen the popup and try again.';
+    showToast(error);
+    return {ok:false, error};
+  }
 }
 
 function showToast(text, actionLabel = '', onAction = null, { durationMs = 5000, isSyncError = false } = {}) {
@@ -168,25 +164,99 @@ toastActionBtn.addEventListener('click', async () => {
   if (fn) await fn();
 });
 
-function switchTab(tabName, moveFocus = false) {
-  const isInbox = tabName === 'inbox';
-  tabInboxBtn.setAttribute('aria-selected', String(isInbox));
-  tabSettingsBtn.setAttribute('aria-selected', String(!isInbox));
-  viewInboxEl.hidden = !isInbox;
-  viewSettingsEl.hidden = isInbox;
-  if (moveFocus) {
-    (isInbox ? tabInboxBtn : tabSettingsBtn).focus();
+const byId = id => document.getElementById(id);
+const tabs = [tabInboxBtn, byId('tab-otp'), byId('tab-important'), tabSettingsBtn];
+const filters = ['all','otp','important','settings'];
+let currentFilter = 'all';
+let lastInbox;
+let pinTimer;
+const expandedThreads = new Set();
+const revealed = new Set();
+const rowsByKey = new Map();
+
+function redraw() {
+  if (lastInbox) renderEmails(...lastInbox, lastApiStatus);
+}
+
+function switchTab(index) {
+  const settings = index === 3;
+  tabs.forEach((button,i) => button.setAttribute('aria-pressed', String(index === i)));
+  viewInboxEl.hidden = settings;
+  viewSettingsEl.hidden = !settings;
+  if (!settings) {
+    currentFilter = filters[index];
+    redraw();
+    emailsListEl.scrollTop = 0;
   }
 }
 
-for (const tabBtn of [tabInboxBtn, tabSettingsBtn]) {
-  tabBtn.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-      e.preventDefault();
-      const next = tabBtn === tabInboxBtn ? 'settings' : 'inbox';
-      switchTab(next, true);
-    }
+tabs.forEach((button,index) => {
+  button.addEventListener('click',()=>switchTab(index));
+  button.addEventListener('keydown',event=>{
+    if (!['ArrowLeft','ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    const next = (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+    switchTab(next);
+    tabs[next].focus();
   });
+});
+
+function updateTimers() {
+  clearTimeout(pinTimer);
+  let delay = Infinity;
+  for (const el of emailsListEl.querySelectorAll('[data-expires]')) {
+    const left = Math.ceil((Number(el.dataset.expires) - Date.now())/1000);
+    el.textContent = left > 0 ? `${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}` : 'Expired';
+    if (left > 0) delay = 1000;
+    else {
+      const row = el.closest('.email-row');
+      row.classList.add('expired');
+      const button = row.querySelector('.otp-copy-pill');
+      button.hidden = true;
+      button.disabled = true;
+    }
+  }
+  const pinned = emailsListEl.querySelector('[data-unpin]');
+  const remaining = pinned ? Number(pinned.dataset.unpin)-Date.now() : Infinity;
+  if (remaining <= 0) { redraw(); return; }
+  if (Math.min(delay,remaining) < Infinity) {
+    pinTimer = setTimeout(updateTimers, Math.min(delay,remaining));
+  }
+}
+
+function makeCodeButton(email, key, masked) {
+  const button = document.createElement('button');
+  const code = email.category.otp;
+  const formatted = /^\d{6}$/.test(code) ? code.slice(0,3)+' '+code.slice(3) : code;
+  button.type = 'button';
+  button.className = 'otp-copy-pill';
+  if (masked) button.classList.add('reveal');
+  button.textContent = masked ? 'Reveal code' : formatted;
+  button.title = masked ? 'Reveal verification code' : 'Copy verification code';
+  button.setAttribute('aria-label', masked ? button.title : 'Copy '+code);
+  button.setAttribute('aria-live', 'polite');
+  const expires = expiryTime(email);
+  button.addEventListener('click',async()=>{
+    if (masked) {
+      revealed.add(key);
+      redraw();
+      rowsByKey.get(key)?.node.querySelector('.otp-copy-pill')?.focus();
+      return;
+    }
+    if (expires && expires <= Date.now()) return;
+    button.disabled=true;
+    const result=await sendBg({type:'COPY_OTP', code});
+    button.textContent=result?.ok ? 'Copied ✓' : 'Retry copy';
+    button.setAttribute('aria-label', result?.ok ? 'Code copied' : 'Retry copy');
+    button.classList.toggle('copied',!!result?.ok);
+    setTimeout(()=>{
+      button.disabled=Boolean(expires && expires<=Date.now());
+      button.textContent=formatted;
+      button.setAttribute('aria-label','Copy '+code);
+      button.classList.remove('copied');
+    },1200);
+  });
+  return button;
 }
 
 function renderAccountSummary(settings, accountStates) {
@@ -354,6 +424,7 @@ function closeAllMoreMenus(except = null) {
 }
 
 function renderEmails(settings, accountStates, lastCheckedAt = 0, apiStatus = lastApiStatus) {
+  lastInbox = [settings, accountStates, lastCheckedAt];
   const configuredAccounts = settings.accounts || [0];
   const configuredKeys = new Set(configuredAccounts.map(String));
   const activeStates = Object.entries(accountStates)
@@ -363,7 +434,7 @@ function renderEmails(settings, accountStates, lastCheckedAt = 0, apiStatus = la
     ? activeStates
     : activeStates.filter((s) => s.accountIndex === selectedAccountFilter);
 
-  const allEmails = [];
+  const messages = [];
   let totalUnread = 0;
   let filteredUnread = 0;
   let latestSuccess = 0;
@@ -392,8 +463,9 @@ function renderEmails(settings, accountStates, lastCheckedAt = 0, apiStatus = la
       const count = state.unreadCount || 0;
       filteredUnread += count;
       for (const email of state.recentEmails || []) {
-        allEmails.push({
+        messages.push({
           ...email,
+          isImportant: settings.feedFilter === 'important' || email.isImportant,
           accountLabel: state.accountLabel
         });
       }
@@ -437,10 +509,17 @@ function renderEmails(settings, accountStates, lastCheckedAt = 0, apiStatus = la
     hideToast();
   }
 
-  allEmails.sort((a, b) => new Date(b.issued || 0) - new Date(a.issued || 0));
+  const pin = newestCode(messages.filter(e=>!settings.mutedSenders.includes(e.authorEmail?.toLowerCase()) &&
+    (currentFilter !== 'important' || e.isImportant)));
+  const allEmails = groupMail(messages, currentFilter, settings.groupThreads, expandedThreads, pin);
+  const canCheckImportant = messages.some(e=>typeof e.isImportant==='boolean') || settings.feedFilter==='important';
+  byId('tab-important').title = canCheckImportant ? 'Important unread messages' : 'Requires Gmail Actions or Important Only delivery';
+
 
   const sig = JSON.stringify({
-    ids: allEmails.map((e) => `${e.accountIndex}:${e.id}:${e.title}`),
+    emails: allEmails, currentFilter, maskCodes: settings.maskCodes, revealed:[...revealed],
+    mutedSenders: settings.mutedSenders,
+    timeFormat: tf,
     multiAccount,
     selectedAccountFilter,
     connectedEmail: apiStatus.connectedEmail || '',
@@ -452,13 +531,21 @@ function renderEmails(settings, accountStates, lastCheckedAt = 0, apiStatus = la
         : ''
   });
   if (sig === lastEmailsSignature) {
+    // A manual refresh should also update the visible message ages.
+    for (const row of emailsListEl.querySelectorAll('.email-time')) {
+      row.textContent = formatRelativeTime(row.dateTime);
+    }
     return;
   }
   lastEmailsSignature = sig;
 
-  emailsListEl.replaceChildren();
+  const retained = new Set();
+  for (const item of emailsListEl.querySelectorAll(':scope > li:not(.email-row)')) item.remove();
 
   if (allEmails.length === 0) {
+    emailsListEl.replaceChildren();
+    rowsByKey.clear();
+    clearTimeout(pinTimer);
     const anySignedOut = scopedStates.some((s) => s.status === 'signed_out');
     const empty = document.createElement('li');
     empty.className = 'empty-state';
@@ -469,15 +556,34 @@ function renderEmails(settings, accountStates, lastCheckedAt = 0, apiStatus = la
     } else if (anyError) {
       empty.textContent = "Couldn't load unread messages.";
     } else {
-      empty.textContent = 'All caught up — no unread messages.';
+      empty.textContent = currentFilter === 'otp' ? 'No codes in recent unread mail.' :
+        currentFilter === 'important' ? (canCheckImportant ? 'No important messages in recent mail.' : 'Connect Gmail Actions or choose Important Only in Notifications.') :
+        'All caught up — no unread messages.';
     }
     emailsListEl.appendChild(empty);
     return;
   }
 
   allEmails.forEach((email, rowIndex) => {
+    const rowKey = JSON.stringify([email.accountIndex, email.accountLabel, email.id]);
+    retained.add(rowKey);
+    const masked = Boolean(settings.maskCodes && email.category.otp && !revealed.has(rowKey));
+    const signature = JSON.stringify([email,masked,multiAccount,apiStatus.connected,apiStatus.connectedEmail,
+      settings.mutedSenders.includes(email.authorEmail?.toLowerCase()),expandedThreads.has(email.groupKey)]);
+    const old = rowsByKey.get(rowKey);
+    const before = emailsListEl.children[rowIndex] || null;
+    if (old?.signature === signature) {
+      if (before !== old.node) emailsListEl.insertBefore(old.node,before);
+      old.node.querySelector('.email-time').textContent = formatRelativeTime(email.issued);
+      return;
+    }
     const li = document.createElement('li');
     li.className = 'email-row';
+    if (email.pinned) {
+      li.classList.add('pinned');
+      li.dataset.unpin = Math.min(pin.ts + PIN_MS, pin.expires || Infinity);
+    }
+    if (email.category.otp) li.classList.add('code-row');
 
     const contentWrap = document.createElement('div');
     contentWrap.className = 'email-content';
@@ -488,8 +594,18 @@ function renderEmails(settings, accountStates, lastCheckedAt = 0, apiStatus = la
 
     const avatar = document.createElement('div');
     avatar.className = 'email-avatar';
-    avatar.style.backgroundColor = pickColor(email.authorEmail || email.authorName);
+    avatar.setAttribute('aria-hidden', 'true');
+    avatar.style.setProperty('--sender-color', pickColor(email.authorEmail || email.authorName));
     avatar.textContent = getInitials(email.authorName);
+    // Local service marks based only on the actual address domain, never remote URLs.
+    const domain = email.authorEmail?.toLowerCase().split('@')[1] || '';
+    const service = Object.keys(serviceMarks).find(d=>domain===d || domain.endsWith('.'+d));
+    if (service) {
+      const [glyph,background] = serviceMarks[service];
+      avatar.textContent = glyph;
+      avatar.style.setProperty('--sender-color', background);
+      avatar.title = domain;
+    }
 
     const body = document.createElement('div');
     body.className = 'email-body';
@@ -501,26 +617,35 @@ function renderEmails(settings, accountStates, lastCheckedAt = 0, apiStatus = la
     sender.className = 'email-sender';
     sender.textContent = email.authorName;
 
-    const time = document.createElement('div');
+    const time = document.createElement('time');
+    time.dateTime = email.issued || '';
     time.className = 'email-time';
     time.textContent = formatRelativeTime(email.issued);
+    time.title = new Date(email.issued).toLocaleString();
+    top.appendChild(sender);
+    if (email.pinned) {
+      const label = document.createElement('span');
+      label.className = 'pin-label';
+      label.textContent = 'Latest code';
+      top.appendChild(label);
+    }
 
-    top.append(sender, time);
+    top.appendChild(time);
 
     const subject = document.createElement('div');
     subject.className = 'email-subject';
-    subject.textContent = email.title;
+    subject.textContent = masked ? 'Verification code hidden' : displaySubject(email.title, email.category.otp);
 
     body.append(top, subject);
 
-    if (email.summary) {
+    if (email.summary && !masked && !email.category.otp) {
       const snippet = document.createElement('div');
       snippet.className = 'email-snippet';
       snippet.textContent = email.summary;
       body.appendChild(snippet);
     }
 
-    btn.title = email.summary ? `${email.title}\n\n${email.summary}` : email.title;
+    btn.title = email.category.otp ? 'Open verification email' : email.summary ? `${email.title}\n\n${email.summary}` : email.title;
     btn.append(avatar, body);
     btn.addEventListener('click', async () => {
       await sendBg({
@@ -539,36 +664,51 @@ function renderEmails(settings, accountStates, lastCheckedAt = 0, apiStatus = la
     const tagsGroup = document.createElement('div');
     tagsGroup.className = 'email-tags-group';
 
-    const { kind, otp, amount } = classifyEmail(email.title, email.summary);
+    const { kind, otp, amount } = email.category;
     if (kind === 'otp' && otp) {
-      const otpBtn = document.createElement('button');
-      otpBtn.type = 'button';
-      otpBtn.className = 'otp-copy-pill';
-      otpBtn.textContent = `Copy ${otp}`;
-      otpBtn.title = `Copy OTP ${otp}`;
-      otpBtn.addEventListener('click', async () => {
-        try {
-          await navigator.clipboard.writeText(otp);
-          otpBtn.textContent = 'Copied ✓';
-        } catch {
-          otpBtn.textContent = 'Copy failed';
-        }
-        setTimeout(() => {
-          otpBtn.textContent = `Copy ${otp}`;
-        }, 1500);
-      });
-      tagsGroup.appendChild(otpBtn);
+      tagsGroup.appendChild(makeCodeButton(email,rowKey,masked));
+      const expires = expiryTime(email);
+      if (expires) {
+        const countdown=document.createElement('span');
+        countdown.className='countdown';
+        countdown.dataset.expires=expires;
+        countdown.title='Estimated from the validity period in the email';
+        tagsGroup.appendChild(countdown);
+      }
     } else if (kind !== 'default') {
       const tagLabels = {
         security: 'Security',
+        refund: 'Refund',
         statement: 'Statement',
         transaction: amount || 'Txn',
+        receipt: 'Receipt',
+        renewal: 'Renewal',
         calendar: 'Invite',
-        delivery: 'Delivery'
+        delivery: 'Delivery',
+        travel: 'Travel'
+      };
+      const tagSvgPaths = {
+        security: '<path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/>',
+        refund: '<path d="M3 10h11a4 4 0 0 1 0 8H9"/><path d="M7 6l-4 4 4 4"/>',
+        statement: '<path d="M7 3h7l5 5v13H7V3z"/><path d="M14 3v5h5M10 13h6M10 17h4"/>',
+        transaction: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/>',
+        receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+        renewal: '<path d="M21 12a9 9 0 0 0-15.5-6.3L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15.5 6.3L21 16"/><path d="M16 16h5v5"/>',
+        calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>',
+        delivery: '<path d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"/><circle cx="7.5" cy="18.5" r="1.5"/><circle cx="17.5" cy="18.5" r="1.5"/>',
+        travel: '<path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>'
       };
       const tag = document.createElement('span');
       tag.className = `cat-pill cat-${kind}`;
-      tag.textContent = tagLabels[kind] || kind;
+      if (tagSvgPaths[kind]) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('class', 'cat-pill-icon');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.innerHTML = tagSvgPaths[kind];
+        tag.appendChild(svg);
+      }
+      tag.appendChild(document.createTextNode(tagLabels[kind] || kind));
       tagsGroup.appendChild(tag);
     }
 
@@ -580,19 +720,35 @@ function renderEmails(settings, accountStates, lastCheckedAt = 0, apiStatus = la
       tagsGroup.appendChild(accountTag);
     }
 
+    if (email.threadCount > 1) {
+      const toggle=document.createElement('button');
+      toggle.className='thread-count';
+      const open=expandedThreads.has(email.groupKey);
+      toggle.textContent=open ? 'Collapse' : `+${email.threadCount-1} more`;
+      toggle.setAttribute('aria-expanded',String(open));
+      toggle.addEventListener('click',()=>{
+        if (open) expandedThreads.delete(email.groupKey);
+        else expandedThreads.add(email.groupKey);
+        redraw();
+        rowsByKey.get(rowKey)?.node.querySelector('.thread-count')?.focus();
+      });
+      tagsGroup.appendChild(toggle);
+    }
     const actionsWrap = document.createElement('div');
     actionsWrap.className = 'row-actions';
 
+    const threadOnly = email.id.startsWith('instant_');
     const rowMatchesConnected =
+      (!threadOnly || /#inbox\/[^/]+/.test(email.link || '')) &&
       apiStatus.connected &&
       apiStatus.connectedEmail &&
       (email.accountLabel || '').toLowerCase() === apiStatus.connectedEmail.toLowerCase();
-    const rowKey = `${email.accountIndex}:${email.id}`;
     const previewBox = document.createElement('div');
     previewBox.className = 'email-preview';
+    previewBox.dataset.previewKey = rowKey;
     previewBox.hidden = true;
 
-    if (rowMatchesConnected) {
+    if (rowMatchesConnected && !masked) {
       const isExpanded = expandedPreviewKeys.has(rowKey);
       const previewBtn = document.createElement('button');
       previewBtn.type = 'button';
@@ -636,11 +792,19 @@ function renderEmails(settings, accountStates, lastCheckedAt = 0, apiStatus = la
               ? (res.text?.trim() || 'No text content available.')
               : (res?.error || 'Could not load message.');
             if (res?.ok) {
-              if (previewCache.size > 40) previewCache.clear();
+              if (previewCache.size >= 40) {
+                const oldest = previewCache.keys().next().value;
+                previewCache.delete(oldest);
+                expandedPreviewKeys.delete(oldest);
+              }
               previewCache.set(rowKey, text);
             }
             if (expandedPreviewKeys.has(rowKey)) {
-              previewBox.textContent = text;
+              // Inbox updates can replace the original row while the fetch is in flight.
+              const current = [...emailsListEl.querySelectorAll('.email-preview')]
+                .find(box => box.dataset.previewKey === rowKey);
+              if (current) current.textContent = text;
+              if (!res?.ok) expandedPreviewKeys.delete(rowKey);
             }
           }
         } else {
@@ -655,8 +819,8 @@ function renderEmails(settings, accountStates, lastCheckedAt = 0, apiStatus = la
       const readBtn = document.createElement('button');
       readBtn.type = 'button';
       readBtn.className = 'quick-action-btn quick-read-btn';
-      readBtn.title = 'Mark as read in Gmail';
-      readBtn.setAttribute('aria-label', `Mark ${email.title} as read`);
+      readBtn.title = threadOnly ? 'Mark entire thread as read' : 'Mark as read in Gmail';
+      readBtn.setAttribute('aria-label', `${readBtn.title} — ${email.title}`);
 
       const readSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       readSvg.setAttribute('width', '13');
@@ -674,7 +838,7 @@ function renderEmails(settings, accountStates, lastCheckedAt = 0, apiStatus = la
 
       readBtn.addEventListener('click', async () => {
         readBtn.disabled = true;
-        pendingRowFocusIndex = rowIndex;
+        pendingRowFocusIndex = Math.max(0,[...emailsListEl.children].indexOf(li));
         const res = await sendBg({ type: 'MARK_AS_READ', email });
         if (res?.ok) {
           await refreshUI();
@@ -689,8 +853,8 @@ function renderEmails(settings, accountStates, lastCheckedAt = 0, apiStatus = la
       const archiveBtn = document.createElement('button');
       archiveBtn.type = 'button';
       archiveBtn.className = 'quick-action-btn quick-archive-btn';
-      archiveBtn.title = 'Archive in Gmail';
-      archiveBtn.setAttribute('aria-label', `Archive ${email.title}`);
+      archiveBtn.title = threadOnly ? 'Archive entire thread' : 'Archive in Gmail';
+      archiveBtn.setAttribute('aria-label', `${archiveBtn.title} — ${email.title}`);
 
       const archSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       archSvg.setAttribute('width', '13');
@@ -710,11 +874,11 @@ function renderEmails(settings, accountStates, lastCheckedAt = 0, apiStatus = la
 
       archiveBtn.addEventListener('click', async () => {
         archiveBtn.disabled = true;
-        pendingRowFocusIndex = rowIndex;
+        pendingRowFocusIndex = Math.max(0,[...emailsListEl.children].indexOf(li));
         const res = await sendBg({ type: 'ARCHIVE_EMAIL', email });
         if (res?.ok) {
           showToast('Archived', 'Undo', async () => {
-            pendingRowFocusIndex = rowIndex;
+            pendingRowFocusIndex = Math.max(0,[...emailsListEl.children].indexOf(li));
             const undoRes = await sendBg({ type: 'UNARCHIVE_EMAIL', email });
             if (!undoRes?.ok) {
               pendingRowFocusIndex = null;
@@ -734,8 +898,8 @@ function renderEmails(settings, accountStates, lastCheckedAt = 0, apiStatus = la
       const deleteBtn = document.createElement('button');
       deleteBtn.type = 'button';
       deleteBtn.className = 'quick-action-btn quick-delete-btn';
-      deleteBtn.title = 'Delete (Move to Trash)';
-      deleteBtn.setAttribute('aria-label', `Delete ${email.title}`);
+      deleteBtn.title = threadOnly ? 'Move entire thread to Trash' : 'Move message to Trash';
+      deleteBtn.setAttribute('aria-label', `${deleteBtn.title} — ${email.title}`);
 
       const delSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       delSvg.setAttribute('width', '13');
@@ -755,11 +919,11 @@ function renderEmails(settings, accountStates, lastCheckedAt = 0, apiStatus = la
 
       deleteBtn.addEventListener('click', async () => {
         deleteBtn.disabled = true;
-        pendingRowFocusIndex = rowIndex;
+        pendingRowFocusIndex = Math.max(0,[...emailsListEl.children].indexOf(li));
         const res = await sendBg({ type: 'TRASH_EMAIL', email });
         if (res?.ok) {
           showToast('Moved to Trash', 'Undo', async () => {
-            pendingRowFocusIndex = rowIndex;
+            pendingRowFocusIndex = Math.max(0,[...emailsListEl.children].indexOf(li));
             const undoRes = await sendBg({ type: 'UNTRASH_EMAIL', email });
             if (!undoRes?.ok) {
               pendingRowFocusIndex = null;
@@ -780,7 +944,7 @@ function renderEmails(settings, accountStates, lastCheckedAt = 0, apiStatus = la
     if (email.authorEmail) {
       const moreBtn = document.createElement('button');
       moreBtn.type = 'button';
-      moreBtn.className = 'quick-action-btn';
+      moreBtn.className = 'quick-action-btn more-btn';
       moreBtn.title = 'More actions';
       moreBtn.setAttribute('aria-label', `More actions for ${email.authorName}`);
       moreBtn.setAttribute('aria-expanded', 'false');
@@ -793,20 +957,24 @@ function renderEmails(settings, accountStates, lastCheckedAt = 0, apiStatus = la
       const muteItem = document.createElement('button');
       muteItem.type = 'button';
       muteItem.className = 'more-menu-item';
-      muteItem.textContent = 'Mute this sender';
+      const sender = email.authorEmail.toLowerCase();
+      const muted = settings.mutedSenders.includes(sender);
+      const action = muted ? 'UNMUTE_SENDER' : 'MUTE_SENDER';
+      const undo = muted ? 'MUTE_SENDER' : 'UNMUTE_SENDER';
+      muteItem.textContent = muted ? 'Unmute this sender' : 'Mute this sender';
       muteItem.addEventListener('click', async () => {
         menu.hidden = true;
         moreBtn.setAttribute('aria-expanded', 'false');
-        const sender = email.authorEmail.toLowerCase();
-        const res = await sendBg({ type: 'MUTE_SENDER', email: sender });
+        const res = await sendBg({ type: action, email: sender });
         if (res?.ok) {
-          showToast('Sender muted', 'Undo', async () => {
-            await sendBg({ type: 'UNMUTE_SENDER', email: sender });
+          showToast(muted ? 'Sender unmuted' : 'Sender muted', 'Undo', async () => {
+            const result = await sendBg({ type: undo, email: sender });
+            if (!result?.ok) showToast(result?.error || 'Could not undo');
             await refreshUI();
           });
           await refreshUI();
         } else {
-          showToast(res?.error || 'Could not mute sender');
+          showToast(res?.error || 'Could not update sender');
         }
       });
       menu.appendChild(muteItem);
@@ -825,16 +993,28 @@ function renderEmails(settings, accountStates, lastCheckedAt = 0, apiStatus = la
     metaRow.append(tagsGroup, actionsWrap);
     contentWrap.append(metaRow, previewBox);
     li.appendChild(contentWrap);
-    emailsListEl.appendChild(li);
+    if (before === old?.node) old.node.replaceWith(li);
+    else {
+      old?.node.remove();
+      emailsListEl.insertBefore(li,before);
+    }
+    rowsByKey.set(rowKey,{node:li,signature});
   });
+  for (const [key,record] of rowsByKey) {
+    if (!retained.has(key)) {
+      record.node.remove();
+      rowsByKey.delete(key);
+    }
+  }
+  updateTimers();
 
-  if (filteredUnread > allEmails.length) {
-    const targetAcc = selectedAccountFilter !== 'all' ? selectedAccountFilter : (configuredAccounts[0] ?? 0);
+  if (currentFilter === 'all' && filteredUnread > messages.length) {
+    const targetAcc = scopedStates.find(state => state.unreadCount > (state.recentEmails?.length || 0))?.accountIndex ?? configuredAccounts[0];
     const moreLi = document.createElement('li');
     const moreBtn = document.createElement('button');
     moreBtn.type = 'button';
     moreBtn.className = 'more-unread-btn';
-    moreBtn.textContent = `Showing latest ${allEmails.length} of ${filteredUnread} unread · Open Gmail ↗`;
+    moreBtn.textContent = `Showing latest ${messages.length} of ${filteredUnread} unread · Open Gmail ↗`;
     moreBtn.addEventListener('click', async () => {
       await sendBg({ type: 'OPEN_GMAIL', accountIndex: targetAcc });
       window.close();
@@ -860,6 +1040,7 @@ document.addEventListener('keydown', (e) => {
     const openMenu = emailsListEl.querySelector('.more-menu:not([hidden])');
     if (openMenu) {
       const moreBtn = openMenu.parentElement?.querySelector('.more-btn');
+      e.preventDefault();
       closeAllMoreMenus();
       moreBtn?.focus();
     }
@@ -924,43 +1105,53 @@ function renderApiStatus(apiStatus) {
   }
 
   if (!apiStatus.configured) {
-    gmailApiStatusEl.textContent = 'Add your Google OAuth Client ID in manifest.json to enable.';
-    gmailApiBtn.textContent = 'Setup';
+    gmailApiStatusEl.textContent = 'Gmail Actions are unavailable in this build. Basic alerts and code copying still work.';
+    gmailApiBtn.textContent = 'Learn more';
     gmailApiBtn.dataset.state = 'unconfigured';
     gmailApiIdEl.hidden = false;
     gmailApiIdEl.textContent = `Extension ID: ${apiStatus.extensionId}`;
   } else if (apiStatus.connected) {
     gmailApiStatusEl.textContent = apiStatus.connectedEmail
-      ? `Connected as ${apiStatus.connectedEmail}. Mark messages as read or archive them from this popup.`
+      ? `Connected as ${apiStatus.connectedEmail}. Disconnecting also turns off Instant Push.`
       : 'Connected. Mark messages as read or archive them from this popup.';
     gmailApiBtn.textContent = 'Disconnect';
     gmailApiBtn.dataset.state = 'connected';
     gmailApiIdEl.hidden = true;
   } else {
-    gmailApiStatusEl.textContent = 'Mark messages as read or archive them from this popup.';
+    gmailApiStatusEl.textContent = 'Connect only for Gmail actions or push. Basic alerts and code copying work without this step.';
     gmailApiBtn.textContent = 'Connect Gmail';
     gmailApiBtn.dataset.state = 'disconnected';
     gmailApiIdEl.hidden = true;
   }
 }
 
+let refreshGeneration = 0;
 async function refreshUI() {
-  const [{ settings: storedSettings, accountStates = {}, pushConfig = null }, { lastCheckedAt = 0 }] =
+  const generation = ++refreshGeneration;
+  const [{ settings: storedSettings, accountStates = {}, pushConfig = null, lastPushAt }, { lastCheckedAt = 0 }, alarm] =
     await Promise.all([
-      chrome.storage.local.get(['settings', 'accountStates', 'pushConfig']),
-      chrome.storage.session.get('lastCheckedAt')
+      chrome.storage.local.get(['settings', 'accountStates', 'pushConfig', 'lastPushAt']),
+      chrome.storage.session.get('lastCheckedAt'),
+      chrome.alarms.get('poll-gmail-feeds')
     ]);
+  if (generation !== refreshGeneration) return;
   const settings = { ...DEFAULT_SETTINGS, ...(storedSettings || {}) };
+  applyPreferences(settings,accountStates,pushConfig,lastPushAt,lastCheckedAt,alarm);
 
   if (pushConfig?.enabled) {
     pushToggleBtn.textContent = 'Disable';
     pushToggleBtn.dataset.state = 'enabled';
-    pushStatusEl.textContent = `Active for ${pushConfig.email || 'connected account'} (auto-renews every 6 days).`;
+    if (pushConfig.lastError) {
+      pushStatusEl.textContent = `Push error (${pushConfig.lastError}).`;
+    } else {
+      pushStatusEl.textContent = pushConfirmed(pushConfig, lastPushAt)
+        ? `Last push at ${new Date(lastPushAt).toLocaleTimeString()}.`
+        : 'Waiting for a push from Gmail.';
+    }
     pushFieldsEl.hidden = true;
   } else {
     pushToggleBtn.textContent = 'Enable';
     pushToggleBtn.dataset.state = 'disabled';
-    pushStatusEl.textContent = 'Optional sub-second alerts via your Cloudflare Worker + Pub/Sub relay.';
     pushFieldsEl.hidden = false;
     if (!pushVapidKeyInput.value) {
       pushVapidKeyInput.value = pushConfig?.vapidPublicKey || DEFAULT_VAPID_PUBLIC_KEY;
@@ -968,6 +1159,7 @@ async function refreshUI() {
     if (!pushWorkerUrlInput.value) {
       pushWorkerUrlInput.value = pushConfig?.workerUrl || DEFAULT_PUSH_WORKER_URL;
     }
+    pushStatusEl.textContent = 'Relay: ' + pushWorkerUrlInput.value;
     if (!pushTopicInput.value && pushConfig?.topicName) {
       pushTopicInput.value = pushConfig.topicName;
     }
@@ -977,6 +1169,8 @@ async function refreshUI() {
   pausedBannerEl.hidden = Boolean(settings.enabled);
   pollIntervalSelect.value = String(settings.pollIntervalMinutes);
   soundModeSelect.value = settings.soundMode;
+  byId('preset').value = selectedPreset(settings);
+  byId('codes-only').checked = Boolean(settings.codesOnly);
   feedFilterSelect.value = settings.feedFilter || 'all';
   requireInteractionCheckbox.checked = Boolean(settings.requireInteraction);
   badgeStyleSelect.value = settings.badgeStyle || 'dot';
@@ -1008,7 +1202,7 @@ async function refreshUI() {
   // Resolve Gmail API status in parallel and update row actions when ready
   sendBg({ type: 'GET_GMAIL_API_STATUS' })
     .then((apiStatus) => {
-      if (!apiStatus) return;
+      if (!apiStatus?.ok || generation !== refreshGeneration) return;
       const changed =
         apiStatus.connected !== lastApiStatus.connected ||
         apiStatus.connectedEmail !== lastApiStatus.connectedEmail ||
@@ -1021,8 +1215,7 @@ async function refreshUI() {
     .catch(() => {});
 }
 
-tabInboxBtn.addEventListener('click', () => switchTab('inbox'));
-tabSettingsBtn.addEventListener('click', () => switchTab('settings'));
+
 
 openGmailTopBtn.addEventListener('click', async () => {
   const { settings: storedSettings } = await chrome.storage.local.get('settings');
@@ -1183,6 +1376,20 @@ pollIntervalSelect.addEventListener('change', async () => {
   await refreshUI();
 });
 
+byId('preset').addEventListener('change', async event => {
+  const preset = ALERT_PRESETS[event.target.value];
+  if (!preset) return;
+  try {
+    revealed.clear();
+    const res = await sendBg({type:'UPDATE_SETTINGS',settings:preset});
+    if (!res?.ok) showToast(res?.error || 'Could not apply preset');
+  } catch {
+    showToast('Could not apply preset');
+  } finally {
+    await refreshUI();
+  }
+});
+
 soundModeSelect.addEventListener('change', async () => {
   await sendBg({
     type: 'UPDATE_SETTINGS',
@@ -1251,8 +1458,12 @@ gmailApiBtn.addEventListener('click', async () => {
   const state = gmailApiBtn.dataset.state;
   lastApiError = '';
   gmailApiErrorEl.hidden = true;
-  if (state === 'connected') {
+  if (state === 'unconfigured') {
+    await chrome.tabs.create({url: 'https://arsxd.github.io/gmail-notifier-extension/#actions'});
+  } else if (state === 'connected') {
     await sendBg({ type: 'DISCONNECT_GMAIL_API' });
+    previewCache.clear();
+    expandedPreviewKeys.clear();
     await refreshUI();
   } else if (state === 'disconnected') {
     const res = await sendBg({ type: 'CONNECT_GMAIL_API' });
@@ -1299,6 +1510,8 @@ async function refreshIfStaleOnOpen() {
   }
 }
 
+pushWorkerUrlInput.addEventListener('input', () => { pushStatusEl.textContent = 'Relay: ' + pushWorkerUrlInput.value.trim(); });
+
 pushToggleBtn.addEventListener('click', async () => {
   pushErrorEl.hidden = true;
   if (pushToggleBtn.dataset.state === 'enabled') {
@@ -1312,20 +1525,35 @@ pushToggleBtn.addEventListener('click', async () => {
     return;
   }
 
+  if (!lastApiStatus.connected) {
+    pushErrorEl.textContent = 'First choose Settings → Accounts → Connect Gmail. You can skip push for basic alerts.';
+    pushErrorEl.hidden = false;
+    return;
+  }
   const workerUrl = pushWorkerUrlInput.value.trim();
   const vapidPublicKey = pushVapidKeyInput.value.trim();
   const topicName = pushTopicInput.value.trim();
   if (!workerUrl || !vapidPublicKey || !topicName) {
+    if (!workerUrl || !vapidPublicKey) byId('relay-config').open = true;
     pushErrorEl.textContent = 'Enter Worker URL, VAPID Public Key, and Pub/Sub Topic.';
     pushErrorEl.hidden = false;
     return;
   }
 
+  if (!/^projects\/[^/\s]+\/topics\/[^/\s]+$/.test(topicName) || topicName.includes('PROJECT_ID')) {
+    pushErrorEl.textContent = 'Use the full topic from your operator, starting with projects/ and including /topics/.';
+    pushErrorEl.hidden = false;
+    return;
+  }
   let originPattern = '';
   try {
-    originPattern = `${new URL(workerUrl).origin}/*`;
+    const url = new URL(workerUrl);
+    if (url.protocol !== 'https:' || !url.hostname.endsWith('.workers.dev') ||
+        url.username || url.password || url.search || url.hash || url.port) throw new Error();
+    originPattern = `${url.origin}/*`;
   } catch {
-    pushErrorEl.textContent = 'Enter a valid https:// Worker URL.';
+    byId('relay-config').open = true;
+    pushErrorEl.textContent = 'Enter an HTTPS workers.dev URL without credentials or query parameters.';
     pushErrorEl.hidden = false;
     return;
   }
@@ -1348,6 +1576,9 @@ pushToggleBtn.addEventListener('click', async () => {
     } else {
       await refreshUI();
     }
+  } catch (error) {
+    pushErrorEl.textContent = error.message || 'Could not enable push';
+    pushErrorEl.hidden = false;
   } finally {
     pushToggleBtn.disabled = false;
   }
@@ -1355,15 +1586,107 @@ pushToggleBtn.addEventListener('click', async () => {
 
 document.addEventListener('DOMContentLoaded', async () => {
   updateOsNotificationTip();
+  const reviews = reviewLink(PUBLISHED_STORE_ID, chrome.runtime.id);
+  if (reviews) {
+    const link = byId('store-review');
+    link.href = reviews;
+    link.hidden = false;
+  }
   await refreshUI();
   refreshIfStaleOnOpen();
 });
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (
-    (areaName === 'local' && (changes.accountStates || changes.settings)) ||
+    (areaName === 'local' && (changes.accountStates || changes.settings || changes.pushConfig || changes.lastPushAt)) ||
     (areaName === 'session' && changes.lastCheckedAt)
   ) {
     scheduleRefresh();
   }
+});
+
+function applyPreferences(settings, states, config, lastPush, lastSync, alarm) {
+  const root=document.documentElement;
+  root.dataset.theme=settings.theme;
+  root.dataset.glass=String(settings.glass);
+  root.dataset.density=settings.density;
+  for (const id of ['density','theme']) byId(id).value=settings[id];
+  for (const id of ['maskCodes','clearClipboard','groupThreads','glass']) byId(id).checked=settings[id];
+  const date = value => value ? new Date(value).toLocaleString(undefined,{dateStyle:'short',timeStyle:'medium'}) : '—';
+  const period = alarm?.periodInMinutes;
+  const covered = coversSelectedMailbox(settings,config,lastPush,states);
+  const interval = !settings.enabled ? 'Paused' : !period ? 'Not scheduled' :
+    period === 0.5 ? '30 seconds' : period + ' min';
+  byId('poll-help').textContent = !settings.enabled ? 'Background checks are paused.' :
+    covered ? 'Push is active. Tab and window switches skip inbox checks. The backup interval applies if push fails.' :
+    'The backup interval applies when push is unavailable or multiple accounts are selected.';
+  const status = !settings.enabled ? 'Paused' : !config?.enabled ? 'Scheduled checks' :
+    config.lastError ? 'Push error' : pushConfirmed(config,lastPush) ? 'Push received' : 'Waiting for push';
+  lastCheckedEl.dataset.health = !settings.enabled || config?.lastError ? 'warn' :
+    pushConfirmed(config,lastPush) ? 'ok' : 'idle';
+  lastCheckedEl.title=status;
+  const values = [
+    ['Status', status],['Last sync',date(lastSync || Math.max(0,...Object.values(states).map(s=>s.lastSuccessAt||0)))],
+    ['Active interval',interval]
+  ];
+  if (config?.enabled) {
+    values.push(['Watched account',config.email],['Last push',date(lastPush)],['Next renewal',date(config.renewAt)]);
+  }
+  byId('health').replaceChildren(...values.flatMap(([name,value])=>{
+    const term=document.createElement('dt');
+    const detail=document.createElement('dd');
+    term.textContent=name;
+    detail.textContent=value;
+    return [term,detail];
+  }));
+  byId('repair').hidden=!config?.enabled;
+}
+
+for (const id of ['theme','density','groupThreads','maskCodes','clearClipboard','glass','codes-only']) {
+  const control=byId(id);
+  control.addEventListener('change',async()=>{
+    const value=control.type==='checkbox' ? control.checked : control.value;
+    try {
+      if (id==='clearClipboard' && value && !await chrome.permissions.request({permissions:['clipboardRead']})) {
+        showToast('Clipboard clearing stayed off. Permission was declined.');
+        return;
+      }
+      if (id==='maskCodes') revealed.clear();
+      const res=await sendBg({type:'UPDATE_SETTINGS',settings:{[id === 'codes-only' ? 'codesOnly' : id]:value}});
+      if (!res?.ok) showToast(res?.error || 'Could not update settings');
+      else if (id==='clearClipboard' && !value) await chrome.permissions.remove({permissions:['clipboardRead']});
+    } catch {
+      showToast('Could not update permission');
+    } finally {
+      await refreshUI();
+    }
+  });
+}
+
+chrome.commands.getAll().then(commands=>{
+  const key=commands.find(c=>c.name==='copy-latest-code')?.shortcut;
+  byId('shortcut').textContent=key ? `Copy latest code with ${key} · recent unread mail only` :
+    'Assign Copy latest code in Chrome’s extension shortcuts.';
+});
+
+byId('repair').addEventListener('click',async()=>{
+  const button=byId('repair');
+  button.disabled=true;
+  try {
+    const res=await sendBg({type:'RESTORE_PUSH'});
+    showToast(res?.ok ? 'Watch renewed. Waiting for push confirmation.' : res?.error || 'Reconnect failed');
+    await refreshUI();
+  } finally { button.disabled=false; }
+});
+
+byId('diagnostics').addEventListener('click',async()=>{
+  const [alarms,permission,subscription] = await Promise.all([
+    chrome.alarms.getAll(),chrome.notifications.getPermissionLevel(),
+    navigator.serviceWorker.ready.then(reg=>reg.pushManager.getSubscription()).catch(()=>null)
+  ]);
+  const has=name=>alarms.some(a=>a.name===name) ? 'scheduled' : 'off';
+  byId('diagnostic-output').textContent=[
+    `Notifications ${permission}`,`polling ${has('poll-gmail-feeds')}`,
+    `renewal ${has('renew-gmail-watch')}`,`browser subscription ${subscription ? 'present' : 'absent'}`
+  ].join(' · ');
 });

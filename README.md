@@ -1,8 +1,8 @@
-# Gmail Notifier for Chrome
+# Gmail Notifier — Alerts & OTP Copy for Chrome
 
-Read a new email alert, copy a sign-in code or quiet a noisy sender without leaving your current tab. Gmail Notifier puts recent unread mail from your selected Gmail accounts behind one envelope in Chrome’s toolbar.
+**Your inbox, without switching tabs.** Copy a sign-in code in one click, quiet a noisy sender or choose alerts for codes alone. Gmail Notifier puts recent unread mail from your selected Gmail accounts behind one envelope in Chrome’s toolbar.
 
-**[Try the notification demo](https://arsxd.github.io/gmail-notifier-extension/#demo)** · [Setup walkthrough](https://arsxd.github.io/gmail-notifier-extension/#start) · [Settings guide](https://arsxd.github.io/gmail-notifier-extension/#features) · [Troubleshooting](https://arsxd.github.io/gmail-notifier-extension/#help) · [Privacy](https://arsxd.github.io/gmail-notifier-extension/privacy.html)
+**[Watch the silent walkthrough](store-assets/gmail-notifier-demo.mp4)** · **[Try the notification demo](https://arsxd.github.io/gmail-notifier-extension/#demo)** · [Setup walkthrough](https://arsxd.github.io/gmail-notifier-extension/#start) · [Settings guide](https://arsxd.github.io/gmail-notifier-extension/#features) · [Troubleshooting](https://arsxd.github.io/gmail-notifier-extension/#help) · [Privacy](https://arsxd.github.io/gmail-notifier-extension/privacy.html)
 
 [![Gmail Notifier inbox with a pinned verification code and grouped messages beside simulated desktop banners for copying a code and archiving mail](https://arsxd.github.io/gmail-notifier-extension/overview.png)](https://arsxd.github.io/gmail-notifier-extension/#demo)
 
@@ -14,10 +14,23 @@ Read a new email alert, copy a sign-in code or quiet a noisy sender without leav
 
 1. **Install in desktop Chrome.** The Web Store listing is pending. For a local copy, follow [Load an unpacked copy](#load-an-unpacked-copy). If installed, open Chrome’s Extensions menu and pin Gmail Notifier.
 2. **Open Gmail** in the same Chrome profile. Sign in and reload any existing Gmail tab. Open the envelope and select **Refresh**. In the preview’s welcome tab, **Check again** confirms mailbox access.
-3. **Try a desktop alert.** In the preview, open **Settings → Notifications → Send test notification**. Look for **Gmail Notifier test**. This checks banner delivery without sending email.
+3. **Try a desktop alert.** The welcome page checks your mailbox and permission. Choose **Send test notification**, then confirm that you saw the practice code. To repeat the test, open **Settings → Notifications → Send test notification**. Look for **Gmail Notifier test**. This checks banner delivery without sending email.
 4. **Check new mail separately.** Ask someone to send you a new message. Leave it unread, keep Chrome running and check for an alert. [If the test worked but the email didn’t appear](https://arsxd.github.io/gmail-notifier-extension/#delivery), review your filters and delivery status.
 
 Basic alerts and manual code copying work with your signed-in Gmail session. [Add account](https://arsxd.github.io/gmail-notifier-extension/#accounts) selects another mailbox. [Connect Gmail](https://arsxd.github.io/gmail-notifier-extension/#actions) grants additional permission to read and change messages for one address. You can skip it unless you want Gmail Actions or Instant Push.
+
+## Choose a starting point
+
+Use the welcome page or **Settings → Notifications → Alert preset**. Try **Copy 083 416** on the welcome page to put a fictional code on your clipboard. The [public demo](https://arsxd.github.io/gmail-notifier-extension/#demo) leaves the clipboard alone.
+
+| Preset | Best for | What happens |
+| --- | --- | --- |
+| **Balanced** · default | Everyday mail | All unread inbox alerts with a soft chime and hidden banner codes |
+| **Quiet** | Meetings | All unread inbox alerts without sound |
+| **Private** | Screen sharing | Sender-only banners and masked popup codes |
+| **Codes only** | Sign-ins | Alerts for detected verification codes while other unread mail stays in the popup |
+
+All presets disable auto-copy and hide recognized codes in banners. Existing settings are preserved on update. [Compare settings](https://arsxd.github.io/gmail-notifier-extension/#presets)
 
 ## What can I do from an alert?
 
@@ -40,12 +53,12 @@ Basic alerts and manual code copying work with your signed-in Gmail session. [Ad
 
 ## Settings at a glance
 
-[![Chrome screenshots of the Notifications and Appearance panels in light and dark themes](https://arsxd.github.io/gmail-notifier-extension/preferences.png)](https://arsxd.github.io/gmail-notifier-extension/#features)
+[![Chrome screenshots of the Notifications and Codes & privacy panels](https://arsxd.github.io/gmail-notifier-extension/preferences.png)](https://arsxd.github.io/gmail-notifier-extension/#features)
 
 | Open Settings, then | What you can change in 1.2.1 |
 | --- | --- |
 | [Accounts](https://arsxd.github.io/gmail-notifier-extension/#accounts) | Add, open or remove mailboxes. Connect or disconnect Gmail Actions. Disconnecting also disables push. |
-| [Notifications](https://arsxd.github.io/gmail-notifier-extension/#alerts) | Choose All Inbox Unread, Primary Tab Only or Important Only. Pick Gmail Chime, Soft Chime, System Default or Silent. Request persistent banners, hide subjects, unmute senders and send a test. |
+| [Notifications](https://arsxd.github.io/gmail-notifier-extension/#alerts) | Choose a preset, turn on Only alert for codes, or select All Inbox Unread, Primary Tab Only or Important Only. Pick Gmail Chime, Soft Chime, System Default or Silent. Request persistent banners, hide subjects, unmute senders and send a test. |
 | [Codes & privacy](https://arsxd.github.io/gmail-notifier-extension/#hide) | Show or hide digits in banners, reveal masked codes on demand, enable automatic copying or request clipboard cleanup after one minute. |
 | [Appearance](https://arsxd.github.io/gmail-notifier-extension/#appearance) | Choose System, Light or Dark, Glass finish, Compact or Comfortable rows, conversation grouping, Red Dot, Unread Count or Off, and system, 12-hour or 24-hour time. |
 | [Delivery](https://arsxd.github.io/gmail-notifier-extension/#delivery) | Inspect the last sync, push status, watched account and active interval. Choose a 30-second, 1-, 2- or 5-minute backup, pause checks or reconnect push. |
@@ -65,7 +78,7 @@ If a shortcut is unavailable, assign it in `chrome://extensions/shortcuts`. [See
 
 ### Do I need push?
 
-Keep Chrome running. An open Gmail tab can detect incoming messages. With Gmail tabs closed, the preview schedules a check every minute by default. [Instant Push](https://arsxd.github.io/gmail-notifier-extension/#push) can wake the extension sooner. It needs a connected mailbox, a trusted Worker URL, its public key and a matching Google Cloud topic. Leave it off if you don’t have those details.
+Keep Chrome running. An open Gmail tab can detect incoming messages. With Gmail tabs closed, the preview schedules a check every minute by default. [Instant Push](https://arsxd.github.io/gmail-notifier-extension/#push) can wake the extension sooner. It needs a connected mailbox, a trusted Worker URL, its public key and a matching Google Cloud topic. The sample relay is for private development and lacks mailbox ownership checks. Leave it off if you don’t have those details.
 
 **Push received** confirms Chrome heard from the relay. When one healthy mailbox matches the current confirmed watch, the scheduled safety check moves to ten minutes. With several accounts or a push error, the backup interval applies. [Read the status messages](https://arsxd.github.io/gmail-notifier-extension/#delivery) · [What the relay receives](https://arsxd.github.io/gmail-notifier-extension/privacy.html#push)
 
@@ -75,7 +88,7 @@ Keep Chrome running. An open Gmail tab can detect incoming messages. With Gmail 
 
 ### Load an unpacked copy
 
-1. Clone or download this repository:
+1. Clone or download this repository. Check that the manifest version is 1.2.1 for the preview features.
    ```bash
    git clone https://github.com/arsxd/gmail-notifier-extension.git
    ```

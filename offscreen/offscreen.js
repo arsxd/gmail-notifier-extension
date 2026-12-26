@@ -85,12 +85,12 @@ function copyText(text) {
   textarea.style.position = 'fixed';
   textarea.style.opacity = '0';
   document.body.appendChild(textarea);
-  textarea.focus();
-  textarea.select();
-  const ok = document.execCommand('copy');
-  textarea.remove();
-  if (!ok) {
-    throw new Error('execCommand copy returned false');
+  try {
+    textarea.focus();
+    textarea.select();
+    if (!document.execCommand('copy')) throw new Error('execCommand copy returned false');
+  } finally {
+    textarea.remove();
   }
 }
 
@@ -98,10 +98,45 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === 'PLAY_CHIME') {
     try {
       playChime(Number(message.accountIndex) || 0, message.soundMode || 'chime');
-      scheduleIdleClose();
       sendResponse({ ok: true });
     } catch (err) {
       sendResponse({ ok: false, error: err?.message || String(err) });
+    } finally {
+      scheduleIdleClose();
+    }
+    return false;
+  }
+
+  if (message?.type === 'CLEAR_MATCHING_CODE') {
+    // Compare in the offscreen document. Never forward clipboard contents.
+    let matches = false;
+    const check = event => {
+      event.preventDefault();
+      const data = event.clipboardData;
+      matches = data?.types.length === 1 && data.getData('text/plain') === message.text;
+    };
+    const target = document.createElement('textarea');
+    document.body.appendChild(target);
+    document.addEventListener('paste', check, {once:true});
+    try {
+      target.focus();
+      document.execCommand('paste');
+      if (matches) {
+        const clear = event => {
+          event.preventDefault();
+          event.clipboardData.setData('text/plain', '');
+        };
+        document.addEventListener('copy', clear, {once:true});
+        try { matches = document.execCommand('copy'); }
+        finally { document.removeEventListener('copy', clear); }
+      }
+      sendResponse({ok:matches});
+    } catch {
+      sendResponse({ok:false});
+    } finally {
+      document.removeEventListener('paste',check);
+      target.remove();
+      scheduleIdleClose();
     }
     return false;
   }
@@ -109,10 +144,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === 'COPY_TEXT') {
     try {
       copyText(String(message.text || ''));
-      scheduleIdleClose();
       sendResponse({ ok: true });
     } catch (err) {
       sendResponse({ ok: false, error: err?.message || String(err) });
+    } finally {
+      scheduleIdleClose();
     }
     return false;
   }

@@ -1,66 +1,83 @@
-# Chrome Web Store Listing & Publishing Guide
+# Publish Gmail Notifier 1.2.1
 
-**Last Updated:** December 6, 2026
-**Extension Name:** Gmail Notifier
-**Version:** 1.0.0
+This checklist is for the publisher. Send users to the [illustrated setup guide](https://arsxd.github.io/gmail-notifier-extension/).
 
----
+## Links for the Developer Dashboard
 
-## 1. Store Listing Copy
+| Field | Public URL |
+|---|---|
+| Homepage | https://arsxd.github.io/gmail-notifier-extension/ |
+| Support | https://arsxd.github.io/gmail-notifier-extension/#help |
+| Privacy policy | https://arsxd.github.io/gmail-notifier-extension/privacy.html |
+| Bug reports | https://github.com/arsxd/gmail-notifier-extension/issues |
 
-### Short Description (≤ 132 chars)
-> Instant native notifications, multi-account unread inbox, one-click OTP copy, and quick mark-as-read or archive for Gmail.
+## Create the draft
 
-### Detailed Description
-Stay on top of your Gmail inbox without keeping a browser tab open.
+1. From the repository root, run `node --test tests/*.mjs` and `python3 scripts/package-chrome.py`. Use the resulting **gmail-notifier-1.2.1.zip**. The ZIP contains the Chrome runtime and welcome page. The public manual, Raycast, relay, test data and development files stay outside it.
+2. Open the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole/) and upload the ZIP as a new item. Keep it in draft while checking the assigned extension ID. [Chrome publishing instructions](https://developer.chrome.com/docs/webstore/publish)
+3. In the Google Cloud project for this extension, check that the Gmail API is enabled and the Chrome Extension OAuth client matches the store item ID. An unpacked copy can have a different ID. If needed, create the production client, replace only `oauth2.client_id` in `manifest.json`, rebuild and update the draft. Never package a client secret. [Chrome OAuth guide](https://developer.chrome.com/docs/extensions/how-to/integrate/oauth)
+4. Check the consent screen, audience and current verification requirements for the restricted Gmail scope `gmail.modify`. Complete the applicable Google review before offering Gmail Actions publicly. Test with an eligible second account. Store approval and Google authorization are separate. [Gmail scopes](https://developers.google.com/workspace/gmail/api/auth/scopes)
+5. Treat the included relay as a private prototype. Before a shared rollout, verify registration ownership, validate allowed destinations, require authenticated Pub/Sub delivery, add abuse controls and check capacity. The current registration route does not verify mailbox ownership. Keep Instant Push optional. Verify the relay operator, public key, topic and data retention before offering it. The topic is not preconfigured for the public. Users without a topic can use notifications without configuring infrastructure.
+6. Upload actual screenshots from a clean Chrome profile using fictional messages. Show the inbox, Codes and the welcome page. Check [Chrome image guidance](https://developer.chrome.com/docs/webstore/images) for current dimensions. The website illustrations are explanatory examples.
+7. Enter the URLs above, review the listing and privacy declarations against the final build, provide a monitored support contact and check distribution settings. Submit for review when the following tests pass.
 
-**Key Features:**
-- **Native Desktop Notifications:** Get clean desktop alerts for new unread emails across one or multiple signed-in Gmail accounts.
-- **One-Click Verification Codes (OTP):** Automatically detects 4–8 digit verification codes in incoming emails so you can copy them from the notification banner or popup—with an optional privacy mode to hide codes or subjects in banners.
-- **Compact Two-Tab Popup:** View unread messages across all selected accounts or filter by a specific account, and switch smoothly between Inbox and Settings.
-- **Optional Quick Actions:** Connect your Google account to mark messages as read, archive emails (with Undo), or preview full message text directly from the popup.
-- **Focus & Privacy Controls:** Mute specific senders (and unmute them anytime in Settings), snooze alerts for 30 minutes, 1 hour, 2 hours, or until tomorrow morning, or pause background checking completely.
-- **Lightweight & Private:** All preferences and cached unread items stay locally in your browser.
+## Test the draft before release
 
----
+- [ ] Install in a fresh Chrome profile. Confirm the setup assistant appears once. Confirm that updates preserve settings and do not reopen it.
+- [ ] Try signed out, then sign in to Gmail in that profile. Choose **Check again**. A mailbox with zero unread messages should still be ready.
+- [ ] Pin Gmail Notifier. Reload any pre-existing Gmail tab. Test **Open Gmail** with the tab open and closed. Verify that it focuses the correct account after removal of the broad tabs permission.
+- [ ] Send a local test notification. Test with operating system notifications allowed and blocked. The extension cannot confirm that the banner was visible.
+- [ ] Receive a synthetic unread message with Gmail open and again with the Gmail tab closed. Check the popup, codes, sender-only setting, shortcuts, snooze and pause.
+- [ ] Check that basic alerts work without Gmail Actions. For authorized accounts, test preview, mark read, archive and undo with disposable mail. Verify disconnect.
+- [ ] Decline optional clipboard permission. Verify normal copy still works. If cleanup is enabled, confirm newly copied unrelated text is preserved.
+- [ ] If offering push, verify a confirmed push, safety interval and fallback after a failed renewal. Test with more than one account.
+- [ ] Open Setup assistant, User guide and Privacy from Settings. Check the public guide on desktop and mobile.
 
-## 2. Permissions Justification (for Developer Dashboard)
+## Listing assets
 
-- **`alarms`**: Schedules periodic background checks for new unread Gmail messages at your chosen interval (30 seconds to 5 minutes).
-- **`notifications`**: Displays native desktop alerts for new emails and verification codes, with optional Mark as Read, Archive, and Copy Code buttons.
-- **`storage`**: Saves user preferences (check interval, sound mode, muted senders, snooze timer, selected accounts) and caches recent unread email summaries locally in the browser.
-- **`offscreen`**: Plays the optional soft notification chime sound using an offscreen audio document when "Soft Chime" is selected in Settings.
-- **`tabs`**: Opens the selected Gmail mailbox or specific email thread when you click a notification or "Open Gmail", and switches to an existing Gmail tab if one is already open.
-- **`clipboardWrite`**: Copies detected verification (OTP) codes to your clipboard when you click a Copy button or enable "Auto-copy OTP to clipboard".
-- **`identity`**: Lets you optionally authorize a Google account so you can mark emails as read, archive them, preview message text, or extract verification codes from longer messages.
-- **Host permission `https://mail.google.com/*`**: Reads your unread Gmail Atom feed for selected signed-in accounts and detects newly arrived messages in open Gmail tabs or PWAs.
-- **Host permission `https://gmail.googleapis.com/*`**: Sends authorized requests directly to the Gmail API when you mark a message as read, archive it, or preview its text.
+Use [the prepared assets](store-assets/) from this preview. Upload the five numbered RGB screenshots in order. The small and marquee tiles are separate promotional images. The images use the popup rendered in Chrome with fictional messages and simulated services. The second image includes a labeled alert illustration. Compare against the final installed build before submission. The silent MP4 is a walkthrough for the listing video or documentation.
 
----
+## Suggested listing copy
 
-## 3. Privacy & Data Use Disclosures
+**Name**
 
-- **Single Purpose:** Notify the user of new unread Gmail messages and provide quick inbox triage and OTP copying.
-- **Data Handling:**
-  - Personal communications (unread email headers/snippets) are processed **only locally** on the user's device to display notifications and the popup inbox.
-  - Website content (`mail.google.com`) is inspected only to detect newly arriving unread emails while a Gmail tab is open.
-  - **Not** sold to third parties, **not** used for personalized ads, **not** used for creditworthiness/lending.
-- **Privacy Policy URL:** Host `PRIVACY.md` (e.g., on GitHub Pages) and paste its public HTTPS URL into the Chrome Developer Dashboard.
+Gmail Notifier — Alerts & OTP Copy
 
----
+**Short description**
 
-## 4. Google OAuth & Chrome Web Store Pre-Publish Checklist
+Get Gmail alerts, copy verification codes in one click and manage multiple inboxes directly from Chrome.
 
-- [ ] **OAuth Production ID:** After uploading the extension to Chrome Web Store (as Unlisted/Draft first), grab the **published Extension ID** from the dashboard, create/update your Google Cloud OAuth Client ID for **Chrome Extension** with that exact production ID, and update `oauth2.client_id` in `manifest.json` if the ID changed.
-- [ ] **Google OAuth App Verification:** Because `manifest.json` requests `https://www.googleapis.com/auth/gmail.modify` (a restricted scope), Google Cloud Console requires submitting the OAuth consent screen for verification (with your live privacy policy URL and a short YouTube screencast showing the user clicking **Connect Gmail** and using Mark as Read / Archive) before external users can authorize it without an "unverified app" warning.
-- [ ] **Screenshots:** Capture at least 1–2 screenshots at **1280×800** or **640×400** (e.g., Inbox dark/light view + Settings view).
-- [ ] **Create Clean Upload ZIP:** Exclude non-extension files when zipping:
-  ```bash
-  zip -r gmail-notifier-cws.zip . -x ".git/*" "push-server/*" "raycast-companion/*" "CHROMEWEBSTORE.md" "PRIVACY.md" "README.md" "LICENSE" "*.DS_Store"
-  ```
+**Detailed description**
 
----
+Your inbox, without switching tabs. Pin Gmail Notifier to see unread messages and copy recent sign-in codes in Chrome. Sign in to Gmail in the same Chrome profile and send a test desktop alert from the welcome page.
 
-## 5. Version History
+- Pick Balanced, Quiet, Private or Codes only. New installs hide detected code digits on the desktop and leave auto-copy off.
+- Switch between Gmail accounts, group conversations and filter messages by Codes or Important.
+- Copy a code with one click or a keyboard shortcut. Hide codes in the popup or desktop banners.
+- Choose which messages trigger alerts, mute a sender or snooze notifications.
+- Optionally connect Gmail to preview message text, mark as read, archive or move messages to Trash.
 
-- **1.0.0** (2026-12-06): Initial Chrome Web Store release preparation.
+Chrome checks your inbox periodically and can detect new messages in open Gmail tabs. Delivery time varies. Optional Instant Push requires a compatible relay and topic. Basic notifications and code copying work without that setup.
+
+## Permission and data review
+
+| Access | Purpose |
+|---|---|
+| alarms | Scheduled inbox checks, optional watch renewal and clipboard cleanup |
+| notifications | Desktop alerts, test notifications and action feedback |
+| storage | Preferences, mailbox state, recent mail, duplicate detection, notification actions and session authorization |
+| offscreen | Notification audio and clipboard operations in a short-lived extension document |
+| clipboardWrite | Copy a code on request or when auto-copy is enabled |
+| clipboardRead, optional | Locally compare plain text before attempting to clear a copied code |
+| identity | Optional Google authorization for the matching mailbox |
+| mail.google.com | Read Gmail feeds, detect incoming messages in Gmail tabs and focus the requested mailbox |
+| gmail.googleapis.com | Authorized Gmail API requests for inbox changes, content, mail actions and watches |
+| workers.dev, optional | Request access to the specific HTTPS relay origin chosen for push registration |
+
+The extension’s purpose is to alert users to unread Gmail and let them act on those messages. Review personal communications, identity information, authentication data and website content in the dashboard. The extension processes Gmail content locally. Optional push shares the Gmail address and subscription with a relay and mailbox change metadata through Pub/Sub. See the [privacy policy](https://arsxd.github.io/gmail-notifier-extension/privacy.html) for retention and removal. Keep dashboard answers consistent with the deployed service.
+
+## After publication
+
+1. Verify the production listing URL and publisher in a clean Chrome profile. Set PUBLISHED_STORE_ID in lib/settings.js only after confirming the item is public. Verify the review link in the next build. It lives in Settings and is never shown as a notification. Offer issue reporting to everyone. Never offer incentives, ask for a particular score or filter who can review.
+2. Replace the pending listing note in README.md and the paragraph with id `availability` in docs/index.html with a link to that exact listing. Avoid linking to a name search.
+3. Run `node --test tests/*.mjs`, then `python3 scripts/publish-guide.py` from this repository. Verify both public pages. Changes to main do not deploy the separate gh-pages branch.

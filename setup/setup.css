@@ -1,0 +1,46 @@
+:root {
+  color-scheme:light dark;
+  --ink:light-dark(#202124,#f1f3f4);
+  --muted:light-dark(#505965,#bdc6d2);
+  --line:light-dark(#dce1e9,#40444c);
+  --card:light-dark(white,#292a2d);
+  --blue:light-dark(#0b57d0,#a8c7fa);
+  --soft:light-dark(#e3efff,#233b5b);
+  font:16px/1.5 system-ui,sans-serif;
+  color:var(--ink);
+  background:light-dark(#f6f8fb,#1e1f22);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+main{max-width:1010px;width:92%;margin:4vh auto}
+.brand,header,footer,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between}
+.brand{font-size:19px;font-weight:650;letter-spacing:-.03em}
+.layout{display:grid;grid-template-columns: .9fr 1.1fr;gap:7%;margin:4vh 0;align-items:start}
+h1,h2{margin:0;line-height:1.12;letter-spacing:-.035em;text-wrap:balance}
+h1{font-size:clamp(38px,4.3vw,58px);margin-top:18px}
+h2{font-size:21px}
+h2:not(:first-child){border-top:1px solid var(--line);padding-top:18px;margin-top:18px}
+p{margin:9px 0 12px;color:var(--muted)}
+p:empty,.actions:empty{display:none}
+p img{vertical-align:middle}
+a{color:var(--blue);text-underline-offset:3px}
+button,select{cursor:pointer;font:600 14px system-ui;border-radius:24px;padding:10px 17px;min-height:40px;border:none;background:var(--soft);color:var(--blue)}
+button:hover{filter:brightness(.94)}
+button:disabled,select:disabled{opacity:.6}
+#test,#sample,#close{color:light-dark(white,#082f61);background:var(--blue)}
+select{margin-left:12px;max-width:100%}
+label,.small,.actions,header,footer,summary,#sample-note{font-size:14px}
+summary{font-weight:600;cursor:pointer}
+section,.sample{border:1px solid var(--line);border-radius:24px;background:var(--card);padding:clamp(18px,2.5vw,30px)}
+section,details{font-size:15px}
+.sample{margin:28px 0 22px;box-shadow:0 8px 25px #1d36530c}
+.sample .brand{font-size:14px;color:var(--muted);margin-bottom:14px;letter-spacing:0}
+.sample p{margin:0 0 12px}
+#sample{font-size:17px;letter-spacing:.025em}
+#sample-note{margin:12px 0 0}
+#mail-status[data-ready="true"]{color:light-dark(#146c43,#80dfb4);font-weight:600}
+footer{border-top:1px solid var(--line);padding:16px 0;gap:16px;color:var(--muted)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+@media(max-width:810px){main{max-width:550px}.layout{display:flex;flex-direction:column;gap:24px}section{width:100%}h1{margin-top:0}}
+@media(max-width:475px){select{display:block;margin:6px 0}}
