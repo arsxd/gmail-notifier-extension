@@ -334,7 +334,7 @@ html:not(.interactive) :is(.choices,.experiment,.banner-buttons){display:none}
   color:var(--blue); background:var(--ice); border-radius:6px;
   box-shadow:0 0 0 4px var(--ice);
 }
-.shelf details:target > summary { padding-inline:10px; }
+.shelf details:target > summary { padding-inline:10px; margin-bottom:16px; }
 .shelf dt:target + dd { border-left:3px solid var(--focus); padding-left:10px; margin-top:10px; }
 
 .hero{display:grid;grid-template-columns: .94fr 1.06fr;gap:5%;align-items:center;padding-block:clamp(24px,5vw,70px)}
