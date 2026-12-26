@@ -204,6 +204,8 @@ test('demo matches the extension banner text and actions for both authorization 
       assert.equal(select('.banner-body b').textContent,expected.title);
       assert.equal(select('.banner-body p').textContent,expected.message);
       buttons.forEach((btn,i)=>{
+        assert.equal(btn.hidden,!expected.buttons[i]);
+        if (btn.hidden) return;
         assert.equal(btn.textContent,expected.buttons[i].title);
         btn.click();
         assert.ok(select('#result').textContent);

@@ -68,6 +68,7 @@ test('failed clipboard setup still permits a body-only OTP notification',async t
   const {id,opts}=created.at(-1);
   assert.equal(local.notificationMap[id].otp,'123456');
   assert.doesNotMatch(opts.message,/Copied/);
+  assert.match(opts.buttons[0].title,/^Copy /);
 });
 test('failed renewal restores configured fallback and schedules a retry', async t=>{
   t.mock.method(console,'warn',()=>{});
@@ -120,6 +121,19 @@ test('auto-copy only the newest OTP in a batch',async t=>{
   t.mock.method(chrome.runtime,'getContexts',async()=>[{}]);
   chrome.runtime.sendMessage=async m=>{copied.push(m.text);return {ok:true};};
   assert.ok((await send({type:'CHECK_NOW'})).ok);
+  assert.deepEqual(copied,['205167']);
+  const [fresh,older]=created.slice(-2);
+  assert.match(fresh.opts.message,/Copied ✓/);
+  assert.deepEqual(fresh.opts.buttons,[{title:'Open'}]);
+  assert.equal(local.notificationMap[fresh.id].otp,'');
+  assert.match(older.opts.buttons[0].title,/^Copy /);
+  const opened=[];
+  chrome.tabs.query=async()=>[];
+  chrome.windows.getAll=async()=>[];
+  chrome.tabs.create=async tab=>opened.push(tab.url);
+  chrome.notifications.clear=async()=>true;
+  await listeners.button(fresh.id,0);
+  assert.deepEqual(opened,[local.notificationMap[fresh.id].url]);
   assert.deepEqual(copied,['205167']);
 });
 
@@ -241,4 +255,34 @@ test('codes-only filters before batch limits and suppresses generic overflow sum
   assert.equal(created.length,before+1);
   assert.equal(created.at(-1).opts.buttons[0].title,'Copy Code');
   assert.equal(local.accountStates[0].recentEmails.length,5);
+});
+
+test('connected auto-copy instant alert has one button that marks the thread read',async t=>{
+  const saved=structuredClone(local);
+  t.after(()=>Object.assign(local,saved));
+  local.settings={...local.settings,enabled:true,accounts:[0],autoCopyOtp:true,soundMode:'silent'};
+  local.accountStates[0].accountLabel='test@example.invalid';
+  const copies=[],writes=[];
+  t.mock.method(chrome.runtime,'getContexts',async()=>[{}]);
+  t.mock.method(chrome.runtime,'getManifest',()=>({oauth2:{client_id:'example'}}));
+  chrome.identity={getAuthToken:async()=> 'copy-test'};
+  chrome.runtime.sendMessage=async m=>{copies.push(m.text);return {ok:true};};
+  chrome.notifications.clear=async()=>true;
+  t.mock.method(globalThis,'fetch',async(url,opts)=>{
+    if(String(url).endsWith('/profile')) return Response.json({emailAddress:'test@example.invalid'});
+    if(opts?.method==='POST') writes.push([new URL(url).pathname,JSON.parse(opts.body)]);
+    return Response.json({});
+  });
+  const result=await send({type:'INSTANT_EMAIL_DETECTED',accountIndex:0,email:{
+    key:'connected',title:'Verification code',summary:'Your OTP is 347089.',
+    authorName:'Example',authorEmail:'sender@example.invalid',link:'https://mail.google.com/mail/u/0/#inbox/abcd1234'
+  }});
+  assert.ok(result.instant);
+  const {id,opts}=created.at(-1);
+  assert.deepEqual(opts.buttons,[{title:'Mark thread read'}]);
+  await listeners.button(id,0);
+  assert.deepEqual(copies,['347089']);
+  assert.equal(writes.length,1);
+  assert.match(writes[0][0],/threads\/abcd1234\/modify$/);
+  assert.deepEqual(writes[0][1].removeLabelIds,['UNREAD']);
 });

@@ -3,7 +3,7 @@
 const {createCanvas,loadImage,Path2D}=require('@napi-rs/canvas');
 const fs=require('node:fs'),os=require('node:os'),{spawn}=require('node:child_process'),{once}=require('node:events');
 const dir=fs.mkdtempSync(os.tmpdir()+'/notifier-');
-const fps=48,duration=18,canvas=createCanvas(1920,1080),c=canvas.getContext('2d');
+const fps=48,duration=34,canvas=createCanvas(1920,1080),c=canvas.getContext('2d');
 const ink='#122346',blue='#185ce4',slate='#536680',white='#ffffff',pale='#edf4ff';
 let logo,t;
 const clamp=x=>Math.min(1,Math.max(0,x));
@@ -51,7 +51,7 @@ function cursor(x,y,a){
 function render(time){
  t=time;c.resetTransform();c.scale(1.5,1.5);c.fillStyle=pale;c.fillRect(0,0,1280,720);
  const wide=ease(1.68,.95),setting=ease(2,.8)-ease(5.48,.74),arrive=spring(6.02,1.1),away=ease(9.48,.58);
- const paste=ease(10.12,.3),ok=ease(11.65,.54),end=ease(13.05,.95);
+ const paste=ease(10.12,.3),ok=ease(11.65,.54);
  for(let j=0;j<5;j++)ring(640,360,182+126*j+t*6,'#d7e6fc',1.2);
  const cx=640-310*setting-252*(ease(5.48,.74)-ease(9.4,.9)),cy=403+25*setting+33*ease(9.42,.65);
  const z=1.75-.85*wide-.12*setting+.21*ease(9.45,.85);
@@ -94,6 +94,7 @@ function render(time){
  box(167,29,87,46,23,on>.35?blue:'#8898b1');circle(190+41*on,52,18,white);
  const pulse=ease(3.82,.65);ring(235,52,60*pulse,'rgba(34,100,237,'+(1-pulse)+')',2);
  });
+ group(640,93,1,1-ease(1.45,.53),()=>{icon(-111,0,43);text('Gmail Notifier',29,0,29,ink,700)});
  const move=ease(2.95,.88);
  cursor(1240-102*move,620-201*move+Math.sin(Math.PI*move)*-36,ease(2.89,.28)-ease(4.46,.38));
  group(640,641,1,setting,()=>text('Off by default. Replaces what you last copied.',0,0,26,slate));
@@ -109,7 +110,7 @@ function render(time){
  group(174,20,1+.19*Math.sin(Math.PI*hi),1,()=>{
  box(-66,-19,134,40,20,'#d8f6e9');text('Copied',-11,1,21,'#107450',700);tick(41,2,.31,1,'#107450')
  });
- box(-251,69,503,1,0,'#dbe4f1');text('Copy Code',-133,94,20,blue,600);text('Open',123,94,20,blue,600)
+ box(-251,69,503,1,0,'#dbe4f1');text('Open',0,94,20,blue,600)
  });
  group(640,618,1,ease(7,.45)-ease(9.35,.41),()=>text('Your code stays hidden in the alert.',0,0,29,slate));
  group(640,62,1,ease(9.44,.47)-ease(11.65,.42),()=>text('Just paste.',0,0,66,ink,700));
@@ -119,13 +120,87 @@ function render(time){
  let go=ease(10.56,.63);cursor(1102-416*go,661-76*go-49*Math.sin(Math.PI*go),ease(10.55,.19)-ease(11.48,.25));
  let click=ease(11.21,.42);ring(686,585,64*click,'rgba(163,210,255,'+(1-click)+')',4);
  group(640,95,1,ok,()=>text('Same tab. You’re in.',0,0,59,ink,700));
- circle(640,383,830*end,blue);circle(640,383,820*ease(13.24,1),white);
- const brand=spring(13.56,.94),lock=ease(14.13,.66);
- group(640-225*lock,348-118*lock,brand*(1-.52*lock),1,()=>icon(0,0,230));
- group(700,232,1,ease(14.62,.33),()=>text('Gmail Notifier',0,0,60,ink,700));
- group(640,378+40*(1-ease(14.72,.55)),1,ease(14.72,.55),()=>text('Your code, ready to paste.',0,0,77,blue,700));
- group(640,494,1,ease(15.1,.5),()=>text('Settings  ›  Codes & privacy  ›  Auto-copy OTP to clipboard',0,0,30,ink,500));
- group(640,636,1,ease(15.26,.48),()=>text('Optional in Chrome   ·   Replaces your previous clipboard contents',0,0,23,slate));
+ tour();
+}
+const shots={};
+function popup(name,x,y,width,alpha,paint){
+ const img=shots[name],h=280*img.height/img.width;
+ group(x,y,width/280,alpha,()=>{
+  c.translate(-140,-h/2);
+  card(0,0,280,h,13);box(0,0,280,h,13,white);c.clip();
+  c.drawImage(img,0,0,280,h);
+  if(paint)paint();
+ });
+}
+function caption(a,b,first,second,detail,reverse=false){
+ const p=ease(a,.55),q=ease(b-.45,.45);
+ group(reverse?710:84,273+40*(1-p)-24*q,1,p-q,()=>{
+  text(first,0,0,64,ink,700,'left');text(second,0,74,64,blue,700,'left');
+  detail.forEach((line,i)=>text(line,0,161+i*37,27,slate,500,'left'));
+ });
+}
+function focusBox(x,y,w,h,start,stop){
+ const a=ease(start,.33)-ease(stop-.33,.33);
+ group(x+w/2,y+h/2,1+.12*(1-a),a,()=>box(-w/2,-h/2,w,h,10,'#155bea08',blue,1.6))
+}
+function tour(){
+ const start=ease(12.95,.75),flip=ease(19.82,.86),finish=ease(29,.82);
+ circle(640,383,815*start,blue);circle(640,383,815*ease(13.09,.83),'#f5f9ff');
+ if(t<13.32)return;
+ group(91,94,1,ease(13.6,.56)-flip,()=>{
+   icon(17,0,45);text('Gmail Notifier',53,2,25,ink,700,'left')
+ });
+ const intro=spring(13.44,1.09),filter=ease(17.18,.57),preview=ease(22.56,.72);
+ const x=938+620*(1-intro)-586*flip;
+ caption(13.58,17.33,'Two inboxes.','One envelope.',['See work and personal mail','together in Chrome.']);
+ popup('multi',x,365,414,intro-filter,()=>{
+   focusBox(47,77,226,21,14.26,16.53);
+   focusBox(58,45,70,27,16.59,17.3);
+ });
+ const move=ease(15.74,1.38);
+ cursor(1140-270*move,335-190*move-58*Math.sin(move*Math.PI),ease(15.65,.26)-ease(17.24,.36));
+ caption(17.33,20.19,'Missed a code?','Find it here.',['Open Codes and click the digits','to copy them yourself.']);
+ popup('codes',x,365,470,filter-flip,()=>{
+   focusBox(42,108,89,29,17.93,19.7);
+   const press=ease(19.14,.18);
+   group(88,123,1,press,()=>{box(-42,-13,85,25,13,blue);text('Copied ✓',0,1,12,white,700)})
+ });
+ let copyMove=ease(18.22,.91);
+ cursor(1100-238*copyMove,490-114*copyMove,ease(18.15,.26)-ease(19.28,.39));
+ caption(20.31,23.15,'Read a preview.','Keep your tab.',['Connect Gmail to read and','manage mail from the popup.'],true);
+ popup('actions',x,365,434,flip-preview,()=>{
+   focusBox(44,205,212,41,20.84,22.61)
+ });
+ const slide=spring(22.67,.92),archive=ease(25.1,.54);
+ caption(23,25.83,'Done with it?','Archive it.',['With Gmail connected, click','Archive right on the alert.'],true);
+ group(351-730*(1-slide+archive),367,1.04,slide-archive,()=>{
+   card(-289,-126,578,252,32);icon(-245,-85,40);text('Gmail Notifier',-210,-83,22,slate,600,'left');text('now',234,-82,19,slate);
+   circle(-228,-6,34,'#dbe8ff');text('MC',-228,-4,22,blue,700);
+   text('Maya Chen',-174,-37,26,ink,700,'left');text('Friday design review',-174,-4,22,ink,500,'left');text('Can we move the review to tomorrow?',-174,24,21,slate,500,'left');
+   box(-261,58,251,51,25,pale);box(10,58,251,51,25,t>24.9?blue:pale);
+   text('Mark as Read',-135,85,21,blue,600);text('Archive',135,85,21,t>24.9?white:blue,600);
+ });
+ let m=ease(24,.9);cursor(600-113*m,605-152*m,ease(23.93,.4)-ease(25.01,.37));
+ const arrive=spring(25.54,1.04),zoom=ease(26.55,.72),on=ease(27.46,.23);
+ caption(25.76,29.4,'Less noise.','Just codes.',['Silence other mail alerts.','Keep your inbox intact.'],true);
+ group(350,360,1,arrive,()=>{
+  box(-302,-327,604,654,30,'#f5f9ff');c.clip();
+  popup('controls',-650*(1-arrive),0,432+166*zoom,1,()=>{
+    focusBox(12,212,257,31,26.42,29.5);
+    if(on){
+      box(237,221,25,14,7,blue);circle(244+11*on,228,5,white);
+      box(160,170,85,17,5,white);text('Codes only',162,179,9,ink,500,'left')
+    }
+  })
+ });
+ let press=ease(26.88,.61);cursor(385+201*press,551-140*press,ease(26.8,.3)-ease(27.83,.5));
+ circle(640,360,796*finish,blue);circle(640,360,797*ease(29.18,.94),white);
+ const brand=spring(29.46,.92),lock=ease(30.03,.64);
+ group(640-225*lock,348-121*lock,brand*(1-.52*lock),1,()=>icon(0,0,230));
+ group(700,230,1,ease(30.48,.36),()=>text('Gmail Notifier',0,0,60,ink,700));
+ group(640,368+35*(1-ease(30.64,.53)),1,ease(30.64,.53),()=>text('Your inbox, without switching tabs.',0,0,62,blue,700));
+ group(640,485,1,ease(30.94,.5),()=>text('Pin the blue envelope in Chrome.',0,0,34,ink,500));
+ group(640,633,1,ease(31.13,.44),()=>text('Auto-copy and mail controls are optional. Alert buttons vary by device.',0,0,22,slate));
 }
 // Original non-musical switch, key, swipe and confirmation effects.
 function foley(){
@@ -141,16 +216,17 @@ function foley(){
  samples[Math.floor(at*rate)+i]+=volume*env*(air?low:Math.sin(2*Math.PI*f*(1-.23*u)*i/rate)+low*.4)
  }}
  for(let i=0;i<6;i++)sound(.16+i*.068,.1,370,.11);
- for(let a of [1.8,5.45,9.37,13.14])sound(a,.65,0,.16,true);
- for(let a of [3.82,10.08,10.21,11.22]){sound(a,.09,185,.32);sound(a+.025,.05,940,.15)}
- sound(6.24,.25,524,.18);sound(6.91,.19,880,.12);sound(11.95,.4,620,.18);sound(13.8,.32,130,.24);
+ for(let a of [1.8,5.45,9.37,13.14,17.14,19.92,22.59,25.11,29.1])sound(a,.65,0,.16,true);
+ for(let a of [3.82,10.08,10.21,11.22,17.17,19.14,24.91,27.49]){sound(a,.09,185,.32);sound(a+.025,.05,940,.15)}
+ sound(6.24,.25,524,.18);sound(6.91,.19,880,.12);sound(11.95,.4,620,.18);sound(13.8,.32,130,.24);sound(22.89,.25,524,.16);sound(29.75,.34,170,.23);
  fs.writeFileSync(dir+'/effects.f32',Buffer.from(samples.buffer))
 }
 (async()=>{
+ for(const key of ['multi','codes','actions','controls'])shots[key]=await loadImage('scripts/ad/'+key+'.png');
  logo=await loadImage(Buffer.from(fs.readFileSync('icons/mail.svg','utf8').replace('<svg ','<svg width="500" height="500" ')));
  if(process.argv.includes('--proof')){
  const sheet=createCanvas(1440,810),ctx=sheet.getContext('2d');
- [1.2,3.9,5.95,6.4,7.9,9.98,10.81,12.64,16].forEach((v,i)=>{render(v);ctx.drawImage(canvas,i%3*480,Math.floor(i/3)*270,480,270)});
+ [7.92,15,17.16,19.64,21.9,24.89,26.5,28.32,32].forEach((v,i)=>{render(v);ctx.drawImage(canvas,i%3*480,Math.floor(i/3)*270,480,270)});
  fs.writeFileSync(dir+'/proof.png',sheet.toBuffer('image/png'));console.log(dir);return
  }
  foley();

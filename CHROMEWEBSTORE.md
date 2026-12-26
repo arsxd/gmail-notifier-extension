@@ -35,7 +35,7 @@ This checklist is for the publisher. Send users to the [illustrated setup guide]
 
 ## Listing assets
 
-Use [the prepared assets](store-assets/) from this preview. Upload the five numbered RGB screenshots in order. The small and marquee tiles are separate promotional images. The images use the popup rendered in Chrome with fictional messages and simulated services. The second image includes a labeled alert illustration. Compare against the final installed build before submission. The 18-second animated ad shows optional Auto-copy with a fictional sign-in, illustrated controls and sound effects.
+Use [the prepared assets](store-assets/) from this preview. Upload the five numbered RGB screenshots in order. The small and marquee tiles are separate promotional images. The images use the popup rendered in Chrome with fictional messages and simulated services. The second image includes a labeled alert illustration. Compare against the final installed build before submission. The 34-second animated ad shows optional Auto-copy, multiple inboxes, the Codes tab, archiving and notification controls with fictional messages and sound effects.
 
 ## Suggested listing copy
 

@@ -1,8 +1,8 @@
 # Gmail Notifier — Alerts & OTP Copy for Chrome
 
-**Stay on the sign-in page.** Turn on [Auto-copy OTP](https://arsxd.github.io/gmail-notifier-extension/#auto-copy) and Gmail Notifier copies eligible sign-in codes as it detects them. When you see **Copied ✓**, paste with **⌘ V** on Mac or **Ctrl V** on Windows and Linux. Prefer to choose each code? One-click copying works by default. Gmail Notifier puts recent unread mail from your selected Gmail accounts behind one envelope in Chrome’s toolbar.
+**Check multiple inboxes, silence noisy senders and archive mail from Chrome.** Turn on [Auto-copy OTP](https://arsxd.github.io/gmail-notifier-extension/#auto-copy) and Gmail Notifier copies eligible sign-in codes as it detects them. When you see **Copied ✓**, paste with **⌘ V** on Mac or **Ctrl V** on Windows and Linux. Prefer to choose each code? One-click copying works by default. Gmail Notifier puts recent unread mail from your selected Gmail accounts behind one envelope in Chrome’s toolbar.
 
-**[Watch Auto-copy in 18 seconds](https://arsxd.github.io/gmail-notifier-extension/#watch)** · **[Try the notification demo](https://arsxd.github.io/gmail-notifier-extension/#demo)** · [Setup walkthrough](https://arsxd.github.io/gmail-notifier-extension/#start) · [Settings guide](https://arsxd.github.io/gmail-notifier-extension/#features) · [Troubleshooting](https://arsxd.github.io/gmail-notifier-extension/#help) · [Privacy](https://arsxd.github.io/gmail-notifier-extension/privacy.html)
+**[Watch Gmail Notifier in 34 seconds](https://arsxd.github.io/gmail-notifier-extension/#watch)** · **[Try the notification demo](https://arsxd.github.io/gmail-notifier-extension/#demo)** · [Setup walkthrough](https://arsxd.github.io/gmail-notifier-extension/#start) · [Settings guide](https://arsxd.github.io/gmail-notifier-extension/#features) · [Troubleshooting](https://arsxd.github.io/gmail-notifier-extension/#help) · [Privacy](https://arsxd.github.io/gmail-notifier-extension/privacy.html)
 
 [![Gmail Notifier inbox with a pinned verification code and grouped messages beside simulated desktop banners for copying a code and archiving mail](https://arsxd.github.io/gmail-notifier-extension/overview.png)](https://arsxd.github.io/gmail-notifier-extension/#demo)
 
@@ -44,11 +44,12 @@ All presets disable auto-copy and hide recognized codes in banners. Existing set
 | --- | --- |
 | New mail | Click the alert to open Gmail. Mute the sender or silence all alerts for one hour. |
 | New mail with Gmail Actions | Mark as Read or Archive directly from the banner. |
-| Sign-in code | Copy the detected code. The second button opens the email or marks it as read for a connected mailbox. |
+| Auto-copy succeeded | **Copied ✓** means you can paste. The remaining button opens the email or marks it as read if connected. |
+| Manual copy or Auto-copy failed | Copy the detected code. The second button opens the email or marks it as read for a connected mailbox. |
 | Hidden code | Copy Code keeps the digits out of the banner. Sender only also hides the subject and removes the copy button. |
 | Recognized mail | Security, delivery, travel, invite, receipt, refund, renewal and statement labels help distinguish messages. Transaction alerts can show an amount. |
 
-[Switch between five examples](https://arsxd.github.io/gmail-notifier-extension/#demo) and turn Gmail Actions on or off in the simulation. Nothing is sent or copied.
+[Try the alert examples](https://arsxd.github.io/gmail-notifier-extension/#demo) and preview the extra buttons available with permission to change mail. Nothing is sent or copied.
 
 ## Inside the popup
 

@@ -89,15 +89,17 @@ function buildEmailNotificationOptions(
     const bodyText = showOtpInBanner ? cleanSubject : 'A verification code is available';
     return {
       kind,
-      otp,
+      otp: copiedOk ? '' : otp,
+      otpCopied: copiedOk,
       apiButtons: apiConnected,
       title,
       message: copiedOk ? `${bodyText} · Copied ✓` : bodyText,
       contextMessage: multiAccount ? accountLabel : '',
       requireInteraction: true,
-      buttons: apiConnected
-        ? [{ title: showOtpInBanner ? `Copy ${otp}` : 'Copy Code' }, { title: 'Mark as Read' }]
-        : [{ title: showOtpInBanner ? `Copy ${otp}` : 'Copy Code' }, { title: 'Open' }]
+      buttons: [
+        ...(copiedOk ? [] : [{ title: showOtpInBanner ? `Copy ${otp}` : 'Copy Code' }]),
+        { title: apiConnected ? 'Mark as Read' : 'Open' }
+      ]
     };
   }
 
@@ -432,6 +434,7 @@ async function showNotification({
   requireInteraction = false,
   senderEmail = '',
   otp = '',
+  otpCopied = false,
   apiButtons = false,
   buttons,
   stableNotificationId = ''
@@ -442,7 +445,7 @@ async function showNotification({
 
   await enqueueLocalUpdate(async () => {
     const { notificationMap = {} } = await chrome.storage.local.get('notificationMap');
-    notificationMap[notificationId] = { createdAt: Date.now(), url, accountIndex, emailId: id, senderEmail, otp, apiButtons };
+    notificationMap[notificationId] = { createdAt: Date.now(), url, accountIndex, emailId: id, senderEmail, otp, otpCopied, apiButtons };
 
     const keys = Object.keys(notificationMap);
     if (keys.length > 50) {
@@ -1320,10 +1323,10 @@ chrome.notifications.onButtonClicked.addListener(async (notificationId, buttonIn
   }
   const settings = await getSettings();
 
-  if (info?.otp) {
-    if (buttonIndex === 0) {
+  if (info.otp || info.otpCopied) {
+    if (!info.otpCopied && buttonIndex === 0) {
       await copyToClipboard(info.otp);
-    } else if (buttonIndex === 1) {
+    } else if (buttonIndex === (info.otpCopied ? 0 : 1)) {
       if (info.apiButtons) {
         const authCheck = await verifyAuthorizedMailbox(info.accountIndex ?? 0, false);
         if (authCheck.ok) {
