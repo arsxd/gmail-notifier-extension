@@ -56,7 +56,7 @@ function practice() {
     one('#pinned').hidden = !one('#pinned').hidden;
     const pinned = !one('#pinned').hidden;
     control.setAttribute('aria-pressed', String(pinned));
-    cue.textContent = pinned ? 'See the gray envelope in the toolbar?' : hints[1];
+    cue.textContent = pinned ? 'See the blue envelope in the toolbar?' : hints[1];
   } else if (current === 2) {
     control.textContent = 'Refreshed ✓';
     cue.textContent = 'Practice complete. Try it in your own inbox.';
