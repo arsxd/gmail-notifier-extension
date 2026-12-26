@@ -33,14 +33,15 @@
 <div class="hero wrap">
 <div class="pitch">
 <h1>Your inbox, without switching tabs.</h1>
-<p>Get Gmail alerts in Chrome and copy sign-in codes with one click. Check several inboxes from the same blue envelope.</p>
-<div class="cta"><a href="#start">Set up Gmail Notifier</a><a href="#inbox">See the popup</a></div>
+<p>Stay on the sign-in page. Turn on <a href="#auto-copy">Auto-copy</a> and Gmail Notifier can copy new sign-in codes for you. When you see <strong>Copied ✓</strong>, just paste.</p>
+<div class="cta"><a href="#start">Set up Gmail Notifier</a><a href="#watch">Watch the 18-second demo</a></div>
 <p class="trust">Uses your existing Gmail sign-in. No separate account or push service needed for basic alerts. <a href="privacy.html">How mail stays private</a></p>
 </div><section id="demo" class="wrap topics" aria-labelledby="demo-heading">
 <h2 id="demo-heading">Try a notification</h2>
 <p class="lead">Choose a sample and try its buttons. No sign-in, clipboard access or real mail.</p>
 <div class="studio">
 <div class="choices" role="group" aria-label="Notification examples">
+<button type="button" data-case="auto" aria-pressed="false">Auto-copy</button>
 <button type="button" data-case="otp" aria-pressed="true">Sign-in code</button>
 <button type="button" data-case="mail" aria-pressed="false">New email</button>
 <button type="button" data-case="hidden" aria-pressed="false">Hidden code</button>
@@ -65,6 +66,9 @@
 <a href="#hide"><b>Sharing your screen?</b>Hide subjects and code digits.</a>
 <a href="#actions"><b>Inbox piling up?</b>Preview and archive with Gmail Actions.</a>
 </nav>
+<details class="wrap film" id="watch"><summary><svg><use href="#view-codes"/></svg>Watch Auto-copy in action · 18 seconds</summary>
+<video controls playsinline preload="none" poster="auto-copy.jpg" width="1920" height="1080" aria-label="Auto-copy demonstration" aria-describedby="film-info" src="gmail-notifier-demo.mp4"></video>
+<p id="film-info">In this animated example, a code arrives, the alert says <strong>Copied ✓</strong>, and you paste the code and click Verify. Auto-copy is off by default and replaces what you copied last. <a href="#auto-copy">How to turn it on</a> · <a href="gmail-notifier-demo.mp4">Open video</a></p></details>
 <section id="start" class="wrap">
 <h2 class="setup-title">Set up Gmail Notifier</h2>
 <p class="intro">Use Chrome on your computer. Already installed? Start at step 2.</p>
@@ -284,8 +288,15 @@
 <p>Select a message to open it in Gmail. Choose <strong>+1 more</strong> to expand a grouped conversation, then <strong>Collapse</strong> to close it. Use <strong>Refresh</strong> to check now. The popup holds a recent selection, so use <strong>Open Gmail</strong> for older or read messages.</p>
 <p>With <a href="#actions">Gmail Actions connected</a>, hover over a matching message or focus it with the keyboard. Use the arrow to preview text, the check mark to mark as read, the archive box to archive or the bin to move to Trash. Check the tooltip first. Some actions apply to the entire thread. After archiving or moving to Trash, select <strong>Undo</strong> while it’s visible.</p>
 </details>
+<details id="auto-copy"><summary><svg><use href="#view-codes"/></svg>Automatically copy a sign-in code (OTP)</summary>
+<p>Want to stay on the login page? Turn this on once. When Gmail Notifier finds a new eligible code, it copies it for you. <a href="#watch">Watch the short demo</a>.</p>
+<ol><li>Click the blue envelope in Chrome. Open <strong>Settings → Codes &amp; privacy</strong>.</li>
+<li>Turn on <strong>Auto-copy OTP to clipboard</strong>. It starts off because each new code replaces what you last copied. Choose your <a href="#presets">alert preset</a> first. Changing presets turns Auto-copy off.</li>
+<li>Request a new code. When the alert says <strong>Copied ✓</strong>, check the sender. Click the code box on the site that requested it and press <strong>⌘ V</strong> on Mac or <strong>Ctrl V</strong> on Windows or Linux. You still submit it yourself.</li></ol>
+<p>Keep <strong>Show OTP codes in banners</strong> off to hide the digits. If the wrong code appears or you copied something else, open <a href="#codes">Codes and choose the right one</a>. You can also <a href="#clear-clipboard">clear copied codes after a minute</a>.</p>
+</details>
 <details id="codes"><summary><svg><use href="#view-codes"/></svg>Copy a sign-in code</summary>
-<p>A one-time password (OTP) is a short code a website emails you when you sign in.</p>
+<p>Prefer to skip the copy step? <a href="#auto-copy">Turn on Auto-copy</a>.</p><p>A one-time password (OTP) is a short code a website emails you when you sign in.</p>
 <ol><li>Click the blue envelope, then <strong>Codes</strong>.</li><li>Check the sender. Click the digits beside the message. If you see <strong>Reveal code</strong>, click it first.</li><li>Go back to the website that asked for the code. Paste with <strong>⌘ V</strong> on a Mac or <strong>Ctrl V</strong> on Windows or Linux.</li></ol>
 <div class="sample" hidden><div><small>Latest code</small><b>Your sign-in code</b></div><button type="button" id="copy">084 215</button><p id="copy-info" role="status">Try clicking the digits. Your clipboard stays unchanged.</p></div>
 <p>The newest eligible unread code can stay at the top for ten minutes. Expired codes lose their copy button. A countdown is an estimate. Check the original email if a code is missing or expired.</p>
@@ -342,7 +353,7 @@
 <details id="hide"><summary><svg><use href="#mail"/></svg>Keep messages and codes private</summary>
 <p>If others can see your screen, click the envelope and open <strong>Settings</strong>.</p>
 <ol><li>Under <strong>Notifications</strong>, turn on <strong>Sender only</strong> to hide subjects.</li><li id="banner-codes">Under <strong>Codes &amp; privacy</strong>, keep <strong>Show OTP codes in banners</strong> off. New installations hide detected codes by default.</li><li id="reveal-code">Turn on <strong>Hide codes in popup until revealed</strong>. Click <strong>Reveal code</strong> to show the digits, then click them to copy.</li></ol>
-<p id="auto-copy"><strong>Auto-copy OTP to clipboard</strong> replaces whatever you copied last when a new eligible code arrives. Hiding digits on screen does not turn off copying.</p>
+
 <p id="clear-clipboard"><strong>Clear copied code after 1 minute</strong> asks for clipboard read access. It tries to clear the code only if the same plain text is still there. Both clipboard options are off by default. <a href="privacy.html#clipboard">Read about clipboard access</a>.</p>
 </details>
 <details id="shortcuts"><summary><svg><use href="#keyboard"/></svg>Use keyboard shortcuts</summary>

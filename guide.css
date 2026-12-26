@@ -367,3 +367,7 @@ html:not(.interactive) :is(.choices,.experiment,.banner-buttons){display:none}
  .cta a:first-child{padding:11px 16px}
  #start{padding-top:40px}
 }
+
+.film{scroll-margin-top:18px;border-block:1px solid var(--edge)}
+.film video{display:block;width:100%;max-width:960px;height:auto;border-radius:18px;margin:auto}
+.film p{max-width:72ch;margin:20px auto;font-size:16px}
