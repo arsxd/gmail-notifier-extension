@@ -336,3 +336,34 @@ html:not(.interactive) :is(.choices,.experiment,.banner-buttons){display:none}
 }
 .shelf details:target > summary { padding-inline:10px; }
 .shelf dt:target + dd { border-left:3px solid var(--focus); padding-left:10px; margin-top:10px; }
+
+.hero{display:grid;grid-template-columns: .94fr 1.06fr;gap:5%;align-items:center;padding-block:clamp(24px,5vw,70px)}
+.hero h1{font-size:clamp(45px,5vw,70px);line-height:1.03;letter-spacing:-.055em}
+.pitch p{font-size:clamp(17px,1.6vw,20px);margin:23px 0}
+.pitch .trust{font-size:14px;color:var(--quiet);max-width:48ch}
+.cta{display:flex;align-items:center;gap:18px;flex-wrap:wrap;font-weight:580}
+.cta a:first-child{padding:13px 22px;background:var(--focus);color:var(--on-focus);text-decoration:none;border-radius:40px}
+.cta a:first-child:hover{filter:brightness(.95)}
+.hero #demo{width:100%;margin:0;min-width:0}
+.hero #demo h2{font-size:24px;margin-bottom:6px}
+.hero #demo .lead,.hero .legend{font-size:13px;margin-bottom:12px}
+.hero .choices{padding:9px;gap:2px}
+.hero .choices button{font-size:13px;padding-inline:10px}
+.hero .experiment{min-height:85px;padding:14px}
+.hero .desktop{min-height:225px}
+.benefits{border-block:1px solid var(--edge);display:grid;grid-template-columns:repeat(3,1fr);padding-block:22px;gap:25px}
+.benefits a{color:var(--quiet);font-size:15px;text-decoration:none}
+.benefits b{display:block;font-size:18px;color:var(--blue)}
+.benefits a:hover b{text-decoration:underline}
+.setup-title{text-align:center;font-size:clamp(33px,4vw,48px)}
+#start{padding-top:68px}
+@media(max-width:850px){
+ .hero{grid-template-columns:1fr;gap:26px;max-width:590px}
+ .hero h1{font-size:clamp(36px,8vw,54px)}
+ .pitch p{margin:14px 0}
+ .benefits{grid-template-columns:1fr;gap:15px;max-width:590px}
+ .benefits b{font-size:16px}
+ .cta{font-size:14px;gap:12px}
+ .cta a:first-child{padding:11px 16px}
+ #start{padding-top:40px}
+}

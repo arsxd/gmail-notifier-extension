@@ -115,7 +115,7 @@ function setupDemo() {
   const cases = {
     otp: ['NO', '083416 · Northwind', 'Your sign-in code', 'Try Copy 083416 to see what happens.'],
     mail: ['MC', 'Maya Chen', 'Friday design review\nCan we move the review to tomorrow?', 'Try Gmail Actions to see the buttons for a connected mailbox.'],
-    hidden: ['NO', 'Verification Code · Northwind', 'A verification code is available', 'Turn off Show OTP codes in banners to keep digits off screen.'],
+    hidden: ['NO', 'Verification Code · Northwind', 'A verification code is available', 'New installs hide the digits. Try Copy Code to see how it works.'],
     sender: ['NO', 'Northwind', 'New message', 'Sender only hides the subject and removes the code button.'],
     test: ['GN', 'Gmail Notifier test', 'Desktop alerts are working!', 'The real test checks desktop alerts. It does not test incoming mail or push.']
   };
@@ -132,7 +132,7 @@ function setupDemo() {
   const linked = one('#linked');
   const result = one('#result');
   const buttons = all('.banner-buttons button');
-  let selected = 'otp';
+  let selected = 'hidden';
   let connected = false;
   function render() {
     const [initials, title, body, tip] = cases[selected];
