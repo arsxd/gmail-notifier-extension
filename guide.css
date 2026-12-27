@@ -319,7 +319,7 @@ html:not(.interactive) :is(.picker,#result,.banner-buttons){display:none}
 .shelf details:target > summary { padding-inline:10px; margin-bottom:16px; }
 .shelf dt:target + dd { border-left:3px solid var(--focus); padding-left:10px; margin-top:10px; }
 
-.hero{display:grid;grid-template-columns: .94fr 1.06fr;gap:5%;align-items:center;padding-block:clamp(32px,6vw,86px)}
+.hero{display:grid;grid-template-columns: .84fr 1.16fr;gap:5%;align-items:center;padding-block:clamp(32px,6vw,86px)}
 .hero h1{font-size:clamp(45px,5vw,70px);line-height:1.03;letter-spacing:-.055em}
 .pitch p{font-size:clamp(17px,1.6vw,20px);margin:23px 0}
 .pitch .trust{font-size:14px;color:var(--quiet);max-width:48ch}
@@ -343,13 +343,28 @@ html:not(.interactive) :is(.picker,#result,.banner-buttons){display:none}
  #start{padding-top:40px}
 }
 
-.film:not([open]):not(:target){display:none}
+.film{margin:0;min-width:0}
 .film video{display:block;width:100%;max-width:960px;height:auto;border-radius:18px;margin:auto}
-.film p{max-width:72ch;margin:20px auto;font-size:16px}
+.film video{box-shadow:0 12px 32px #14203520;background:var(--surface)}
+.player{position:relative}
+.film figcaption{margin-top:16px;font-size:14px;color:var(--quiet);text-align:center}
+#play-film{position:absolute;inset:0;border-radius:18px;width:100%;height:100%;display:flex;align-items:flex-end;padding-bottom:6%;color:white;font-size:15px;gap:6px;isolation:isolate}
+#play-film::before{content:"";position:absolute;left:50%;transform:translate(-50%, 10px);width:170px;height:44px;background:#142849;border-radius:30px;z-index:-1;box-shadow:0 4px 15px #18243933}
+#play-film:hover::before{background:#0b57d0}
+#play-film svg:not(.water){fill:currentColor;stroke:none}
+#play-film:active{transform:none}
+.practice{display:grid;grid-template-columns:1fr 1.12fr;gap:6%;align-items:center}
+.practice summary{font-size:16px;color:var(--blue)}
+.practice details p+p{margin-top:12px}
+@media(max-width:850px){
+ .practice{display:block;max-width:590px}
+ .film figcaption{font-size:13px}
+ .practice .examples{margin:12px auto 0}
+}
 .cta a:last-child{display:flex;gap:7px;align-items:center;text-decoration:none}
 .cta a:last-child:hover{text-decoration:underline}
 .benefits svg:not(.water){margin-top:3px;color:var(--blue);width:24px;height:24px}
-#demo{min-width:0;width:min(100%,408px);justify-self:center}
+.examples{min-width:0;width:min(100%,408px);justify-self:center}
 .picker{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;margin:0 4px 14px}
 .picker::after{content:"";position:absolute;right:16px;top:50%;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
 .picker select{appearance:none;max-width:64%;width:14em;padding:10px 36px 10px 16px;text-overflow:ellipsis;background:var(--glass);border:1px solid var(--edge);border-radius:24px;color:var(--ink);font:500 14px system-ui;cursor:pointer}
