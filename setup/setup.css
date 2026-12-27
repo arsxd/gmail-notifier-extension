@@ -28,7 +28,7 @@ a{color:var(--blue);text-underline-offset:3px}
 button,select{cursor:pointer;font:600 14px system-ui;border-radius:24px;padding:10px 17px;min-height:40px;border:none;background:var(--soft);color:var(--blue)}
 button:hover{filter:brightness(.94)}
 button:disabled,select:disabled{opacity:.6}
-#test,#sample,#close{color:light-dark(white,#082f61);background:var(--blue)}
+#test,#close{color:light-dark(white,#082f61);background:var(--blue)}
 select{margin-left:12px;max-width:100%}
 label,.small,.actions,header,footer,summary,#sample-note{font-size:14px}
 summary{font-weight:600;cursor:pointer}
@@ -37,7 +37,8 @@ section,details{font-size:15px}
 .sample{margin:28px 0 22px;box-shadow:0 8px 25px #1d36530c}
 .sample .brand{font-size:14px;color:var(--muted);margin-bottom:14px;letter-spacing:0}
 .sample p{margin:0 0 12px}
-#sample{font-size:17px;letter-spacing:.025em}
+#sample{font-variant-numeric:tabular-nums;min-height:28px;padding:0 10px}
+@media(pointer:coarse){#sample{min-height:44px}}
 #sample-note{margin:12px 0 0}
 #mail-status[data-ready="true"]{color:light-dark(#146c43,#80dfb4);font-weight:600}
 footer{border-top:1px solid var(--line);padding:16px 0;gap:16px;color:var(--muted)}

@@ -75,12 +75,12 @@ h1{font-size:clamp(38px,4.6vw,61px)}
 .directions .hint{display:block;margin-top:19px;font-size:15px}
 p.hint{color:var(--quiet);padding-left:13px;border-left:3px solid #83adf1}
 .moves{gap:12px;margin-top:28px;flex-wrap:wrap}
-.primary,.try,#copy{
+.primary,.try{
   color:var(--on-focus);background:var(--focus);font-weight:550;
   border-radius:40px;min-height:50px;padding:11px 24px;font-size:16px;
 }
 .primary svg{color:inherit}
-.primary:hover,.try:hover,#copy:hover{background:light-dark(#084bb5,#bdd6ff);box-shadow:0 2px 6px #134bbd33}
+.primary:hover,.try:hover{background:light-dark(#084bb5,#bdd6ff);box-shadow:0 2px 6px #134bbd33}
 #back{width:49px;height:49px;padding:0}
 #back svg{transform:rotate(180deg);color:var(--text)}
 #restart{color:var(--blue);min-height:44px}
@@ -203,11 +203,13 @@ summary svg:not(.water){width:39px;height:39px;padding:9px;color:var(--blue);bac
 ol,ul{padding-left:25px}
 li{padding-left:5px;margin-bottom:8px}
 li::marker{color:var(--blue);font-weight:600}
-.sample{padding:16px 19px;max-width:460px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--ice);border-radius:16px}
-.sample b{display:block}.sample small{color:var(--blue);font-weight:650}
-#copy{margin-left:auto;border-radius:11px;font-variant-numeric:tabular-nums;min-height:44px;padding:8px 18px}
+.sample{padding:16px 19px;max-width:460px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--surface);border-radius:16px}
+.sample b{font-size:14px;font-weight:600}
+#copy{margin-left:auto;gap:6px;border-radius:999px;font:600 14px/1 system-ui;font-variant-numeric:tabular-nums;min-height:28px;padding:0 10px;background:var(--ice);color:var(--focus);border:1px solid transparent}
+#copy:hover{border-color:currentColor}
+@media(pointer:coarse){#copy{min-height:44px}}
 #copy::after {
-  display:block; content:''; width:13px; height:13px; background:currentColor;
+  display:block; content:''; width:14px; height:14px; background:currentColor;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='5.5' y='5.5' width='9' height='9' rx='2'/%3E%3Cpath d='M10 4V3Q10 1.5 8.5 1.5H3Q1.5 1.5 1.5 3V8Q1.5 10 3 10H4'/%3E%3C/svg%3E") center/contain no-repeat;
 }
 #copy[data-copied=true]{background:var(--surface);color:light-dark(#157648,#62d8a3)}

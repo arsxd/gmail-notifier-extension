@@ -292,3 +292,69 @@ test('connected auto-copy instant alert has one button that marks the thread rea
   assert.match(writes[0][0],/threads\/abcd1234\/modify$/);
   assert.deepEqual(writes[0][1].removeLabelIds,['UNREAD']);
 });
+
+test('unsafe candidates cannot reach the clipboard via scheduled checks or instant messages',async t=>{
+  const saved=structuredClone(local);
+  t.after(()=>Object.assign(local,saved));
+  local.settings={enabled:true,accounts:[0],autoCopyOtp:true,soundMode:'silent',showOtpInBanner:false};
+  local.pushConfig=null;
+  const copies=[];
+  t.mock.method(chrome.runtime,'getContexts',async()=>[{}]);
+  t.mock.method(chrome.runtime,'sendMessage',async m=>{copies.push(m.text);return {ok:true};});
+  const examples=[
+    ['Sign-in code','Old code: 111111 expired. Your new code is 222222',null],
+    ['Verify your address','Postal code: 682001',null],
+    ['OTP for payment','INR 125000. Enter 943812 to authorize.','943812'],
+    ['Your verification code','OTP 550011 or OTP 889922',null],
+    ['Verification code: ABCDEF','',null],
+    ['Your OTP is 12 34 56','Valid for 2 minutes','123456']
+  ];
+  let feed;
+  t.mock.method(globalThis,'fetch',async()=>new Response(feed));
+  for(const [i,[title,summary,expected]] of examples.entries()){
+    for(const route of ['instant','poll']){
+      copies.length=0;
+      local.seenIds={0:[]};
+      const id=route+i,authorEmail=id+'@example.invalid';
+      const before=created.length;
+      if(route==='instant'){
+        assert.ok((await send({type:'INSTANT_EMAIL_DETECTED',accountIndex:0,email:{
+          title,summary,authorEmail,authorName:'Test',key:id,link:'https://mail.google.com/mail/u/0/#inbox/'+id
+        }})).instant);
+      } else {
+        feed='<feed><title>Gmail - Inbox for test@example.invalid</title><entry><id>'+id+
+          '</id><title>'+title+'</title><summary>'+summary+'</summary><issued>'+new Date().toISOString()+
+          '</issued><author><email>'+authorEmail+'</email></author></entry></feed>';
+        assert.ok((await send({type:'CHECK_NOW'})).ok);
+      }
+      assert.equal(created.length,before+1,id);
+      assert.deepEqual(copies,expected ? [expected] : [],id);
+      assert.equal(created.at(-1).opts.message.includes('Copied ✓'),!!expected,id);
+      assert.doesNotMatch(JSON.stringify(created.at(-1).opts),/550011|889922|111111|222222|943812/);
+    }
+  }
+});
+
+test('stale notification buttons do not copy expired codes',async t=>{
+  const copies=[];
+  t.mock.method(chrome.runtime,'getContexts',async()=>[{}]);
+  t.mock.method(chrome.runtime,'sendMessage',async m=>{copies.push(m.text);return {ok:true};});
+  local.notificationMap.stale={otp:'776655',createdAt:Date.now(),codeDeadline:Date.now()-5};
+  await listeners.button('stale',0);
+  assert.deepEqual(copies,[]);
+  assert.match(created.at(-1).opts.message,/expired/);
+});
+
+test('missing optional browser APIs report unavailable capabilities without prompting for credentials',async t=>{
+  const identity=chrome.identity, offscreen=chrome.offscreen, registration=self.registration;
+  t.after(()=>{chrome.identity=identity; chrome.offscreen=offscreen; self.registration=registration;});
+  chrome.identity={};
+  chrome.offscreen=undefined;
+  self.registration={};
+  t.mock.method(chrome.runtime,'getManifest',()=>({oauth2:{client_id:'example'}}));
+  const status=await send({type:'GET_GMAIL_API_STATUS'});
+  assert.equal(status.configured,false);
+  assert.deepEqual(status.support,{oauth:false,push:false,backgroundCopy:false});
+  assert.match((await send({type:'CONNECT_GMAIL_API'})).error,/browser/);
+  assert.ok((await send({type:'TEST_NOTIFICATION'})).ok);
+});

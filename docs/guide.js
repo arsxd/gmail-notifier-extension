@@ -168,7 +168,7 @@ function setupDemo() {
     mail: ['MC', 'Maya Chen', 'Friday design review\nCan we move the review to tomorrow?', 'Try a button to see what it does. This example won’t change your mail.'],
     hidden: ['NO', 'Verification Code · Northwind', 'A verification code is available', 'Hide the digits when sharing your screen. You can still use Copy Code.'],
     sender: ['NO', 'Northwind', 'New message', 'Sender only hides the subject and removes the code button.'],
-    test: ['GN', 'Gmail Notifier test', 'Desktop alerts are working!', 'The real test checks desktop alerts. It does not test incoming mail or push.']
+    test: ['GN', 'Heads Up for Gmail test', 'Desktop alerts are working!', 'The real test checks desktop alerts. It does not test incoming mail or push.']
   };
   const feedback = {
     'Copy 083416': 'The real button copies 083416. Paste it into the site that requested it.',

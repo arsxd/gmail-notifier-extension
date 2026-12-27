@@ -131,7 +131,7 @@ async function sendBg(message) {
   try {
     return await chrome.runtime.sendMessage(message);
   } catch {
-    const error = 'Could not reach Gmail Notifier. Reopen the popup and try again.';
+    const error = 'Could not reach Heads Up for Gmail. Reopen the popup and try again.';
     showToast(error);
     return {ok:false, error};
   }
@@ -246,7 +246,20 @@ function makeCodeButton(email, key, masked) {
     }
     if (expires && expires <= Date.now()) return;
     button.disabled=true;
-    const result=await sendBg({type:'COPY_OTP', code});
+    let result = lastApiStatus.support?.backgroundCopy === false ? null :
+      await sendBg({type:'COPY_OTP', code});
+    if (!result?.ok) {
+      try {
+        await navigator.clipboard.writeText(code);
+        result = {ok:true};
+        if (lastApiStatus.support?.backgroundCopy !== false) {
+          await sendBg({type:'POPUP_COPIED',code});
+        }
+      } catch {
+        result = {ok:false};
+        showToast('Could not copy. Type the code shown here.');
+      }
+    }
     button.textContent=result?.ok ? 'Copied ✓' : 'Retry copy';
     button.setAttribute('aria-label', result?.ok ? 'Code copied' : 'Retry copy');
     button.classList.toggle('copied',!!result?.ok);
@@ -568,7 +581,7 @@ function renderEmails(settings, accountStates, lastCheckedAt = 0, apiStatus = la
   allEmails.forEach((email, rowIndex) => {
     const rowKey = JSON.stringify([email.accountIndex, email.accountLabel, email.id]);
     retained.add(rowKey);
-    const masked = Boolean(settings.maskCodes && email.category.otp && !revealed.has(rowKey));
+    const masked = Boolean(settings.maskCodes && (email.category.otp || email.category.ambiguous) && !revealed.has(rowKey));
     const signature = JSON.stringify([email,masked,multiAccount,apiStatus.connected,apiStatus.connectedEmail,
       settings.mutedSenders.includes(email.authorEmail?.toLowerCase()),expandedThreads.has(email.groupKey)]);
     const old = rowsByKey.get(rowKey);
@@ -624,13 +637,7 @@ function renderEmails(settings, accountStates, lastCheckedAt = 0, apiStatus = la
     time.textContent = formatRelativeTime(email.issued);
     time.title = new Date(email.issued).toLocaleString();
     top.appendChild(sender);
-    if (email.pinned) {
-      const label = document.createElement('span');
-      label.className = 'pin-label';
-      label.textContent = 'Latest code';
-      top.appendChild(label);
-    }
-
+    if (email.pinned) btn.setAttribute('aria-description', 'Latest code');
     top.appendChild(time);
 
     const subject = document.createElement('div');
@@ -1105,7 +1112,29 @@ function renderApiStatus(apiStatus) {
     gmailApiErrorEl.hidden = true;
   }
 
-  if (!apiStatus.configured) {
+  const support = apiStatus.support;
+  if (support) {
+    autoCopyOtpCheckbox.disabled = byId('clearClipboard').disabled = !support.backgroundCopy;
+    byId('copy-support').hidden = support.backgroundCopy;
+    if (!support.backgroundCopy) {
+      autoCopyOtpCheckbox.checked = byId('clearClipboard').checked = false;
+      for (const option of soundModeSelect.options) {
+        option.disabled = ['chime','gmail'].includes(option.value);
+        if (option.disabled && option.selected) soundModeSelect.value = 'system';
+      }
+    }
+    if (pushToggleBtn.dataset.state !== 'enabled' && (!support.oauth || !support.push)) {
+      pushToggleBtn.disabled = true;
+      pushFieldsEl.hidden = true;
+      pushStatusEl.textContent = 'Instant Push is unavailable here. Scheduled checks still work.';
+    }
+  }
+  if (support?.oauth === false) {
+    gmailApiStatusEl.textContent = 'This browser lacks Chrome account authorization. Use Chrome for Gmail Actions. Basic mail alerts still work without connecting.';
+    gmailApiBtn.textContent = 'Learn more';
+    gmailApiBtn.dataset.state = 'unconfigured';
+    gmailApiIdEl.hidden = true;
+  } else if (!apiStatus.configured) {
     gmailApiStatusEl.textContent = 'Gmail Actions are unavailable in this build. Basic alerts and code copying still work.';
     gmailApiBtn.textContent = 'Learn more';
     gmailApiBtn.dataset.state = 'unconfigured';
@@ -1613,7 +1642,7 @@ function applyPreferences(settings, states, config, lastPush, lastSync, alarm) {
   root.dataset.glass=String(settings.glass);
   root.dataset.density=settings.density;
   for (const id of ['density','theme']) byId(id).value=settings[id];
-  for (const id of ['maskCodes','clearClipboard','groupThreads','glass']) byId(id).checked=settings[id];
+  for (const id of ['maskCodes','clearClipboard','pwaBadge','groupThreads','glass']) byId(id).checked=settings[id];
   const date = value => value ? new Date(value).toLocaleString(undefined,{dateStyle:'short',timeStyle:'medium'}) : '—';
   const period = alarm?.periodInMinutes;
   const covered = coversSelectedMailbox(settings,config,lastPush,states);
@@ -1644,7 +1673,7 @@ function applyPreferences(settings, states, config, lastPush, lastSync, alarm) {
   byId('repair').hidden=!config?.enabled;
 }
 
-for (const id of ['theme','density','groupThreads','maskCodes','clearClipboard','glass','codes-only']) {
+for (const id of ['theme','density','groupThreads','pwaBadge','maskCodes','clearClipboard','glass','codes-only']) {
   const control=byId(id);
   control.addEventListener('change',async()=>{
     const value=control.type==='checkbox' ? control.checked : control.value;

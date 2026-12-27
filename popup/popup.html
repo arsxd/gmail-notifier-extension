@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gmail Notifier</title>
+  <title>Heads Up for Gmail</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
@@ -11,7 +11,7 @@
     <div class="brand">
       <img class="brand-mark" src="../icons/mail.svg" width="35" height="35" alt="">
       <div>
-        <h1>Gmail Notifier <span id="total-unread" class="seg-badge">0</span></h1>
+        <h1>Heads Up <span id="total-unread" class="seg-badge">0</span></h1>
         <p id="last-checked" class="subtle">Checking…</p>
       </div>
     </div>
@@ -169,6 +169,7 @@
           <input id="auto-copy-otp" type="checkbox" class="switch">
         </div>
         <div class="setting-row"><label for="maskCodes">Hide codes in popup until revealed</label><button class="guide-link" type="button" data-topic="reveal-code" aria-label="Help for Hide codes in popup until revealed" aria-controls="setting-help" aria-expanded="false">?</button><input id="maskCodes" type="checkbox" class="switch"></div>
+        <p id="copy-support" class="subtle" hidden>Background copy is unavailable in this browser. Open Codes to copy manually.</p>
         <div class="setting-row"><label for="clearClipboard">Clear copied code after 1 minute</label><button class="guide-link" type="button" data-topic="clear-clipboard" aria-label="Help for Clear copied code after 1 minute" aria-controls="setting-help" aria-expanded="false">?</button><input id="clearClipboard" type="checkbox" class="switch"></div>
         <p class="subtle">Optional clipboard access checks whether the copied code is still there before clearing it. Other clipboard text stays untouched.</p>
         <div class="help-pair"><p id="shortcut" class="subtle"></p><button class="guide-link" type="button" data-topic="shortcuts" aria-label="Help for Keyboard shortcuts" aria-controls="setting-help" aria-expanded="false">?</button></div>
@@ -190,6 +191,11 @@
             <option value="none">Off</option>
           </select>
         </div>
+        <div class="setting-row">
+          <label for="pwaBadge">Gmail app unread count</label><button class="guide-link" type="button" data-topic="pwa-badge" aria-label="Help for Gmail app unread count" aria-controls="setting-help" aria-expanded="false">?</button>
+          <input id="pwaBadge" type="checkbox" class="switch" aria-describedby="pwa-help">
+        </div>
+        <p id="pwa-help" class="subtle">Shows the current account’s unread count on the installed Gmail app icon. Keep the app open.</p>
         <div class="setting-row">
           <label for="time-format">Time format</label><button class="guide-link" type="button" data-topic="time-format" aria-label="Help for Time format" aria-controls="setting-help" aria-expanded="false">?</button>
           <select id="time-format">

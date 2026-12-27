@@ -35,7 +35,7 @@ async function showMailbox() {
   const ready = states.filter(state => state?.status === 'ok').length;
   mail.dataset.ready = String(ready === accounts.length && settings?.enabled !== false);
   if (settings?.enabled === false) {
-    mail.textContent = 'Checking is paused. Open Gmail Notifier and choose Resume.';
+    mail.textContent = 'Checking is paused. Open Heads Up for Gmail and choose Resume.';
   } else if (ready === accounts.length) {
     const address = states.length === 1 && states[0]?.accountLabel;
     mail.textContent = 'Gmail is ready.' + (address ? ' ' + address : '');
@@ -87,7 +87,7 @@ test.addEventListener('click', async () => {
     const response = await chrome.runtime.sendMessage({ type: 'TEST_NOTIFICATION', sample: true });
     get('confirm').hidden = !response?.ok;
     result.textContent = response?.ok
-      ? 'Look for “Gmail Notifier test” on your desktop or in Notification Center.'
+      ? 'Look for “Heads Up for Gmail test” on your desktop or in Notification Center.'
       : 'Chrome could not send the test. Check notification settings and try again.';
   } catch {
     result.textContent = 'Could not send the test. Refresh this page and try again.';

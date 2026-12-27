@@ -6,3 +6,5 @@
 node_modules/
 raycast-companion/dist/
 raycast-companion/raycast-env.d.ts
+
+/dist/

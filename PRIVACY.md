@@ -1,4 +1,4 @@
-# Privacy Policy — Gmail Notifier
+# Privacy Policy — Heads Up for Gmail
 
 **Last Updated:** December 27, 2026
 

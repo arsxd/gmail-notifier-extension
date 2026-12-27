@@ -1,4 +1,4 @@
-# Publish Gmail Notifier 1.2.1
+# Publish Heads Up for Gmail 1.2.3
 
 This checklist is for the publisher. Send users to the [illustrated setup guide](https://arsxd.github.io/gmail-notifier-extension/).
 
@@ -11,10 +11,14 @@ This checklist is for the publisher. Send users to the [illustrated setup guide]
 | Privacy policy | https://arsxd.github.io/gmail-notifier-extension/privacy.html |
 | Bug reports | https://github.com/arsxd/gmail-notifier-extension/issues |
 
-## Create the draft
+Version 1.2.3 includes the smaller code control and refreshed screenshots.
 
-1. From the repository root, run `node --test tests/*.mjs` and `python3 scripts/package-chrome.py`. Use the resulting **gmail-notifier-1.2.1.zip**. The ZIP contains the Chrome runtime and welcome page. The public manual, Raycast, relay, test data and development files stay outside it.
-2. Open the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole/) and upload the ZIP as a new item. Keep it in draft while checking the assigned extension ID. [Chrome publishing instructions](https://developer.chrome.com/docs/webstore/publish)
+## Update the existing draft
+
+Chrome Web Store item ID `jfaiefoeloppgafmhmhdpoppkpfgebba` belongs to the Heads Up for Gmail draft. Reuse this item for subsequent uploads. Keep the review link disabled until the public listing is verified.
+
+1. From the repository root, run `node --test tests/*.mjs` and `python3 scripts/package-chrome.py`. Use the resulting **gmail-notifier-1.2.3.zip**. The ZIP contains the Chrome runtime and welcome page. The public manual, Raycast, relay, test data and development files stay outside it.
+2. Open the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole/), select Heads Up for Gmail and use Package for subsequent versions. Keep it in draft while checking the assigned extension ID. [Chrome publishing instructions](https://developer.chrome.com/docs/webstore/publish)
 3. In the Google Cloud project for this extension, check that the Gmail API is enabled and the Chrome Extension OAuth client matches the store item ID. An unpacked copy can have a different ID. If needed, create the production client, replace only `oauth2.client_id` in `manifest.json`, rebuild and update the draft. Never package a client secret. [Chrome OAuth guide](https://developer.chrome.com/docs/extensions/how-to/integrate/oauth)
 4. Check the consent screen, audience and current verification requirements for the restricted Gmail scope `gmail.modify`. Complete the applicable Google review before offering Gmail Actions publicly. Test with an eligible second account. Store approval and Google authorization are separate. [Gmail scopes](https://developers.google.com/workspace/gmail/api/auth/scopes)
 5. Treat the included relay as a private prototype. Before a shared rollout, verify registration ownership, validate allowed destinations, require authenticated Pub/Sub delivery, add abuse controls and check capacity. The current registration route does not verify mailbox ownership. Keep Instant Push optional. Verify the relay operator, public key, topic and data retention before offering it. The topic is not preconfigured for the public. Users without a topic can use notifications without configuring infrastructure.
@@ -23,9 +27,11 @@ This checklist is for the publisher. Send users to the [illustrated setup guide]
 
 ## Test the draft before release
 
+- [ ] On Windows and macOS, open the installed Gmail app and switch between two selected inboxes. Verify the Dock or taskbar count, then open the other account in a regular tab. Confirm it cannot take over. Turn off Gmail app unread count, then re-enable it and mark all mail read.
+- [ ] Verify notifications and manual copy on Windows, macOS and Linux. Test optional authorization separately on each browser before claiming support. Confirm browser settings explain unavailable features.
 - [ ] Install in a fresh Chrome profile. Confirm the setup assistant appears once. Confirm that updates preserve settings and do not reopen it.
 - [ ] Try signed out, then sign in to Gmail in that profile. Choose **Check again**. A mailbox with zero unread messages should still be ready.
-- [ ] Pin Gmail Notifier. Reload any pre-existing Gmail tab. Test **Open Gmail** with the tab open and closed. Verify that it focuses the correct account after removal of the broad tabs permission.
+- [ ] Pin Heads Up for Gmail. Reload any pre-existing Gmail tab. Test **Open Gmail** with the tab open and closed. Verify that it focuses the correct account after removal of the broad tabs permission.
 - [ ] Send a local test notification. Test with operating system notifications allowed and blocked. The extension cannot confirm that the banner was visible.
 - [ ] Receive a synthetic unread message with Gmail open and again with the Gmail tab closed. Check the popup, codes, sender-only setting, shortcuts, snooze and pause.
 - [ ] Check that basic alerts work without Gmail Actions. For authorized accounts, test preview, mark read, archive and undo with disposable mail. Verify disconnect.
@@ -35,13 +41,13 @@ This checklist is for the publisher. Send users to the [illustrated setup guide]
 
 ## Listing assets
 
-Use [the prepared assets](store-assets/) from this preview. Upload the five numbered RGB screenshots in order. The small and marquee tiles are separate promotional images. The images use the popup rendered in Chrome with fictional messages and simulated services. The second image includes a labeled alert illustration. Compare against the final installed build before submission. The 46-second animated ad opens with optional Auto-copy and shows simulated macOS alerts, the toolbar dot and count, multiple inboxes, the Codes tab, archiving and notification controls with fictional messages and sound effects.
+Use [the prepared assets](store-assets/) from this preview. Upload the five numbered RGB screenshots in order. The small and marquee tiles are separate promotional images. The images use the popup rendered in Chrome with fictional messages and simulated services. The second image includes a labeled alert illustration. Compare against the final installed build before submission. Use the 54-second tour on the guide. The store video field requires a YouTube URL. Leave out the older welcome preview.
 
 ## Suggested listing copy
 
 **Name**
 
-Gmail Notifier — Alerts & OTP Copy
+Heads Up for Gmail – Alerts & OTP Auto-Copy
 
 **Short description**
 
@@ -49,9 +55,10 @@ Get Gmail alerts in Chrome. Copy sign-in codes in one click or let Auto-copy put
 
 **Detailed description**
 
-Waiting for a sign-in code? Stay on the page. Turn on Auto-copy OTP to clipboard under Settings → Codes & privacy. When Gmail Notifier detects an eligible code, it replaces what you last copied. You decide when and where to paste. Sign in to Gmail in the same Chrome profile and send a test desktop alert from the welcome page.
+Waiting for a sign-in code? Stay on the page. Turn on Auto-copy OTP to clipboard under Settings → Codes & privacy. When Heads Up for Gmail detects an eligible code, it replaces what you last copied. You decide when and where to paste. Sign in to Gmail in the same Chrome profile and send a test desktop alert from the welcome page.
 
 - Pick Balanced, Quiet, Private or Codes only. Balanced shows sign-in codes in desktop alerts so you can type them. Other presets hide the digits. Auto-copy starts off.
+- Check unread mail at a glance with a toolbar dot or count. On supported desktops, the installed Gmail app can show the count for its current account while open.
 - Switch between Gmail accounts, group conversations and filter messages by Codes or Important.
 - Copy a code with one click or a keyboard shortcut. Hide codes in the popup or desktop banners.
 - Choose which messages trigger alerts, mute a sender or snooze notifications.

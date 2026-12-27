@@ -1,20 +1,26 @@
-# Gmail Notifier — Alerts & OTP Copy for Chrome
+# Heads Up for Gmail – Alerts & OTP Auto-Copy
 
-**Check multiple inboxes, silence noisy senders and archive mail from Chrome.** Turn on [Auto-copy OTP](https://arsxd.github.io/gmail-notifier-extension/#auto-copy) and Gmail Notifier copies eligible sign-in codes as it detects them. When you see **Copied ✓**, paste with **⌘ V** on Mac or **Ctrl V** on Windows and Linux. Prefer to choose each code? One-click copying works by default. Gmail Notifier puts recent unread mail from your selected Gmail accounts behind one envelope in Chrome’s toolbar.
+**Stay on the page where you need the code.** Get a Gmail alert, copy the digits in one click and paste them into the sign-in form. Turn on [Auto-copy](https://arsxd.github.io/gmail-notifier-extension/#auto-copy) to skip the click. When you see **Copied ✓**, press **⌘ V** on Mac or **Ctrl V** on Windows or Linux. Auto-copy starts off because it replaces your clipboard.
 
-**[Watch Gmail Notifier in 46 seconds](https://arsxd.github.io/gmail-notifier-extension/#watch)** · **[Try the notification demo](https://arsxd.github.io/gmail-notifier-extension/#demo)** · [Setup walkthrough](https://arsxd.github.io/gmail-notifier-extension/#start) · [Settings guide](https://arsxd.github.io/gmail-notifier-extension/#features) · [Troubleshooting](https://arsxd.github.io/gmail-notifier-extension/#help) · [Privacy](https://arsxd.github.io/gmail-notifier-extension/privacy.html)
+**[Watch Heads Up for Gmail in 54 seconds](https://arsxd.github.io/gmail-notifier-extension/#watch)** · **[Try the notification demo](https://arsxd.github.io/gmail-notifier-extension/#demo)** · [Setup walkthrough](https://arsxd.github.io/gmail-notifier-extension/#start) · [Settings guide](https://arsxd.github.io/gmail-notifier-extension/#features) · [Troubleshooting](https://arsxd.github.io/gmail-notifier-extension/#help) · [Privacy](https://arsxd.github.io/gmail-notifier-extension/privacy.html)
 
-[![Gmail Notifier inbox with a pinned verification code and grouped messages beside simulated desktop banners for copying a code and archiving mail](https://arsxd.github.io/gmail-notifier-extension/overview.png)](https://arsxd.github.io/gmail-notifier-extension/#demo)
+[![Heads Up 1.2.3 showing a sign-in code and grouped replies in the Chrome popup](docs/overview.png)](https://arsxd.github.io/gmail-notifier-extension/#watch)
 
-*Version 1.2.1 preview with fictional messages. The popup is rendered in Chrome. The desktop alerts and video banners are simulations. Your operating system controls their appearance and may hide action buttons.*
+**One toolbar icon for several inboxes.** Pick a dot or a total unread count. The installed Gmail app can show a separate count for its active inbox on supported desktops. Find it under **Settings → Appearance → Gmail app unread count**.
 
-> **Which version do I have?** Check Gmail Notifier in `chrome://extensions`. The screenshots and settings below cover the 1.2.1 preview. The 1.0.0 source has a two-tab popup and defaults to 30-second checks. If you see Inbox and Settings, use the older controls in Settings. The preview adds All, Codes, Important and a new setup assistant.
+| [Copy sign-in codes](https://arsxd.github.io/gmail-notifier-extension/#codes) | [Switch inboxes](https://arsxd.github.io/gmail-notifier-extension/#accounts) |
+| --- | --- |
+| ![Codes tab and a simulated private alert](docs/codes.png) | ![Two selected mailboxes](docs/accounts.png) |
+| [Preview and archive](https://arsxd.github.io/gmail-notifier-extension/#actions) | [Choose your alerts](https://arsxd.github.io/gmail-notifier-extension/#features) |
+| ![Inline message preview](docs/actions.png) | ![Notification preferences](docs/preferences.png) |
+
+*Version 1.2.3 uses fictional mail in these Chrome screenshots. Desktop banners and app badges in the tour are illustrations. Appearance and available actions vary by device.*
 
 ## Start with one inbox
 
-1. **Install in desktop Chrome.** The Web Store listing is pending. For a local copy, follow [Load an unpacked copy](#load-an-unpacked-copy). If installed, open Chrome’s Extensions menu and pin Gmail Notifier.
-2. **Open Gmail** in the same Chrome profile. Sign in and reload any existing Gmail tab. Open the envelope and select **Refresh**. In the preview’s welcome tab, **Check again** confirms mailbox access.
-3. **Try a desktop alert.** The welcome page checks your mailbox and permission. Choose **Send test notification**, then confirm that you saw the practice code. To repeat the test, open **Settings → Notifications → Send test notification**. Look for **Gmail Notifier test**. This checks banner delivery without sending email.
+1. **Install in desktop Chrome.** The Web Store listing is pending. For a local copy, follow [Load an unpacked copy](#load-an-unpacked-copy). If installed, open Chrome’s Extensions menu and pin Heads Up for Gmail.
+2. **Open Gmail** in the same Chrome profile. Sign in and reload any existing Gmail tab. Open the envelope and select **Refresh**. In the welcome tab, **Check again** confirms mailbox access.
+3. **Try a desktop alert.** The welcome page checks your mailbox and permission. Choose **Send test notification**, then confirm that you saw the practice code. To repeat the test, open **Settings → Notifications → Send test notification**. Look for **Heads Up for Gmail test**. This checks banner delivery without sending email.
 4. **Check new mail separately.** Send yourself a message from another email account. Leave it unread, keep Chrome running and check for an alert. [If the test worked but the email didn’t appear](https://arsxd.github.io/gmail-notifier-extension/#delivery), review your filters and delivery status.
 
 Basic alerts and manual code copying work with your signed-in Gmail session. [Add account](https://arsxd.github.io/gmail-notifier-extension/#accounts) selects another mailbox. [Connect Gmail](https://arsxd.github.io/gmail-notifier-extension/#actions) grants additional permission to read and change messages for one address. You can skip it unless you want Gmail Actions or Instant Push.
@@ -41,6 +47,8 @@ All presets disable auto-copy. Only Balanced shows the digits in alerts, so you 
 ## Know when mail arrives
 
 Keep Gmail open in a background tab for faster detection. With Gmail tabs closed, Chrome checks every minute by default. Delivery times vary.
+
+**Installed Gmail app (PWA)** — Under **Settings → Appearance → Gmail app unread count**, show the unread count for the account in your last focused Gmail app window. Leave the app open on a supported Mac or Windows desktop. Regular browser tabs do not control this badge.
 
 The red dot on the blue envelope means you have unread mail. Prefer a number? Choose **Settings → Appearance → [Toolbar indicator](https://arsxd.github.io/gmail-notifier-extension/#indicator) → Unread Count**. Hover over the envelope to see the total and the count for each inbox.
 
@@ -70,12 +78,12 @@ Hover over a **?** for a quick explanation. Click it to keep the tip open, then 
 
 [![Chrome screenshots of the Notifications and Codes & privacy panels](https://arsxd.github.io/gmail-notifier-extension/preferences.png)](https://arsxd.github.io/gmail-notifier-extension/#features)
 
-| Open Settings, then | What you can change in 1.2.1 |
+| Open Settings, then | What you can change in 1.2.3 |
 | --- | --- |
 | [Accounts](https://arsxd.github.io/gmail-notifier-extension/#accounts) | Add, open or remove mailboxes. Connect or disconnect Gmail Actions. Disconnecting also disables push. |
 | [Notifications](https://arsxd.github.io/gmail-notifier-extension/#alerts) | Choose a preset, turn on Only alert for codes, or select All Inbox Unread, Primary Tab Only or Important Only. Pick Gmail Chime, Soft Chime, System Default or Silent. Request persistent banners, hide subjects, unmute senders and send a test. |
 | [Codes & privacy](https://arsxd.github.io/gmail-notifier-extension/#hide) | Show or hide digits in banners, reveal masked codes on demand, enable automatic copying or request clipboard cleanup after one minute. |
-| [Appearance](https://arsxd.github.io/gmail-notifier-extension/#appearance) | Choose System, Light or Dark, Glass finish, Compact or Comfortable rows, conversation grouping, Red Dot, Unread Count or Off, and system, 12-hour or 24-hour time. |
+| [Appearance](https://arsxd.github.io/gmail-notifier-extension/#appearance) | Choose System, Light or Dark, Glass finish, Compact or Comfortable rows, conversation grouping, Red Dot, Unread Count or Off, the Gmail app unread count, and system, 12-hour or 24-hour time. |
 | [Delivery](https://arsxd.github.io/gmail-notifier-extension/#delivery) | Inspect the last sync, push status, watched account and active interval. Choose a 30-second, 1-, 2- or 5-minute backup, pause checks or reconnect push. |
 | [Advanced](https://arsxd.github.io/gmail-notifier-extension/#push) | Set up an optional relay. Use [Local diagnostics](https://arsxd.github.io/gmail-notifier-extension/#diagnostics) to check permission, scheduled checks, renewal and browser subscription. |
 
@@ -86,7 +94,7 @@ Hover over a **?** for a quick explanation. Click it to keep the tip open, then 
 | Action | macOS | Windows / Linux |
 | --- | --- | --- |
 | Open the popup | ⌘ Shift M | Ctrl Shift M |
-| Copy the newest eligible unread code in 1.2.1 | ⌘ Shift K | Ctrl Shift K |
+| Copy the newest eligible unread code in 1.2.3 | ⌘ Shift K | Ctrl Shift K |
 | Move between messages or views | ↑ ↓ or ← → | ↑ ↓ or ← → |
 
 If a shortcut is unavailable, assign it in `chrome://extensions/shortcuts`. [See which codes qualify](https://arsxd.github.io/gmail-notifier-extension/#shortcuts).
@@ -101,16 +109,25 @@ If a shortcut is unavailable, assign it in `chrome://extensions/shortcuts`. [See
 
 [Raycast companion](raycast-companion/README.md) · [Publisher checklist](CHROMEWEBSTORE.md)
 
+### Browser support
+
+Use desktop Chrome 120 or later. Other Chromium browsers may lack Chrome account authorization, background clipboard access or Web Push. When an API is missing, Settings explains which options are unavailable. In Microsoft Edge, [Google account token retrieval is unsupported](https://learn.microsoft.com/en-us/microsoft-edge/extensions-chromium/developer-guide/api-support), so use Chrome for Gmail Actions and Instant Push. Native alert controls and installed app badges depend on the browser and operating system.
+
+The extension recognizes common message patterns locally. Ambiguous codes, codes made entirely of letters and some unusual formats need manual review. If no code appears, check the original email. The shortcut skips detected expired codes and avoids falling back to an older code when the newest match is uncertain.
+
 ### Load an unpacked copy
 
-1. Clone or download this repository. Check that the manifest version is 1.2.1 for the preview features.
+1. Clone the project and build the runtime folder with Python 3.9 or later.
    ```bash
    git clone https://github.com/arsxd/gmail-notifier-extension.git
+   cd gmail-notifier-extension
+   python3 scripts/package-chrome.py
    ```
-2. Open `chrome://extensions` (or `brave://extensions` / `edge://extensions`).
-3. Enable **Developer mode** (top-right toggle).
-4. Click **Load unpacked** and select the cloned `gmail-notifier-extension` folder.
-5. Make sure you are signed into Gmail in the same browser profile.
+2. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
+3. Choose **Load unpacked** and select **dist/chrome**. Sign in to Gmail in the same profile and reload any open Gmail tabs.
+4. For future updates, rebuild in the same location and click **Reload** on the extension card.
+
+Moving from another folder can create a separate installation with its own settings and Google authorization. Disable the old copy to avoid duplicate alerts. Keep it until you have checked the new one.
 
 ---
 
@@ -131,7 +148,7 @@ In the preview, the optional [Cloudflare Worker and Pub/Sub relay](push-server/R
 
 ## Regression tests for the preview
 
-The following test, packaging and guide maintenance steps require the 1.2.1 source tree.
+The following test, packaging and guide maintenance steps require the 1.2.3 source tree.
 
 Run `node --test tests/*.mjs` with Node.js 22 or newer. These tests use local fixtures and mocked Chrome and Gmail APIs. Run `python3 scripts/package-chrome.py` to build the store ZIP. The popup and first-run assistant are bundled locally.
 

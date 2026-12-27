@@ -22,3 +22,28 @@ with ZipFile(archive, 'w', ZIP_DEFLATED) as output:
 with ZipFile(archive) as check:
     assert check.testzip() is None and set(check.namelist()) == files
 print(archive)
+
+# Keep the unpacked build identical to the store package.
+dist = root / 'dist'
+target = dist / 'chrome'
+if dist.is_symlink() or target.is_symlink():
+    raise SystemExit('Refusing to write through a symlink')
+dist.mkdir(exist_ok=True)
+from tempfile import TemporaryDirectory
+with TemporaryDirectory(dir=dist) as temp:
+    stage = Path(temp) / 'chrome'
+    with ZipFile(archive) as package:
+        package.extractall(stage)
+    if target.exists():
+        if not (target / 'manifest.json').is_file():
+            raise SystemExit('Unexpected dist/chrome folder')
+        previous = Path(temp) / 'previous'
+        target.rename(previous)
+        try:
+            stage.rename(target)
+        except OSError:
+            previous.rename(target)
+            raise
+    else:
+        stage.rename(target)
+print(target)

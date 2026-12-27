@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Gmail Notifier — Alerts & OTP Copy",
-  "short_name": "Gmail Notifier",
-  "version": "1.2.1",
+  "name": "Heads Up for Gmail – Alerts & OTP Auto-Copy",
+  "short_name": "Heads Up",
+  "version": "1.2.3",
+  "minimum_chrome_version": "120",
   "homepage_url": "https://arsxd.github.io/gmail-notifier-extension/",
   "options_page": "setup/index.html",
   "description": "Get Gmail alerts in Chrome. Copy sign-in codes in one click or let Auto-copy put them on your clipboard, ready to paste.",
@@ -41,7 +42,7 @@
   ],
   "action": {
     "default_popup": "popup/popup.html",
-    "default_title": "Gmail Notifier",
+    "default_title": "Heads Up for Gmail",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",
@@ -65,7 +66,7 @@
         "default": "Ctrl+Shift+M",
         "mac": "Command+Shift+M"
       },
-      "description": "Open Gmail Notifier popup"
+      "description": "Open Heads Up for Gmail popup"
     }
   }
 }

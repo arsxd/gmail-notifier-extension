@@ -191,7 +191,7 @@ test('demo matches the extension banner text and actions for both authorization 
     const [key,connected]=choice.split('-');
     assert.equal(select('.banner-buttons').hidden,key==='test');
     if(key==='test'){
-      assert.equal(select('.banner-body b').textContent,'Gmail Notifier test');
+      assert.equal(select('.banner-body b').textContent,'Heads Up for Gmail test');
       assert.equal(select('.banner-body p').textContent,'Desktop alerts are working!');
       continue;
     }
@@ -228,7 +228,7 @@ test('each Settings help button has local text and an exact manual destination',
   const popup=read('popup/popup.html');
   const guide=read('docs/index.html');
   const buttons=[...popup.matchAll(/<button class="guide-link" ([^>]+)>\?<\/button>/g)];
-  assert.equal(buttons.length,30);
+  assert.equal(buttons.length,31);
   const destinations=new Set();
   for(const [,attrs] of buttons){
     const topic=attrs.match(/data-topic="([^"]+)"/)[1];

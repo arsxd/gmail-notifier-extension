@@ -8,7 +8,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1] / 'docs'
 REPO = 'repos/arsxd/gmail-notifier-extension/'
 BRANCH = 'gh-pages'
-FILES = ['.nojekyll', 'index.html', 'guide.css', 'guide.js', 'mail.svg', 'privacy.html', 'overview.png', 'preferences.png', 'auto-copy.jpg', 'gmail-notifier-demo.mp4']
+FILES = ['.nojekyll', 'index.html', 'guide.css', 'guide.js', 'mail.svg', 'privacy.html', 'overview.png', 'accounts.png', 'actions.png', 'codes.png', 'preferences.png', 'auto-copy.jpg', 'gmail-notifier-demo.mp4']
 
 def api(path, payload=None, method='POST'):
     cmd = ['gh', 'api', REPO + path if path else REPO.rstrip('/')]
@@ -43,7 +43,7 @@ def publish():
         existing = api('git/trees/' + previous)['tree']
         if any(item['path'] not in FILES for item in existing):
             raise SystemExit('Unexpected files on gh-pages. Review before updating.')
-    commit = api('git/commits', dict(message='Publish Gmail Notifier setup guide and privacy policy',
+    commit = api('git/commits', dict(message='Publish Heads Up for Gmail setup guide and privacy policy',
                                     tree=tree, parents=[parent] if parent else []))['sha']
     if init:
         api('git/refs', dict(ref='refs/heads/' + BRANCH, sha=commit))

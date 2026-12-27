@@ -1,4 +1,4 @@
-import { newestCode, expiryTime } from './lib/inbox.js';
+import { newestCode, copyDeadline } from './lib/inbox.js';
 import { DEFAULT_SETTINGS } from './lib/settings.js';
 import { pollPeriod, coversSelectedMailbox, renewalTime } from './lib/push-health.js';
 import { parseGmailAtom } from './lib/atom-parser.js';
@@ -24,7 +24,7 @@ import {
   untrashEmail
 } from './lib/gmail-api.js';
 import { buildEmailNotificationOptions } from './lib/notification.js';
-import { extractOtpCode, looksLikeOtpEmail } from './lib/otp.js';
+import { detectOtp, extractOtpCode, looksLikeOtpEmail } from './lib/otp.js';
 
 const CLEAR_CLIPBOARD = 'expire-copied-otp';
 const ALARM_NAME = 'poll-gmail-feeds';
@@ -48,7 +48,7 @@ function makeDedupKey(accountIndex, {authorEmail, title, summary}) {
 
 async function resolveEntryWithOtpFallback(entry, apiConnected, accountLabel = '') {
   if (!apiConnected || !looksLikeOtpEmail(entry.title, entry.summary)) return entry;
-  if (extractOtpCode(entry.title, entry.summary)) return entry;
+  if (detectOtp(entry.title, entry.summary)) return entry;
 
   try {
     const fullText = await fetchFullEmailText(entry, accountLabel);
@@ -93,8 +93,9 @@ function cachedIcon(key, draw) {
 }
 
 async function getNotificationIconUrl(notifOpts, authorName, authorEmail) {
-  if (notifOpts.kind && notifOpts.kind !== 'default' && notifOpts.kind !== 'otp') {
-    return cachedIcon(notifOpts.kind, () => createSmartBadgeUrl(notifOpts.kind));
+  const kind = notifOpts.iconKind || notifOpts.kind;
+  if (kind && kind !== 'default' && kind !== 'otp') {
+    return cachedIcon(kind, () => createSmartBadgeUrl(kind));
   }
   return cachedIcon(JSON.stringify([authorName,authorEmail]), () => createSenderAvatarUrl(authorName, authorEmail));
 }
@@ -269,8 +270,18 @@ function extractAccountLabel(feedTitle, accountIndex) {
 /**
  * Ensure offscreen document exists for audio chime playback and clipboard copy.
  */
+function browserSupport() {
+  return {
+    oauth: typeof chrome.identity?.getAuthToken === 'function',
+    backgroundCopy: typeof chrome.offscreen?.createDocument === 'function' &&
+      typeof chrome.runtime.getContexts === 'function',
+    push: Boolean(self.registration?.pushManager)
+  };
+}
+
 let offscreenReady;
 function ensureOffscreenDocument() {
+  if (!browserSupport().backgroundCopy) throw new Error('Offscreen documents are unavailable');
   if (!offscreenReady) {
     offscreenReady = (async () => {
       const contexts = await chrome.runtime.getContexts({
@@ -307,6 +318,11 @@ async function copyToClipboard(text) {
     console.warn('Could not copy OTP:', err);
     return false;
   }
+  await scheduleClipboardCleanup(text);
+  return true;
+}
+
+async function scheduleClipboardCleanup(text) {
   try {
     if ((await getSettings()).clearClipboard) {
       const when = Date.now() + 60_000;
@@ -316,7 +332,6 @@ async function copyToClipboard(text) {
   } catch (err) {
     console.warn('Could not schedule clipboard cleanup:', err);
   }
-  return true;
 }
 
 async function expireClipboard() {
@@ -337,7 +352,7 @@ chrome.commands?.onCommand.addListener(async command => {
   const latest = newestCode(emails.filter(e => !settings.mutedSenders.includes(e.authorEmail?.toLowerCase())));
   const copied = latest && await copyToClipboard(latest.code);
   await chrome.notifications.create('copy-result', {
-    type:'basic', iconUrl:'icons/icon-128.png', title:'Gmail Notifier', silent:true,
+    type:'basic', iconUrl:'icons/icon-128.png', title:'Heads Up for Gmail', silent:true,
     message:copied ? 'Recent code copied' : latest ? 'Could not copy code' : 'No recent unread code'
   });
 });
@@ -359,17 +374,21 @@ async function showNotification({
   senderEmail = '',
   otp = '',
   otpCopied = false,
+  codeDeadline,
   apiButtons = false,
   buttons,
   stableNotificationId = ''
 }) {
+  if (!browserSupport().backgroundCopy && (soundMode === 'chime' || soundMode === 'gmail')) {
+    soundMode = 'system';
+  }
   const notificationId =
     stableNotificationId ||
     `gmail_${accountIndex}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
   await enqueueLocalUpdate(async () => {
     const { notificationMap = {} } = await chrome.storage.local.get('notificationMap');
-    notificationMap[notificationId] = { createdAt: Date.now(), url, accountIndex, emailId: id, senderEmail, otp, otpCopied, apiButtons };
+    notificationMap[notificationId] = { createdAt: Date.now(), url, accountIndex, emailId: id, senderEmail, otp, otpCopied, codeDeadline, apiButtons };
 
     const keys = Object.keys(notificationMap);
     if (keys.length > 50) {
@@ -393,7 +412,7 @@ async function showNotification({
     silent: soundMode !== 'system'
   };
 
-  if (Array.isArray(buttons) && buttons.length > 0) {
+  if (chrome.notifications.onButtonClicked && Array.isArray(buttons) && buttons.length > 0) {
     createOptions.buttons = buttons;
   }
 
@@ -521,29 +540,29 @@ async function updateBadge(accountStates, enabled, isSnoozed = false, badgeStyle
     }
   }
 
-  let tooltip = 'Gmail Notifier';
+  let tooltip = 'Heads Up for Gmail';
   let nativeBadge = '';
   let effectiveStyle = badgeStyle;
 
   if (!enabled) {
     badgeText = 'OFF';
     badgeColor = '#5F6368';
-    tooltip = 'Gmail Notifier (Paused)';
+    tooltip = 'Heads Up for Gmail (Paused)';
   } else if (isSnoozed) {
     badgeText = 'ZZZ';
     badgeColor = '#5F6368';
-    tooltip = 'Gmail Notifier (Alerts Muted)';
+    tooltip = 'Heads Up for Gmail (Alerts Muted)';
   } else {
     if (badgeStyle !== 'none') {
       badgeText = total <= 0 ? '' : total > 99 ? '99+' : String(total);
     }
     if (errorCount > 0 && okCount === 0 && total === 0) {
-      tooltip = "Gmail Notifier — Couldn't check mail";
+      tooltip = "Heads Up for Gmail — Couldn't check mail";
     } else if (okCount === 0 && errorCount === 0) {
       tooltip = Object.values(accountStates).some(state => state.status === 'signed_out')
-        ? 'Gmail Notifier — Sign in to Gmail' : 'Gmail Notifier — Checking…';
+        ? 'Heads Up for Gmail — Sign in to Gmail' : 'Heads Up for Gmail — Checking…';
     } else {
-      tooltip = total > 0 ? `Gmail Notifier — ${total} unread` : 'Gmail Notifier — All caught up';
+      tooltip = total > 0 ? `Heads Up for Gmail — ${total} unread` : 'Heads Up for Gmail — All caught up';
     }
     if (lines.length === 1 && (okCount > 0 || total > 0)) {
       const label = lines[0].split(':')[0];
@@ -772,7 +791,7 @@ function checkSingleAccount(idx, settings, configuredAccounts, incremental) {
     );
 
     let playedChimeThisBatch = false;
-    let copiedBatchOtp = false;
+    let handledBatchOtp = false;
     const deliveredIds = [];
     for (const rawEntry of notificationsToSend) {
       try {
@@ -784,7 +803,7 @@ function checkSingleAccount(idx, settings, configuredAccounts, incremental) {
         // Wait outside the storage queue. A failed banner must be retried by polling.
         await pendingInstant.get(dedupKey);
         if (await enqueueLocalUpdate(() => consumeInstantDedup(dedupKey))) {
-          if (extractOtpCode(rawEntry.title, rawEntry.summary)) copiedBatchOtp = true;
+          if (detectOtp(rawEntry.title, rawEntry.summary)) handledBatchOtp = true;
           deliveredIds.push(rawEntry.id);
           continue;
         }
@@ -800,19 +819,20 @@ function checkSingleAccount(idx, settings, configuredAccounts, incremental) {
           isCustomChime && playedChimeThisBatch ? 'silent' : latestSettings.soundMode;
 
         let copiedOk = false;
-        const preliminaryOtp = extractOtpCode(entry.title, entry.summary);
+        const match = detectOtp(entry.title, entry.summary);
+        const preliminaryOtp = match?.code ?? null;
+        const firstCode = !handledBatchOtp;
+        if (match) handledBatchOtp = true;
         if (latestSettings.codesOnly && !preliminaryOtp) {
           deliveredIds.push(rawEntry.id);
           continue;
         }
         if (await recentCode(idx,entry,preliminaryOtp)) {
           deliveredIds.push(rawEntry.id);
-          copiedBatchOtp = true;
           continue;
         }
-        if (preliminaryOtp && latestSettings.autoCopyOtp && !copiedBatchOtp && (expiryTime(entry) ?? Infinity) > Date.now()) {
+        if (firstCode && match?.autoCopy && latestSettings.autoCopyOtp && copyDeadline(entry) > Date.now()) {
           copiedOk = await copyToClipboard(preliminaryOtp);
-          copiedBatchOtp = copiedOk;
         }
 
         const notifOpts = buildEmailNotificationOptions(
@@ -833,6 +853,7 @@ function checkSingleAccount(idx, settings, configuredAccounts, incremental) {
           id: entry.id,
           stableNotificationId,
           ...cleanNotifOpts,
+          codeDeadline: preliminaryOtp ? copyDeadline(entry) : undefined,
           requireInteraction:
             Boolean(latestSettings.requireInteraction) ||
             Boolean(notifOpts.requireInteraction) ||
@@ -850,7 +871,7 @@ function checkSingleAccount(idx, settings, configuredAccounts, incremental) {
         await enqueueLocalUpdate(() => recordPolledDedup(dedupKey));
         deliveredIds.push(rawEntry.id);
       } catch (err) {
-        console.warn('[Gmail Notifier] Failed to deliver notification:', err?.message || err);
+        console.warn('[Heads Up for Gmail] Failed to deliver notification:', err?.message || err);
       }
     }
 
@@ -879,7 +900,7 @@ function checkSingleAccount(idx, settings, configuredAccounts, incremental) {
           });
         }
       } catch (err) {
-        console.warn('[Gmail Notifier] Failed to deliver overflow notification:', err?.message || err);
+        console.warn('[Heads Up for Gmail] Failed to deliver overflow notification:', err?.message || err);
       }
     }
   })().finally(() => {
@@ -1175,7 +1196,7 @@ async function renewGmailWatchIfConfigured(force = false) {
     throw new Error(res?.error || 'Watch renewal failed');
   } catch (err) {
     const message = err?.message || 'Watch renewal failed';
-    console.warn('[Gmail Notifier] Failed to renew Gmail watch:', message);
+    console.warn('[Heads Up for Gmail] Failed to renew Gmail watch:', message);
     const wasAlreadyBroken = Boolean(pushConfig.lastError);
     const renewAt = Date.now() + 3_600_000;
     await chrome.storage.local.set({
@@ -1235,7 +1256,7 @@ chrome.notifications.onClicked.addListener(async (notificationId) => {
   await chrome.notifications.clear(notificationId);
 });
 
-chrome.notifications.onButtonClicked.addListener(async (notificationId, buttonIndex) => {
+chrome.notifications.onButtonClicked?.addListener(async (notificationId, buttonIndex) => {
   const { notificationMap = {}, accountStates = {} } = await chrome.storage.local.get([
     'notificationMap',
     'accountStates'
@@ -1249,7 +1270,17 @@ chrome.notifications.onButtonClicked.addListener(async (notificationId, buttonIn
 
   if (info.otp || info.otpCopied) {
     if (!info.otpCopied && buttonIndex === 0) {
-      await copyToClipboard(info.otp);
+      if ((info.codeDeadline ?? info.createdAt + 600_000) <= Date.now()) {
+        await chrome.notifications.create('copy-result', {
+          type:'basic',iconUrl:'icons/icon-128.png',title:'Heads Up for Gmail',silent:true,
+          message:'That code may have expired. Check the original email.'
+        });
+      } else if (!await copyToClipboard(info.otp)) {
+        await chrome.notifications.create('copy-result', {
+          type:'basic',iconUrl:'icons/icon-128.png',title:'Heads Up for Gmail',silent:true,
+          message:'Copy failed. Open Codes in the extension to copy manually.'
+        });
+      }
     } else if (buttonIndex === (info.otpCopied ? 0 : 1)) {
       if (info.apiButtons) {
         const authCheck = await verifyAuthorizedMailbox(info.accountIndex ?? 0, false);
@@ -1309,28 +1340,30 @@ function forgetNotification(notificationId) {
   });
 }
 
-chrome.notifications.onClosed.addListener(forgetNotification);
+chrome.notifications.onClosed?.addListener(forgetNotification);
 
 async function deliverInstant(result) {
   const { settings, configuredAccounts, email, idx, now, prev } = result;
-  const visibleOtp = extractOtpCode(email.title, email.summary);
+  const visibleMatch = detectOtp(email.title, email.summary);
+  const visibleOtp = visibleMatch?.code ?? null;
   if (settings.codesOnly && !visibleOtp && !looksLikeOtpEmail(email.title, email.summary)) return false;
   if (await recentCode(idx,email,visibleOtp)) return;
   // Start the clipboard operation before waiting for optional Gmail actions.
-  const canCopy = settings.autoCopyOtp && (expiryTime({...email,issued:email.issuedMs ? new Date(email.issuedMs).toISOString() : null}) ?? Infinity) > Date.now();
-  const copying = visibleOtp && canCopy ? copyToClipboard(visibleOtp) : null;
+  const canCopy = (entry,match) => settings.autoCopyOtp && match?.autoCopy && copyDeadline(entry) > Date.now();
+  const copying = canCopy(email,visibleMatch) ? copyToClipboard(visibleOtp) : null;
   const connectedEmail = (await getConnectedEmail(false)).toLowerCase();
   const accountMatchesApi = Boolean(
     connectedEmail && prev.accountLabel.toLowerCase() === connectedEmail && /#inbox\/[^/]+/.test(email.link || '')
   );
 
   const resolvedEmail = await resolveEntryWithOtpFallback(email, accountMatchesApi, prev.accountLabel);
-  const preliminaryOtp = extractOtpCode(resolvedEmail.title, resolvedEmail.summary);
+  const match = resolvedEmail === email ? visibleMatch : detectOtp(resolvedEmail.title, resolvedEmail.summary);
+  const preliminaryOtp = match?.code ?? null;
   if (settings.codesOnly && !preliminaryOtp) return false;
   let copiedOk = false;
   if (copying) {
     copiedOk = await copying;
-  } else if (preliminaryOtp && canCopy) {
+  } else if (!visibleMatch && canCopy(resolvedEmail,match)) {
     copiedOk = await copyToClipboard(preliminaryOtp);
   }
 
@@ -1358,6 +1391,7 @@ async function deliverInstant(result) {
   await showNotification({
     id: `instant_${idx}_${now}`,
     ...cleanNotifOpts,
+    codeDeadline: preliminaryOtp ? copyDeadline(resolvedEmail) : undefined,
     requireInteraction:
       Boolean(settings.requireInteraction) ||
       Boolean(notifOpts.requireInteraction) ||
@@ -1374,6 +1408,11 @@ async function deliverInstant(result) {
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   (async () => {
     try {
+      if (message?.type === 'POPUP_COPIED' && _sender.url === chrome.runtime.getURL('popup/popup.html')) {
+        if (/^[a-z0-9]{4,8}$/i.test(message.code)) await scheduleClipboardCleanup(message.code);
+        sendResponse({ok:true});
+        return;
+      }
       if (message?.type === 'COPY_OTP') {
         const code = String(message.code || '');
         const ok = /^[a-z0-9]{4,8}$/i.test(code) && await copyToClipboard(code);
@@ -1500,7 +1539,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
                 isImportant: email.isImportant,
                 title: email.title,
                 summary: email.summary,
-                issued: new Date(now).toISOString(),
+                issued: new Date(email.issuedMs || now).toISOString(),
                 link: email.link,
                 authorName: email.authorName,
                 authorEmail: email.authorEmail,
@@ -1632,7 +1671,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       }
 
       if (message?.type === 'GET_GMAIL_API_STATUS') {
-        const configured = isOAuthConfigured();
+        const support = browserSupport();
+        const configured = support.oauth && isOAuthConfigured();
         let connected = false;
         let connectedEmail = '';
         if (configured) {
@@ -1645,11 +1685,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
             connected = false;
           }
         }
-        sendResponse({ ok: true, configured, connected, connectedEmail, extensionId: chrome.runtime.id });
+        sendResponse({ ok: true, support, configured, connected, connectedEmail, extensionId: chrome.runtime.id });
         return;
       }
 
       if (message?.type === 'CONNECT_GMAIL_API') {
+        if (!browserSupport().oauth) {
+          sendResponse({ok:false,error:'This browser lacks Chrome account authorization. Use Chrome for Gmail Actions or keep scheduled alerts.'});
+          return;
+        }
         if (!isOAuthConfigured()) {
           sendResponse({ ok: false, needsSetup: true, error: 'Add your OAuth Client ID in manifest.json' });
           return;
@@ -1770,10 +1814,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
       if (message?.type === 'TEST_NOTIFICATION') {
         const settings = await getSettings();
-        const avatarUrl = await createSenderAvatarUrl('Gmail Notifier', 'test@gmail.com');
+        const avatarUrl = await createSenderAvatarUrl('Heads Up for Gmail', 'test@gmail.com');
         await showNotification({
           id: `test_${Date.now()}`,
-          title: 'Gmail Notifier test',
+          title: 'Heads Up for Gmail test',
           message: message.sample ? 'Practice sign-in code · 083 416' : 'Desktop alerts are working!',
           contextMessage: '',
           url: '',

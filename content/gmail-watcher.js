@@ -28,15 +28,56 @@
     return match ? Number((match[1] || '0').replaceAll(',', '')) : null;
   }
 
-  function updateAppBadge(count) {
-    const n = Math.max(0, Number(count) || 0);
-    if (n === lastKnownAppBadge) return;
+  // An app icon is shared across windows. Only the last focused installed
+  // window writes to it, even while another Gmail tab receives mail.
+  const appMode = window.matchMedia?.('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)');
+  const badgeId = typeof navigator.setAppBadge === 'function' ? crypto.randomUUID() : null;
+  let ownsBadge = false;
+  let pageActive = true;
+  let settingsCache;
+  let cachedCounts = {};
+  let accountIndex = getAccountIndex();
+
+  function updateAppBadge(count, force = false) {
+    if (!ownsBadge || !appMode?.matches || !chrome.runtime?.id) return;
+    const enabled = isEnabled && settingsCache?.pwaBadge !== false;
+    if (enabled && !Number.isSafeInteger(count)) return;
+    const n = enabled ? Math.max(0, count) : 0;
+    if (!force && n === lastKnownAppBadge) return;
     lastKnownAppBadge = n;
-    if (typeof navigator.setAppBadge !== 'function') return;
-    if (n > 0) {
-      navigator.setAppBadge(n).catch(() => {});
-    } else if (typeof navigator.clearAppBadge === 'function') {
-      navigator.clearAppBadge().catch(() => {});
+    const failed = () => {
+      if (lastKnownAppBadge === n) lastKnownAppBadge = null;
+    };
+    try {
+      const pending = n === 0 && navigator.clearAppBadge
+        ? navigator.clearAppBadge() : navigator.setAppBadge(n);
+      pending.catch(failed);
+    } catch { failed(); }
+  }
+
+  function refreshBadge(force = false) {
+    updateAppBadge(parseTitleUnread(document.title) ?? cachedCounts[accountIndex], force);
+  }
+
+  function claimBadge() {
+    if (!pageActive || !badgeId || !settingsCache || !appMode?.matches || !chrome.runtime?.id) return;
+    if (!ownsBadge) {
+      ownsBadge = true;
+      chrome.storage.local.set({gmailBadgeOwner: badgeId}).catch(() => { ownsBadge = false; });
+    }
+    refreshBadge(true);
+  }
+
+  function releaseBadge() {
+    if (!ownsBadge || !chrome.runtime?.id) return;
+    ownsBadge = false;
+    chrome.storage.local.remove('gmailBadgeOwner').catch(() => {});
+  }
+
+  function readCounts(states) {
+    cachedCounts = {};
+    for (const [index,state] of Object.entries(states || {})) {
+      if (state.status !== 'error') cachedCounts[index] = state.unreadCount;
     }
   }
 
@@ -123,46 +164,56 @@
     clearPendingRows();
   }
 
-  try {
-    chrome.storage.local.get(['settings', 'accountStates'], ({ settings, accountStates }) => {
-      isEnabled = watchesAccount(settings);
-      if (!isEnabled) {
-        stopObservers();
-        return;
-      }
+  function applySettings(settings) {
+    settingsCache = settings;
+    const next = watchesAccount(settings);
+    if (next === isEnabled) return;
+    isEnabled = next;
+    if (isEnabled) {
       seedVisibleRows();
       startObservers();
-      const storedCount = accountStates?.[String(getAccountIndex())]?.unreadCount;
-      const titleCount = parseTitleUnread(document.title);
-      if (typeof storedCount === 'number') {
-        updateAppBadge(storedCount);
-      } else if (titleCount !== null) {
-        updateAppBadge(titleCount);
-      }
-    });
-    chrome.storage.onChanged.addListener((changes, area) => {
-      if (area === 'local' && changes.settings?.newValue) {
-        const nextEnabled = watchesAccount(changes.settings.newValue);
-        if (nextEnabled !== isEnabled) {
-          isEnabled = nextEnabled;
-          if (isEnabled) {
-            seedVisibleRows();
-            startObservers();
-          } else {
-            stopObservers();
-          }
-        }
-      }
-      if (isEnabled && area === 'local' && changes.accountStates?.newValue) {
-        const count = changes.accountStates.newValue[String(getAccountIndex())]?.unreadCount;
-        if (typeof count === 'number') {
-          updateAppBadge(count);
-        }
-      }
-    });
-  } catch {
-    // Ignore
+    } else {
+      stopObservers();
+    }
   }
+
+  function checkAccount() {
+    const next = getAccountIndex();
+    if (!settingsCache || next === accountIndex) return;
+    accountIndex = next;
+    seenRowKeys.clear();
+    clearPendingRows();
+    suppressUntil = Date.now() + 2500;
+    applySettings(settingsCache);
+    refreshBadge(true);
+  }
+
+  window.addEventListener('focus', () => { checkAccount(); claimBadge(); });
+  window.addEventListener('pagehide', () => { pageActive = false; releaseBadge(); });
+  window.addEventListener('pageshow', event => { pageActive = true; if (event.persisted) claimBadge(); });
+  appMode?.addEventListener('change', () => appMode.matches ? claimBadge() : releaseBadge());
+
+  chrome.storage.local.get(['settings', 'accountStates'], ({ settings, accountStates }) => {
+    readCounts(accountStates);
+    applySettings(settings || {});
+    claimBadge();
+  });
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return;
+    if (changes.gmailBadgeOwner && badgeId && appMode?.matches) {
+      const owner = changes.gmailBadgeOwner.newValue;
+      ownsBadge = owner === badgeId;
+      if (!owner) claimBadge();
+      else if (ownsBadge) refreshBadge();
+    }
+    const previousCount = cachedCounts[accountIndex];
+    if (changes.settings) applySettings(changes.settings.newValue || {});
+    if (changes.accountStates) readCounts(changes.accountStates.newValue);
+    if (changes.settings) refreshBadge();
+    else if (changes.accountStates && isEnabled && (lastKnownAppBadge === null || previousCount !== cachedCounts[accountIndex])) {
+      updateAppBadge(cachedCounts[accountIndex]);
+    }
+  });
 
   // Track known unread rows so initial load & folder navigation never replay old emails
   const seenRowKeys = new Set();
@@ -191,6 +242,7 @@
   });
 
   window.addEventListener('hashchange', () => {
+    checkAccount();
     if (!isEnabled) return;
     suppressUntil = Date.now() + 2500;
     clearPendingRows();
@@ -332,6 +384,7 @@
   let lastCount = parseTitleUnread(lastTitle);
 
   function onHeadChange() {
+    checkAccount();
     if (!isEnabled) return;
     const nextTitle = document.title;
     if (nextTitle === lastTitle) return;
@@ -339,7 +392,10 @@
     const nextCount = parseTitleUnread(nextTitle);
     const prevCount = lastCount;
     lastTitle = nextTitle;
-    if (nextCount !== null) lastCount = nextCount;
+    if (nextCount !== null) {
+      lastCount = nextCount;
+      updateAppBadge(nextCount);
+    }
     if (nextCount !== null && nextCount === prevCount) return;
     const changed = nextCount !== null && prevCount !== null;
     const now = Date.now();
