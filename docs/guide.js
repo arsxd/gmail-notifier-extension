@@ -110,10 +110,25 @@ show(0, false);
 document.documentElement.classList.add('interactive');
 openTopic();
 
-const film = one('#watch');
-film?.addEventListener('toggle', () => {
-  if (!film.open) film.querySelector('video').pause();
-});
+function setupFilm() {
+  const video = one('#watch video');
+  const button = one('#play-film');
+  video.controls = false;
+  button.hidden = false;
+  button.addEventListener('click', async () => {
+    video.controls = true;
+    button.hidden = true;
+    video.focus({preventScroll:true});
+    try {
+      await video.play();
+    } catch {
+      if (video.error) {
+        one('#watch figcaption').textContent = 'Video unavailable. Try the notification examples below.';
+      }
+    }
+  });
+}
+if (all('#watch video').length) setupFilm();
 
 // Index named destinations so search and the popup's help icons use the same links.
 function setupFinder() {

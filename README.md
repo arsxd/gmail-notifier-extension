@@ -66,6 +66,8 @@ The red dot on the blue envelope means you have unread mail. Prefer a number? Ch
 
 ## Settings at a glance
 
+Hover over a **?** for a quick explanation. Click it to keep the tip open, then select **Read more in the guide** for the exact steps. Press **Esc** to close it.
+
 [![Chrome screenshots of the Notifications and Codes & privacy panels](https://arsxd.github.io/gmail-notifier-extension/preferences.png)](https://arsxd.github.io/gmail-notifier-extension/#features)
 
 | Open Settings, then | What you can change in 1.2.1 |

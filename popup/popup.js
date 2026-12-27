@@ -1,3 +1,4 @@
+import { installSettingHelp } from '../lib/setting-help.js';
 import { DEFAULT_SETTINGS, ALERT_PRESETS, selectedPreset, PUBLISHED_STORE_ID, reviewLink } from '../lib/settings.js';
 import { coversSelectedMailbox, pushConfirmed } from '../lib/push-health.js';
 import { groupMail, newestCode, expiryTime, displaySubject, PIN_MS } from '../lib/inbox.js';
@@ -1585,6 +1586,7 @@ pushToggleBtn.addEventListener('click', async () => {
 });
 
 document.addEventListener('DOMContentLoaded', async () => {
+  installSettingHelp();
   updateOsNotificationTip();
   const reviews = reviewLink(PUBLISHED_STORE_ID, chrome.runtime.id);
   if (reviews) {

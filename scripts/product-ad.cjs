@@ -82,8 +82,8 @@ function opening(){
   const quick=ease(3.44,.48)-ease(6.61,.46);
   group(72,224+24*(1-quick),1,quick,()=>{
    text('Want faster',0,0,72,ink,700,'left');text('alerts?',0,80,72,blue,700,'left');
-   text('Keep Gmail open in a background tab.',0,158,28,ink,500,'left');
-   text('Chrome can spot new mail as it appears.',0,201,26,slate,500,'left');
+   text('Keep Gmail open in another tab.',0,158,28,ink,500,'left');
+   text('Or set up Instant Push (advanced).',0,201,26,slate,500,'left');
   });
   const times=[.38,1.95,3.64,5.25];
   mail.forEach(([kind,title,subject,body],i)=>{

@@ -88,14 +88,14 @@
         <summary>Accounts</summary>
         <div class="preferences-body">
         <div class="panel-header">
-          <h2>Mailboxes</h2><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#accounts" target="_blank" rel="noopener noreferrer" aria-label="Help for Mailboxes (opens in a new tab)" title="Help for Mailboxes">?</a>
+          <h2>Mailboxes</h2><button class="guide-link" type="button" data-topic="accounts" aria-label="Help for Mailboxes" aria-controls="setting-help" aria-expanded="false">?</button>
           <button id="add-account" type="button" class="btn-link">Add account</button>
         </div>
         <ul id="accounts-list" class="accounts-list"></ul>
         <div id="account-picker" class="account-picker" hidden></div>
       <section id="gmail-api-panel" class="panel">
         <div class="panel-header">
-          <h2>Gmail Actions (optional)</h2><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#actions" target="_blank" rel="noopener noreferrer" aria-label="Help for Gmail Actions (opens in a new tab)" title="Help for Gmail Actions">?</a>
+          <h2>Gmail Actions (optional)</h2><button class="guide-link" type="button" data-topic="actions" aria-label="Help for Gmail Actions" aria-controls="setting-help" aria-expanded="false">?</button>
           <button id="gmail-api-btn" type="button" class="btn-link">Connect Gmail</button>
         </div>
         <p id="gmail-api-status" class="subtle">Mark messages as read or archive them from this popup.</p>
@@ -108,7 +108,7 @@
         <summary>Notifications</summary>
         <div class="preferences-body">
         <div class="setting-row">
-          <label for="preset">Alert preset</label><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#presets" target="_blank" rel="noopener noreferrer" aria-label="Help for Alert presets (opens in a new tab)" title="Help for Alert presets">?</a>
+          <label for="preset">Alert preset</label><button class="guide-link" type="button" data-topic="presets" aria-label="Help for Alert presets" aria-controls="setting-help" aria-expanded="false">?</button>
           <select id="preset" aria-describedby="preset-note">
             <option value="custom" disabled>Custom</option>
             <option value="balanced">Balanced</option><option value="quiet">Quiet</option>
@@ -117,11 +117,11 @@
         </div>
         <p class="subtle" id="preset-note">Balanced shows codes in alerts. Other presets hide them. Changing presets resets filters and sound and turns off auto-copy.</p>
         <div class="setting-row">
-          <label for="codes-only">Only alert for codes</label><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#codes-only" target="_blank" rel="noopener noreferrer" aria-label="Help for Codes only (opens in a new tab)" title="Help for Codes only">?</a>
+          <label for="codes-only">Only alert for codes</label><button class="guide-link" type="button" data-topic="codes-only" aria-label="Help for Codes only" aria-controls="setting-help" aria-expanded="false">?</button>
           <input id="codes-only" type="checkbox" class="switch">
         </div>
         <div class="setting-row">
-          <label for="feed-filter">Notify for</label><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#notify-for" target="_blank" rel="noopener noreferrer" aria-label="Help for Notify for (opens in a new tab)" title="Help for Notify for">?</a>
+          <label for="feed-filter">Notify for</label><button class="guide-link" type="button" data-topic="notify-for" aria-label="Help for Notify for" aria-controls="setting-help" aria-expanded="false">?</button>
           <select id="feed-filter">
             <option value="all">All Inbox Unread</option>
             <option value="primary">Primary Tab Only</option>
@@ -129,7 +129,7 @@
           </select>
         </div>
         <div class="setting-row">
-          <label for="sound-mode">Sound</label><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#sound" target="_blank" rel="noopener noreferrer" aria-label="Help for Sound (opens in a new tab)" title="Help for Sound">?</a>
+          <label for="sound-mode">Sound</label><button class="guide-link" type="button" data-topic="sound" aria-label="Help for Sound" aria-controls="setting-help" aria-expanded="false">?</button>
           <select id="sound-mode">
             <option value="gmail">Gmail Chime</option>
             <option value="system">System Default</option>
@@ -138,20 +138,20 @@
           </select>
         </div>
         <div class="setting-row">
-          <label for="require-interaction">Keep banner until dismissed</label><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#keep-banner" target="_blank" rel="noopener noreferrer" aria-label="Help for Keep banner until dismissed (opens in a new tab)" title="Help for Keep banner until dismissed">?</a>
+          <label for="require-interaction">Keep banner until dismissed</label><button class="guide-link" type="button" data-topic="keep-banner" aria-label="Help for Keep banner until dismissed" aria-controls="setting-help" aria-expanded="false">?</button>
           <input id="require-interaction" type="checkbox" class="switch">
         </div>
         <div class="setting-row">
-          <label for="sender-only-banner">Sender only (hide subjects in banners)</label><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#sender-only" target="_blank" rel="noopener noreferrer" aria-label="Help for Sender only (opens in a new tab)" title="Help for Sender only">?</a>
+          <label for="sender-only-banner">Sender only (hide subjects in banners)</label><button class="guide-link" type="button" data-topic="sender-only" aria-label="Help for Sender only" aria-controls="setting-help" aria-expanded="false">?</button>
           <input id="sender-only-banner" type="checkbox" class="switch">
         </div>
         <div class="setting-row">
-          <span>Verify desktop notifications</span><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#test-alert" target="_blank" rel="noopener noreferrer" aria-label="Help for Send test notification (opens in a new tab)" title="Help for Send test notification">?</a>
+          <span>Verify desktop notifications</span><button class="guide-link" type="button" data-topic="test-alert" aria-label="Help for Send test notification" aria-controls="setting-help" aria-expanded="false">?</button>
           <button id="test-notify" type="button" class="btn btn-sm">Send test notification</button>
         </div>
       <section id="muted-panel" class="panel" hidden>
         <div class="panel-header">
-          <h2>Muted Senders</h2><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#muted" target="_blank" rel="noopener noreferrer" aria-label="Help for Muted Senders (opens in a new tab)" title="Help for Muted Senders">?</a>
+          <h2>Muted Senders</h2><button class="guide-link" type="button" data-topic="muted" aria-label="Help for Muted Senders" aria-controls="setting-help" aria-expanded="false">?</button>
         </div>
         <ul id="muted-list" class="muted-list"></ul>
       </section>
@@ -161,29 +161,29 @@
         <summary>Codes &amp; privacy</summary>
         <div class="preferences-body">
         <div class="setting-row">
-          <label for="show-otp-banner">Show OTP codes in banners</label><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#banner-codes" target="_blank" rel="noopener noreferrer" aria-label="Help for Show OTP codes in banners (opens in a new tab)" title="Help for Show OTP codes in banners">?</a>
+          <label for="show-otp-banner">Show OTP codes in banners</label><button class="guide-link" type="button" data-topic="banner-codes" aria-label="Help for Show OTP codes in banners" aria-controls="setting-help" aria-expanded="false">?</button>
           <input id="show-otp-banner" type="checkbox" class="switch">
         </div>
         <div class="setting-row">
-          <label for="auto-copy-otp">Auto-copy OTP to clipboard</label><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#auto-copy" target="_blank" rel="noopener noreferrer" aria-label="Help for Auto-copy OTP to clipboard (opens in a new tab)" title="Help for Auto-copy OTP to clipboard">?</a>
+          <label for="auto-copy-otp">Auto-copy OTP to clipboard</label><button class="guide-link" type="button" data-topic="auto-copy" aria-label="Help for Auto-copy OTP to clipboard" aria-controls="setting-help" aria-expanded="false">?</button>
           <input id="auto-copy-otp" type="checkbox" class="switch">
         </div>
-        <div class="setting-row"><label for="maskCodes">Hide codes in popup until revealed</label><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#reveal-code" target="_blank" rel="noopener noreferrer" aria-label="Help for Hide codes in popup until revealed (opens in a new tab)" title="Help for Hide codes in popup until revealed">?</a><input id="maskCodes" type="checkbox" class="switch"></div>
-        <div class="setting-row"><label for="clearClipboard">Clear copied code after 1 minute</label><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#clear-clipboard" target="_blank" rel="noopener noreferrer" aria-label="Help for Clear copied code after 1 minute (opens in a new tab)" title="Help for Clear copied code after 1 minute">?</a><input id="clearClipboard" type="checkbox" class="switch"></div>
+        <div class="setting-row"><label for="maskCodes">Hide codes in popup until revealed</label><button class="guide-link" type="button" data-topic="reveal-code" aria-label="Help for Hide codes in popup until revealed" aria-controls="setting-help" aria-expanded="false">?</button><input id="maskCodes" type="checkbox" class="switch"></div>
+        <div class="setting-row"><label for="clearClipboard">Clear copied code after 1 minute</label><button class="guide-link" type="button" data-topic="clear-clipboard" aria-label="Help for Clear copied code after 1 minute" aria-controls="setting-help" aria-expanded="false">?</button><input id="clearClipboard" type="checkbox" class="switch"></div>
         <p class="subtle">Optional clipboard access checks whether the copied code is still there before clearing it. Other clipboard text stays untouched.</p>
-        <div class="help-pair"><p id="shortcut" class="subtle"></p><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#shortcuts" target="_blank" rel="noopener noreferrer" aria-label="Help for Keyboard shortcuts (opens in a new tab)" title="Help for Keyboard shortcuts">?</a></div>
+        <div class="help-pair"><p id="shortcut" class="subtle"></p><button class="guide-link" type="button" data-topic="shortcuts" aria-label="Help for Keyboard shortcuts" aria-controls="setting-help" aria-expanded="false">?</button></div>
         </div>
       </details>
       <details class="preferences">
         <summary>Appearance</summary>
         <div class="preferences-body">
-        <div class="setting-row"><label for="theme">Theme</label><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#theme" target="_blank" rel="noopener noreferrer" aria-label="Help for Theme (opens in a new tab)" title="Help for Theme">?</a><select id="theme"><option value="system">System</option><option value="dark">Dark</option><option value="light">Light</option></select></div>
-        <div class="setting-row"><label for="glass">Glass finish</label><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#glass" target="_blank" rel="noopener noreferrer" aria-label="Help for Glass finish (opens in a new tab)" title="Help for Glass finish">?</a><input id="glass" type="checkbox" class="switch"></div>
-        <div class="setting-row"><label for="density">Row spacing</label><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#spacing" target="_blank" rel="noopener noreferrer" aria-label="Help for Row spacing (opens in a new tab)" title="Help for Row spacing">?</a><select id="density"><option value="compact">Compact</option><option value="comfortable">Comfortable</option></select></div>
-        <div class="setting-row"><label for="groupThreads">Group conversations</label><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#grouping" target="_blank" rel="noopener noreferrer" aria-label="Help for Group conversations (opens in a new tab)" title="Help for Group conversations">?</a><input id="groupThreads" type="checkbox" class="switch"></div>
+        <div class="setting-row"><label for="theme">Theme</label><button class="guide-link" type="button" data-topic="theme" aria-label="Help for Theme" aria-controls="setting-help" aria-expanded="false">?</button><select id="theme"><option value="system">System</option><option value="dark">Dark</option><option value="light">Light</option></select></div>
+        <div class="setting-row"><label for="glass">Glass finish</label><button class="guide-link" type="button" data-topic="glass" aria-label="Help for Glass finish" aria-controls="setting-help" aria-expanded="false">?</button><input id="glass" type="checkbox" class="switch"></div>
+        <div class="setting-row"><label for="density">Row spacing</label><button class="guide-link" type="button" data-topic="spacing" aria-label="Help for Row spacing" aria-controls="setting-help" aria-expanded="false">?</button><select id="density"><option value="compact">Compact</option><option value="comfortable">Comfortable</option></select></div>
+        <div class="setting-row"><label for="groupThreads">Group conversations</label><button class="guide-link" type="button" data-topic="grouping" aria-label="Help for Group conversations" aria-controls="setting-help" aria-expanded="false">?</button><input id="groupThreads" type="checkbox" class="switch"></div>
 
         <div class="setting-row">
-          <label for="badge-style">Toolbar indicator</label><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#indicator" target="_blank" rel="noopener noreferrer" aria-label="Help for Toolbar indicator (opens in a new tab)" title="Help for Toolbar indicator">?</a>
+          <label for="badge-style">Toolbar indicator</label><button class="guide-link" type="button" data-topic="indicator" aria-label="Help for Toolbar indicator" aria-controls="setting-help" aria-expanded="false">?</button>
           <select id="badge-style">
             <option value="dot">Red Dot</option>
             <option value="count">Unread Count</option>
@@ -191,7 +191,7 @@
           </select>
         </div>
         <div class="setting-row">
-          <label for="time-format">Time format</label><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#time-format" target="_blank" rel="noopener noreferrer" aria-label="Help for Time format (opens in a new tab)" title="Help for Time format">?</a>
+          <label for="time-format">Time format</label><button class="guide-link" type="button" data-topic="time-format" aria-label="Help for Time format" aria-controls="setting-help" aria-expanded="false">?</button>
           <select id="time-format">
             <option value="auto">System Default</option>
             <option value="24h">24-hour (18:30)</option>
@@ -203,10 +203,10 @@
       <details class="preferences" open>
         <summary>Delivery</summary>
         <div class="preferences-body">
-        <div class="help-pair"><h2>Delivery status</h2><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#delivery" target="_blank" rel="noopener noreferrer" aria-label="Help for Delivery status (opens in a new tab)" title="Help for Delivery status">?</a></div>
+        <div class="help-pair"><h2>Delivery status</h2><button class="guide-link" type="button" data-topic="delivery" aria-label="Help for Delivery status" aria-controls="setting-help" aria-expanded="false">?</button></div>
         <dl id="health"></dl>
         <div class="setting-row">
-          <label for="poll-interval">Backup interval</label><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#backup" target="_blank" rel="noopener noreferrer" aria-label="Help for Backup interval (opens in a new tab)" title="Help for Backup interval">?</a>
+          <label for="poll-interval">Backup interval</label><button class="guide-link" type="button" data-topic="backup" aria-label="Help for Backup interval" aria-controls="setting-help" aria-expanded="false">?</button>
           <select id="poll-interval" aria-describedby="poll-help">
             <option value="0.5">30 seconds</option>
             <option value="1">1 minute</option>
@@ -216,10 +216,10 @@
         </div>
         <p id="poll-help" class="subtle"></p>
         <div class="setting-row">
-          <label for="toggle-enabled-switch">Pause background checking</label><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#pause" target="_blank" rel="noopener noreferrer" aria-label="Help for Pause background checking (opens in a new tab)" title="Help for Pause background checking">?</a>
+          <label for="toggle-enabled-switch">Pause background checking</label><button class="guide-link" type="button" data-topic="pause" aria-label="Help for Pause background checking" aria-controls="setting-help" aria-expanded="false">?</button>
           <input id="toggle-enabled-switch" type="checkbox" class="switch">
         </div>
-        <div class="help-pair"><button class="btn" id="repair" hidden>Reconnect push</button><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#reconnect" target="_blank" rel="noopener noreferrer" aria-label="Help for Reconnect push (opens in a new tab)" title="Help for Reconnect push">?</a></div>
+        <div class="help-pair"><button class="btn" id="repair" hidden>Reconnect push</button><button class="guide-link" type="button" data-topic="reconnect" aria-label="Help for Reconnect push" aria-controls="setting-help" aria-expanded="false">?</button></div>
         </div>
       </details>
       <details class="preferences">
@@ -227,7 +227,7 @@
         <div class="preferences-body">
       <section id="push-panel" class="panel">
         <div class="panel-header">
-          <h2>Instant Push (optional)</h2><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#push" target="_blank" rel="noopener noreferrer" aria-label="Help for Instant Push (opens in a new tab)" title="Help for Instant Push">?</a>
+          <h2>Instant Push (optional)</h2><button class="guide-link" type="button" data-topic="push" aria-label="Help for Instant Push" aria-controls="setting-help" aria-expanded="false">?</button>
           <button id="push-toggle-btn" type="button" class="btn-link">Enable</button>
         </div>
         <p id="push-status" class="subtle">An optional service can tell Chrome when your inbox changes.</p>
@@ -235,14 +235,14 @@
           <p class="subtle">Leave this off for regular alerts and sign-in codes. Only fill in these boxes if you set up your own relay using Google Cloud and Cloudflare.</p>
           <p class="subtle">Enabling push sends your Gmail address and browser push subscription to this Worker. The bundled relay stores them for 30 days after each registration. It receives no message content or Gmail access token.</p>
           <details id="relay-config"><summary>Relay address and public key</summary>
-          <div class="help-pair"><input id="push-worker-url" type="url" class="text-input" placeholder="Worker URL (https://...workers.dev)" aria-label="Cloudflare Worker URL"><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#worker-url" target="_blank" rel="noopener noreferrer" aria-label="Help for Worker URL (opens in a new tab)" title="Help for Worker URL">?</a></div>
-          <div class="help-pair"><input id="push-vapid-key" type="text" class="text-input" placeholder="VAPID Public Key" aria-label="VAPID Public Key"><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#vapid-key" target="_blank" rel="noopener noreferrer" aria-label="Help for VAPID Public Key (opens in a new tab)" title="Help for VAPID Public Key">?</a></div>
+          <div class="help-pair"><input id="push-worker-url" type="url" class="text-input" placeholder="Worker URL (https://...workers.dev)" aria-label="Cloudflare Worker URL"><button class="guide-link" type="button" data-topic="worker-url" aria-label="Help for Worker URL" aria-controls="setting-help" aria-expanded="false">?</button></div>
+          <div class="help-pair"><input id="push-vapid-key" type="text" class="text-input" placeholder="VAPID Public Key" aria-label="VAPID Public Key"><button class="guide-link" type="button" data-topic="vapid-key" aria-label="Help for VAPID Public Key" aria-controls="setting-help" aria-expanded="false">?</button></div>
           </details>
-          <div class="help-pair"><input id="push-topic" type="text" class="text-input" placeholder="Pub/Sub Topic (projects/.../topics/...)" aria-label="Pub/Sub Topic"><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#topic" target="_blank" rel="noopener noreferrer" aria-label="Help for Pub/Sub Topic (opens in a new tab)" title="Help for Pub/Sub Topic">?</a></div>
+          <div class="help-pair"><input id="push-topic" type="text" class="text-input" placeholder="Pub/Sub Topic (projects/.../topics/...)" aria-label="Pub/Sub Topic"><button class="guide-link" type="button" data-topic="topic" aria-label="Help for Pub/Sub Topic" aria-controls="setting-help" aria-expanded="false">?</button></div>
         </div>
         <p id="push-error" class="subtle error-text" hidden></p>
       </section>
-        <div class="setting-row"><label for="diagnostics">Local diagnostics</label><a class="guide-link" href="https://arsxd.github.io/gmail-notifier-extension/#diagnostics" target="_blank" rel="noopener noreferrer" aria-label="Help for Local diagnostics (opens in a new tab)" title="Help for Local diagnostics">?</a><button class="btn" id="diagnostics">Check now</button></div>
+        <div class="setting-row"><label for="diagnostics">Local diagnostics</label><button class="guide-link" type="button" data-topic="diagnostics" aria-label="Help for Local diagnostics" aria-controls="setting-help" aria-expanded="false">?</button><button class="btn" id="diagnostics">Check now</button></div>
         <p id="diagnostic-output" class="subtle" role="status"></p>
         </div>
       </details>
@@ -258,6 +258,12 @@
     </div>
   </main>
 
+  <aside id="setting-help" role="dialog" aria-labelledby="help-title" aria-describedby="help-copy" hidden>
+    <strong id="help-title"></strong>
+    <button type="button" aria-label="Close help">×</button>
+    <p id="help-copy"></p>
+    <a target="_blank" rel="noopener noreferrer" aria-label="Read more in the guide (opens in a new tab)">Read more in the guide ↗</a>
+  </aside>
   <script src="popup.js" type="module"></script>
 </body>
 </html>

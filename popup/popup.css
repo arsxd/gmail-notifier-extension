@@ -1002,7 +1002,7 @@ main, #view-inbox { display: flex; flex-direction: column; }
 .setting-row { gap:4px; padding:3px 0; }
 .setting-row > :last-child { flex-shrink:0; }
 .guide-link {
-  display:inline-grid; place-items:center; flex:0 0 24px; height:24px;
+  padding:0; border:0; display:inline-grid; place-items:center; flex:0 0 24px; height:24px;
   color:var(--muted); border-radius:50%; text-decoration:none;
   font:600 11px/1 system-ui,sans-serif; background:transparent;
   position:relative;
@@ -1025,3 +1025,22 @@ main, #view-inbox { display: flex; flex-direction: column; }
 #relay-config summary { font-size:12px; padding:7px 0; }
 #relay-config .help-pair { margin-bottom:6px; }
 #preset-note { margin:0 0 5px; }
+
+.guide-link[aria-expanded="true"] { color:var(--focus); background:var(--accent-soft); }
+#setting-help {
+  position:fixed; z-index:30; width:min(284px, calc(100vw - 16px));
+  max-height:calc(100vh - 16px); overflow:auto; padding:13px 14px;
+  background:var(--bg); color:var(--text); border:1px solid var(--border);
+  border-radius:15px; box-shadow:0 5px 20px #0002,0 1px 4px #0001;
+  font-size:13px; line-height:1.45;
+}
+#setting-help strong { display:block; padding-right:24px; font-weight:650; }
+#setting-help button {
+  position:absolute; right:7px; top:7px; width:28px; height:28px;
+  border:0; border-radius:50%; background:transparent; color:var(--muted); font-size:19px;
+}
+#setting-help button:hover { background:var(--surface-hover); }
+#setting-help p { margin:6px 0 9px; }
+#setting-help a { color:var(--accent); font-weight:550; text-decoration:none; }
+#setting-help a:hover { text-decoration:underline; }
+#setting-help a:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }

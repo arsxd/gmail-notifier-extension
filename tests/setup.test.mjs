@@ -150,9 +150,8 @@ test('account and push help links open distinct guide sections from setup and se
   const {homepage_url:base}=JSON.parse(read('manifest.json'));
   for(const topic of ['accounts','actions','push','delivery']){
     assert.ok(guide.includes('<details id="'+topic+'">'),topic);
-    for(const file of ['setup/index.html','popup/popup.html']){
-      assert.ok(read(file).includes('href="'+base+'#'+topic+'"'),file+' '+topic);
-    }
+    assert.ok(read('setup/index.html').includes('href="'+base+'#'+topic+'"'));
+    assert.ok(read('popup/popup.html').includes('data-topic="'+topic+'"'));
   }
   for(const label of ['Worker URL','VAPID Public Key','Pub/Sub Topic','Watched account','Active interval','Reconnect push']){
     assert.ok(guide.includes(label),label);
@@ -227,22 +226,26 @@ test('README guide links, screenshots and popup setting labels are covered',()=>
   }
 });
 
-test('each Settings help icon has a distinct, named destination outside its control',()=>{
+test('each Settings help button has local text and an exact manual destination',async()=>{
+  const {settingHelp}=await import('../lib/setting-help.js');
   const popup=read('popup/popup.html');
-  const links=[...popup.matchAll(/<a class="guide-link" ([^>]+)>\?<\/a>/g)];
-  const base=JSON.parse(read('manifest.json')).homepage_url;
+  const guide=read('docs/index.html');
+  const buttons=[...popup.matchAll(/<button class="guide-link" ([^>]+)>\?<\/button>/g)];
+  assert.equal(buttons.length,30);
   const destinations=new Set();
-  assert.equal(links.length,30);
-  for(const [,attrs] of links){
-    const url=attrs.match(/href="([^"]+)"/)[1];
-    assert.ok(url.startsWith(base+'#'));
-    assert.match(attrs,/aria-label="Help for .+ \(opens in a new tab\)"/);
-    assert.match(attrs,/target="_blank" rel="noopener noreferrer"/);
-    assert.ok(!destinations.has(url),url);
-    destinations.add(url);
+  for(const [,attrs] of buttons){
+    const topic=attrs.match(/data-topic="([^"]+)"/)[1];
+    assert.match(attrs,/aria-label="Help for .+"/);
+    assert.match(attrs,/aria-controls="setting-help"/);
+    assert.ok(guide.includes('id="'+topic+'"'),topic);
+    assert.ok(settingHelp[topic]?.length > 20 && settingHelp[topic].length <= 180,topic);
+    assert.ok(!destinations.has(topic),topic);
+    destinations.add(topic);
   }
+  assert.equal(destinations.size,Object.keys(settingHelp).length);
+  assert.match(popup,/<a target="_blank" rel="noopener noreferrer" aria-label="Read more in the guide/);
   for(const [,control] of popup.matchAll(/<label for="([^"]+)">/g)){
-    assert.ok(popup.split('<label for="'+control+'">')[1].split('</label>')[1].trimStart().startsWith('<a class="guide-link"'),control);
+    assert.ok(popup.split('<label for="'+control+'">')[1].split('</label>')[1].trimStart().startsWith('<button class="guide-link"'),control);
   }
 });
 
