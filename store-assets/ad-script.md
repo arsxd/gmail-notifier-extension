@@ -6,10 +6,10 @@ A screen-led demo with short captions and sound effects. No narration required. 
 
 | Time | On-screen copy | Action |
 | --- | --- | --- |
-| 0–3 s | **New mail. Same tab.** | Stay on the page the viewer is working on. A Northwind sign-in code arrives, then a calendar invitation. The toolbar dot appears. The first code is visible with no copy confirmation. |
+| 0–3 s | **New mail. Same tab.** | Stay on the page the viewer is working on. A Northwind sign-in code arrives, then a calendar invitation. The toolbar dot appears. The first alert shows “083416 · Northwind” and “Your sign-in code · Copied ✓” with Auto-copy enabled. |
 | 3–6.5 s | **Faster alerts with Instant Push.** | A flight confirmation and a delivery update slide into the stack. Let their icons speak for themselves. Show “Get updates with Gmail tabs closed” and “Optional · Requires relay setup”. |
 | 6.5–10.5 s | **Unread at a glance.** | Zoom into the Chrome toolbar. Show Red Dot and Unread Count as two display choices. Hover over 4 unread to reveal 3 personal and 1 work. |
-| 10.5–14 s | **The Gmail app badge follows your active inbox.** | Show a separate installed-app icon. Switch from the personal inbox to work and change 3 to 1. Label this illustration and keep the supported-desktop and open-app condition visible. |
+| 10.5–14 s | **The Gmail app badge follows your active inbox.** | Show the installed Gmail PWA icon in an illustrated macOS Dock. Switch from the personal inbox to work and change 3 to 1. Label this illustration and keep the supported-desktop and open-app condition visible. |
 | 14–20 s | **Waiting for a code?** → **Turn on Auto-copy.** | Reveal six empty sign-in fields. Open Settings → Codes & privacy and turn on Auto-copy OTP to clipboard. Show “Off by default. Replaces what you last copied.” |
 | 20–27.5 s | **Code received. Already copied.** → **Just paste.** → **Same tab. You’re in.** | Show the eligible code and Copied ✓ with no redundant Copy button. Press Ctrl+V or Command+V. The six digits appear. The user clicks Verify. |
 | 27.5–31.3 s | **Two inboxes. One envelope.** | Show work and personal inboxes, grouped replies and the Important filter. Move to Codes. |

@@ -10,11 +10,11 @@
 
 | [Copy sign-in codes](https://arsxd.github.io/gmail-notifier-extension/#codes) | [Switch inboxes](https://arsxd.github.io/gmail-notifier-extension/#accounts) |
 | --- | --- |
-| ![Codes tab and a simulated private alert](docs/codes.png) | ![Two selected mailboxes](docs/accounts.png) |
+| ![Auto-copy confirmation and pasted sign-in code](docs/codes.png) | ![Two inboxes and a simulated Gmail Dock count for the active account](docs/accounts.png) |
 | [Preview and archive](https://arsxd.github.io/gmail-notifier-extension/#actions) | [Choose your alerts](https://arsxd.github.io/gmail-notifier-extension/#features) |
-| ![Inline message preview](docs/actions.png) | ![Notification preferences](docs/preferences.png) |
+| ![Inline message preview](docs/actions.png) | ![Delivery alert and notification preferences](docs/preferences.png) |
 
-*Version 1.2.3 uses fictional mail in these Chrome screenshots. Desktop banners and app badges in the tour are illustrations. Appearance and available actions vary by device.*
+*Version 1.2.3 uses fictional mail in these Chrome screenshots. Desktop banners, the Dock and the sign-in form are illustrations. Appearance and available actions vary by device.*
 
 ## Start with one inbox
 

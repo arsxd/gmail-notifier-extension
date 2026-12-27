@@ -85,6 +85,71 @@ async function loadBadges(){
   banners[scene]={...opts,art:await loadImage(url)};
  }
 }
+async function loadDockIcons(){
+ const resources='/Contents/Resources/';
+ const paths={
+   gmail:os.homedir()+'/Applications/Chrome Apps.localized/Gmail.app'+resources+'app.icns',
+   finder:'/System/Library/CoreServices/Finder.app'+resources+'Finder.icns',
+   notes:'/System/Applications/Notes.app'+resources+'AppIcon.icns',
+   messages:'/System/Applications/Messages.app'+resources+'AppIcon.icns'
+ };
+ for(const [name,path] of Object.entries(paths)){
+   const out=dir+'/'+name+'.png';
+   require('node:child_process').execFileSync('sips',['-s','format','png','-Z','256',path,'--out',out]);
+   shots[name]=await loadImage(out);
+ }
+}
+function dock(unread,pulse=0){
+ const glass=c.createLinearGradient(0,-84,0,84);
+ glass.addColorStop(0,'#ffffffcc');glass.addColorStop(1,'#ced9edbf');
+ c.save();c.shadowColor='#25376432';c.shadowBlur=30;c.shadowOffsetY=12;
+ box(-395,-83,790,166,44,glass,'#ffffffee',2);c.restore();
+ for(const [i,name] of ['finder','chrome','gmail','messages','notes'].entries()){
+   const x=(i-2)*152,s=name==='gmail'?148:142;
+   c.drawImage(shots[name],x-s/2,-8-s/2,s,s);
+   if(i<3)circle(x,66,4.2,'#34363c');
+ }
+ group(53,-58,1+.12*pulse,1,()=>{
+   circle(0,0,26,'#ff383c');
+   text(String(unread),0,0,32,white,600);
+ });
+}
+function storeShots(){
+ canvas.width=1280;canvas.height=800;
+ function base(dark,heading,lines){
+   c.resetTransform();c.fillStyle=dark?'#172336':'#eff4fb';c.fillRect(0,0,1280,800);
+   const fg=dark?white:'#17263d';
+   icon(105,147,60);text('Heads Up for Gmail',151,147,28,fg,700,'left');
+   heading.forEach((v,i)=>text(v,76,253+i*72,67,fg,700,'left'));
+   lines.forEach((v,i)=>text(v,78,420+i*37,27,dark?'#c6d4eb':'#435470',500,'left'));
+ }
+ function write(name){
+   // Chrome Web Store accepts RGB screenshots without an alpha channel.
+   require('node:child_process').execFileSync('ffmpeg',['-v','error','-y','-i','pipe:0','-pix_fmt','rgb24','-frames:v','1','store-assets/'+name+'.png'],{input:canvas.toBuffer('image/png')});
+ }
+ base(true,['Auto-copy on.','Just paste.'],['Turn on Auto-copy for sign-in codes.','When you see Copied ✓, paste the','code where you requested it.']);
+ text('Off by default. Replaces your clipboard.',78,620,22,'#bdcfe6',500,'left');
+ group(917,234,.98,1,()=>banner('copied'));
+ card(638,344,558,268,28);
+ text('Enter your sign-in code',917,403,31,ink,700);
+ for(const [i,digit] of [...'083416'].entries()){
+   const x=917+(i-2.5)*78;box(x-33,453,66,88,14,pale,'#c8dafc',2);
+   text(digit,x,497,43,blue,600);
+ }
+ text('Simulated alert and sign-in page',917,668,20,'#c6d4eb');
+ write('02-codes');
+ base(false,['Two inboxes.','One toolbar.'],['See all 7 unread messages in Chrome.','The Gmail app badge shows 5 for','the open inbox, alex@example.com.']);
+ group(335,616,.66,1,()=>dock(5));
+ text('Illustrated Dock · Requires an open, installed Gmail app',77,723,19,slate,500,'left');
+ popup('multi',950,400,482,1);
+ write('03-accounts');
+ base(false,['New mail.','Your rules.'],['Choose which messages interrupt you.','Get alerts for codes only, hide details','or snooze notifications.']);
+ group(348,606,.93,1,()=>banner('delivery'));
+ text('Simulated alert · Appearance varies by device',78,720,19,slate,500,'left');
+ popup('controls',950,400,450,1);
+ write('05-alerts');
+}
+
 function banner(kind,showOptions=false){
  const item=banners[kind];
  c.save();
@@ -127,7 +192,7 @@ function opening(){
    const stack=times.slice(i+1).reduce((sum,a)=>sum+ease(a,.48),0);
    const leave=ease(6.31+.09*i,.55);
    group(937+(1-enter)*670+leave*640,191+stack*163,.99-stack*.03,enter*(1-leave)*(1-ease(times[i+3]??99,.35)),()=>{
-    banner(samples[i][0]);
+    banner(i===0?'copied':samples[i][0]);
    });
   });
   const arrival=spring(.64,.6),count=ease(7.97,.42);
@@ -160,14 +225,8 @@ function opening(){
     text('work@example.com: 1',0,28,18,white)
   });
   group(640,353+35*(1-app),1,app,()=>{
-    // An illustrative app badge. The red counter is drawn by the OS in use.
-    card(-92,-85,184,170,38);
-    box(-56,-36,112,78,10,'#eef3fa','#516786',5);
-    c.beginPath();c.moveTo(-53,-30);c.lineTo(0,9);c.lineTo(53,-30);
-    c.strokeStyle='#516786';c.lineWidth=6;c.stroke();
     const switchAccount=ease(11.88,.38);
-    circle(77,-70,33+5*Math.sin(switchAccount*Math.PI),'#d93025');
-    text(switchAccount<.5?'3':'1',77,-69,35,white,700);
+    dock(switchAccount<.5?3:1,Math.sin(switchAccount*Math.PI));
     text(switchAccount<.5?'alex@example.com':'work@example.com',0,140,32,blue,600);
     text('The Gmail app badge follows your active inbox.',0,204,32,ink,600);
     text('Illustration · Keep the installed app open on supported desktops.',0,262,22,slate);
@@ -360,8 +419,10 @@ function foley(){
 }
 (async()=>{
  await loadBadges();
+ await loadDockIcons();
  for(const key of ['multi','codes','actions','controls'])shots[key]=await loadImage('scripts/ad/'+key+'.png');
  logo=await loadImage(Buffer.from(fs.readFileSync('icons/mail.svg','utf8').replace('<svg ','<svg width="500" height="500" ')));
+ if(process.argv.includes('--store')){storeShots();return}
  if(process.argv.includes('--proof')){
  const sheet=createCanvas(1440,1620),ctx=sheet.getContext('2d');
  [1,3,5.8,7.68,9.65,12.9,15,18.5,22.3,24.4,29.9,32.1,35.6,38.8,42.2,44.9,47.6,53].forEach((v,i)=>{render(v);ctx.drawImage(canvas,i%3*480,Math.floor(i/3)*270,480,270)});
@@ -376,6 +437,6 @@ function foley(){
  ff.stdin.end();if((await once(ff,'close'))[0])throw Error('encode failed');
  fs.copyFileSync(dir+'/ad.mp4','store-assets/gmail-notifier-demo.mp4');
  fs.copyFileSync(dir+'/ad.mp4','docs/gmail-notifier-demo.mp4');
- require('node:child_process').execFileSync('ffmpeg',['-v','error','-ss','22.3','-i',dir+'/ad.mp4','-vf','scale=960:540','-frames:v','1','-y','docs/auto-copy.jpg']);
+ require('node:child_process').execFileSync('ffmpeg',['-v','error','-ss','2.85','-i',dir+'/ad.mp4','-vf','scale=960:540','-frames:v','1','-y','docs/auto-copy.jpg']);
  console.log(dir);
 })()
