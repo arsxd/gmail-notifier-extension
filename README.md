@@ -29,13 +29,13 @@ Basic alerts and manual code copying work with your signed-in Gmail session. [Ad
 
 ## Get codes ready to paste
 
-Choose **Automatically copy new sign-in codes** in the setup assistant or open the blue envelope → **Settings → Codes & privacy → Auto-copy OTP to clipboard**. This is off by default because a new code replaces whatever you copied last. Changing your alert preset preserves this choice in 1.2.4.
+Choose **Auto-copy sign-in codes** in the setup assistant or open the blue envelope → **Settings → Codes & privacy → Auto-copy OTP to clipboard**. This is off by default because a new code replaces whatever you copied last. Changing your alert preset preserves this choice in 1.2.4.
 
 Turn **Show OTP codes in banners** off to hide the digits. You can still paste the code on the site where you requested it. [See how clipboard cleanup works](https://arsxd.github.io/gmail-notifier-extension/#clear-clipboard).
 
 ## Choose a starting point
 
-Use the welcome page or **Settings → Notifications → Alert preset**. Open **Practice copying a code** on the welcome page and choose **Simulate pasting 083 416** to try a fictional code without changing your clipboard. The [public demo](https://arsxd.github.io/gmail-notifier-extension/#demo) leaves the clipboard alone.
+Use the welcome page or **Settings → Notifications → Alert preset**. Click **083 416** in the example on the welcome page to try a fictional code without changing your clipboard. The [public demo](https://arsxd.github.io/gmail-notifier-extension/#demo) leaves the clipboard alone.
 
 | Preset | Best for | What happens |
 | --- | --- | --- |
@@ -103,7 +103,7 @@ If a shortcut is unavailable, assign it in `chrome://extensions/shortcuts`. [See
 
 ### Can I connect Gmail?
 
-Basic alerts, code detection and copying work with your signed-in Gmail session. Google authorization for changing mail and setting up push is currently limited to approved test accounts. The shared test project uses different branding. If you see an unfamiliar app or warning, cancel and use basic alerts. If Google blocks access, skip **Connect Gmail** and continue with regular alerts.
+Basic alerts, code detection and copying work with your signed-in Gmail session. The Store package uses a dedicated Heads Up for Gmail project. Google verification is incomplete. Older builds and development copies may use different branding. If you see an unfamiliar app or warning, cancel and use basic alerts. If Google blocks access, skip **Connect Gmail** and continue with regular alerts.
 
 ### Do I need push?
 

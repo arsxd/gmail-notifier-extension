@@ -1,76 +1,102 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Welcome to Heads Up for Gmail</title>
-<link rel="icon" href="../icons/mail.svg"><link rel="stylesheet" href="setup.css"><script src="setup.js" type="module"></script>
-</head><body><main>
-<header><span class="brand"><img src="../icons/mail.svg" alt="" width="36" height="36"> Heads Up for Gmail</span>
-<a href="https://arsxd.github.io/gmail-notifier-extension/#start" target="_blank" rel="noopener noreferrer">Setup guide ↗</a></header>
-<div class="layout">
-<aside>
-<h1>Find your blue envelope.</h1>
-<p>Look to the <strong>right of the address bar</strong>. Click the envelope there to see unread mail and sign-in codes.</p>
-<div class="toolbar" aria-hidden="true"><span>Gmail</span><img src="../icons/mail.svg" alt="" width="28" height="28"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h5a3 3 0 1 1 6 0h4v5a3 3 0 1 1 0 6v4h-5a3 3 0 1 0-6 0H4v-5a3 3 0 1 0 0-6Z"/></svg></div>
-<p id="pin-status" role="status">If it’s missing, click the puzzle piece, then the pin beside <strong>Heads Up for Gmail</strong>.</p>
-<p class="small">To return here, click the envelope → Settings → Setup assistant.</p>
-<details class="practice"><summary>Practice copying a code</summary>
-<div class="sample">
-<b>Northwind · Your sign-in code</b>
-<p id="sample-note" role="status">Try a fictional code here. Your clipboard stays unchanged.</p>
-<button id="sample" type="button" aria-describedby="sample-note">Simulate pasting 083 416</button>
-<label for="practice-code">Sample sign-in field</label>
-<input id="practice-code" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="6 digits">
-<p id="practice-result" role="status"></p>
-</div></details>
-<details><summary>What can the extension access?</summary>
-<p>Heads Up for Gmail reads unread mail in your signed-in Gmail accounts to find codes and show alerts. Recent mail is stored in Chrome. Copying writes to your clipboard. Auto-copy and clipboard cleanup are off by default.</p>
-<p>For alerts and codes, skip Connect Gmail and Instant Push. Connect Gmail lets the extension read and change mail. Instant Push shares your address and browser subscription with a relay.</p>
-<p>Heads Up is open source. It detects codes and categorizes mail on your device.</p>
-<a href="https://github.com/arsxd/gmail-notifier-extension" target="_blank" rel="noopener noreferrer">View source on GitHub ↗</a> · <a href="https://arsxd.github.io/gmail-notifier-extension/privacy.html" target="_blank" rel="noopener noreferrer">Privacy policy ↗</a>
-</details>
-</aside>
-<section aria-label="Setup" id="steps">
-<h2>1. Check your Gmail address</h2>
-<p id="mail-status" role="status">Checking your inbox…</p>
-<div class="actions"><a id="open-mail" target="_blank" rel="noopener noreferrer" href="https://mail.google.com/">Open Gmail ↗</a><button id="check" type="button">Check again</button></div>
-<p class="small">If Gmail was already open, reload that tab once. <a href="../popup/popup.html#accounts" target="_blank" rel="noopener noreferrer">Choose another inbox ↗</a></p>
-<h2>2. What should alert you?</h2>
-<label for="preset">Alert preset</label>
-<select id="preset" disabled aria-describedby="preset-status">
-<option value="custom" disabled>Custom</option>
-<option value="balanced">Balanced · Recommended</option>
-<option value="quiet">Quiet</option><option value="private">Private</option><option value="codes">Codes only</option>
-</select>
-<p id="preset-status" role="status">Checking your preferences…</p>
-<p class="small">Choosing a preset changes mail filters, sound, banner and code visibility. Auto-copy stays as you set it. <a href="https://arsxd.github.io/gmail-notifier-extension/#presets" target="_blank" rel="noopener noreferrer">Compare presets ↗</a></p>
-<label class="opt"><input type="checkbox" id="auto-copy" disabled>Automatically copy new sign-in codes</label>
-<p class="small" id="copy-note">Optional. Each eligible code replaces your clipboard. Paste only where you requested it.</p>
-<p id="save-status" role="status"></p>
-<h2>3. Try a desktop alert</h2>
-<p id="permission">Checking notification access…</p>
-<button id="test" type="button">Send test notification</button>
-<p id="test-status" role="status"></p>
-<div class="actions"><button id="confirm" hidden type="button">I saw the alert</button>
-<a id="help" hidden target="_blank" rel="noopener noreferrer" href="https://arsxd.github.io/gmail-notifier-extension/#missing">I didn’t see it ↗</a></div>
-</section>
-<section id="finish" hidden aria-labelledby="done">
-<h2 id="done" tabindex="-1">You’re ready for new mail.</h2>
-<p>You confirmed the test banner. Keep Chrome running. To check real delivery, leave a new message unread and watch for its alert.</p>
-<p>Click the blue envelope <img src="../icons/icon-48.png" alt="" width="20" height="20"> to see your mail.</p>
-<p id="keys"></p>
-<p id="ready-summary"></p>
-<div class="actions"><button id="restart" type="button">Review settings</button><button id="close" type="button">Done</button></div>
-</section>
-</div>
-<details class="extras"><summary>More options · Skip these for everyday alerts and codes</summary>
-<p><a href="../popup/popup.html#appearance" target="_blank" rel="noopener">Show unread counts ↗</a> Choose a toolbar count or check the badge on the installed Gmail app.</p>
-<p><a href="../popup/popup.html#actions" target="_blank" rel="noopener">Preview and archive mail ↗</a> For approved test accounts. Connect Gmail to allow Heads Up to read and change mail.</p>
-<p><a href="../popup/popup.html#delivery" target="_blank" rel="noopener">Check delivery settings ↗</a> Chrome can check with Gmail tabs closed. An open Gmail tab can help detect changes sooner.</p>
-<p><a href="../popup/popup.html#push" target="_blank" rel="noopener">Instant Push for relay owners ↗</a> Requires a Gmail connection and your own Google Cloud and Cloudflare setup.</p>
-<nav class="actions" aria-label="Step-by-step guides"><strong>How to</strong>
-<a href="https://arsxd.github.io/gmail-notifier-extension/#accounts" target="_blank" rel="noopener">Add accounts ↗</a>
-<a href="https://arsxd.github.io/gmail-notifier-extension/#actions" target="_blank" rel="noopener">Connect Gmail ↗</a>
-<a href="https://arsxd.github.io/gmail-notifier-extension/#delivery" target="_blank" rel="noopener">Check delivery ↗</a>
-<a href="https://arsxd.github.io/gmail-notifier-extension/#push" target="_blank" rel="noopener">Set up a relay ↗</a></nav>
-</details>
-</main></body></html>
+<link rel="icon" href="../icons/mail.svg">
+<link rel="stylesheet" href="setup.css">
+<script src="setup.js" type="module"></script>
+</head>
+<body>
+<header>
+  <strong><img src="../icons/mail.svg" width="32" height="32" alt="">Heads Up for Gmail</strong>
+  <a href="https://arsxd.github.io/gmail-notifier-extension/#start" target="_blank" rel="noopener">Setup guide ↗</a>
+</header>
+<main>
+  <div class="workspace">
+    <section id="steps" aria-labelledby="welcome">
+      <h1 id="welcome">Try your first alert</h1>
+      <p id="permission">Checking notification access…</p>
+      <div class="mailbox">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM4 7l8 6 8-6"/></svg>
+        <div><b id="mail-label">Your inbox</b><p id="mail-status" role="status">Checking Gmail…</p></div>
+        <a href="../popup/popup.html#accounts" target="_blank" rel="noopener" aria-label="Change inbox">Change</a>
+      </div>
+      <div class="actions">
+        <a id="open-mail" class="primary" hidden target="_blank" rel="noopener" href="https://mail.google.com/">Open Gmail ↗</a>
+        <button id="check" hidden>Check again</button>
+      </div>
+      <div id="choices" hidden>
+        <div class="row">
+          <label for="preset">Mail alerts</label>
+          <select id="preset" aria-describedby="preset-status" disabled>
+            <option value="custom" disabled>Custom</option>
+            <option value="balanced">Balanced</option>
+            <option value="quiet">Quiet</option>
+            <option value="private">Private</option>
+            <option value="codes">Codes only</option>
+          </select>
+        </div>
+        <p class="note" id="preset-status"></p>
+        <label class="row" for="auto-copy">Auto-copy sign-in codes
+          <input type="checkbox" role="switch" id="auto-copy" aria-describedby="copy-note" disabled>
+        </label>
+        <p class="note" id="copy-note">Optional. New codes replace what you last copied.</p>
+        <p id="save-status" role="status"></p>
+      </div>
+      <div id="trial" hidden>
+        <p id="test-status" role="status"></p>
+        <button id="confirm" class="primary" hidden>I saw the alert</button>
+        <button id="test" class="primary">Send test notification</button>
+        <a id="help" hidden target="_blank" rel="noopener" href="https://arsxd.github.io/gmail-notifier-extension/#missing">I didn’t see it ↗</a>
+      </div>
+    </section>
+    <section id="finish" hidden aria-labelledby="done">
+      <h1 id="done" tabindex="-1">You’re all set</h1>
+      <p id="ready-summary"></p>
+      <p>Keep Chrome running. You can close Gmail and still get alerts.</p>
+      <h2>Find your mail anytime</h2>
+      <p>Click the blue envelope in Chrome to see unread mail and copy a recent code.</p>
+      <p class="note" id="keys"></p>
+      <div class="actions"><button id="close" class="primary">Done</button><button id="restart">Review settings</button></div>
+    </section>
+  </div>
+  <aside aria-label="Practice with a sample code">
+    <div class="demo">
+      <div class="toolbar" aria-hidden="true">
+        <span></span><img src="../icons/mail.svg" width="22" height="22" alt="">
+        <svg viewBox="0 0 24 24"><path d="M4 5h5a3 3 0 1 1 6 0h4v5a3 3 0 1 1 0 6v4h-5a3 3 0 1 0-6 0H4v-5a3 3 0 1 0 0-6Z"/></svg>
+        <svg viewBox="0 0 24 24"><path stroke-width="3.5" d="M12 5v.1M12 12v.1M12 19v.1"/></svg>
+      </div>
+      <div class="alert">
+        <div><img src="../icons/mail.svg" width="36" height="36" alt=""><strong>Heads Up for Gmail</strong><small>Example</small></div>
+        <p>Your sign-in code</p>
+        <button id="sample" aria-label="Try pasting sample code 083416" aria-describedby="practice-result">
+          083 416 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="3"/><path d="M5 16a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2"/></svg>
+        </button>
+      </div>
+      <input id="practice-code" aria-label="Simulated code entry" readonly placeholder="— — — — — —">
+      <p id="practice-result" role="status">Click the code to try it here.<br>Your clipboard stays unchanged.</p>
+    </div>
+    <p id="pin-status">To pin the envelope, click the puzzle piece in Chrome, then the pin beside Heads Up for Gmail.</p>
+  </aside>
+</main>
+<footer>
+  <details><summary>Privacy &amp; permissions</summary>
+    <p>Heads Up reads unread Gmail messages to find codes and show alerts. Recent mail stays in Chrome. Basic alerts work without extra Google access.</p>
+    <a href="https://arsxd.github.io/gmail-notifier-extension/privacy.html" target="_blank" rel="noopener">Privacy policy ↗</a>
+    <a href="https://github.com/arsxd/gmail-notifier-extension" target="_blank" rel="noopener">View source ↗</a>
+  </details>
+  <details><summary>More options</summary>
+    <p>Open a setting or use its guide. You can skip these for everyday alerts.</p>
+    <nav aria-label="More options">
+      <a href="../popup/popup.html#accounts" target="_blank" rel="noopener">Add an inbox</a><a href="https://arsxd.github.io/gmail-notifier-extension/#accounts" target="_blank" rel="noopener">Accounts guide ↗</a>
+      <a href="../popup/popup.html#appearance" target="_blank" rel="noopener">Show unread counts</a><a href="https://arsxd.github.io/gmail-notifier-extension/#pwa-badge" target="_blank" rel="noopener">App badge guide ↗</a>
+      <a href="../popup/popup.html#actions" target="_blank" rel="noopener">Preview and archive</a><a href="https://arsxd.github.io/gmail-notifier-extension/#actions" target="_blank" rel="noopener">Connect Gmail ↗</a>
+      <a href="../popup/popup.html#delivery" target="_blank" rel="noopener">Check frequency</a><a href="https://arsxd.github.io/gmail-notifier-extension/#delivery" target="_blank" rel="noopener">Delivery guide ↗</a>
+      <a href="../popup/popup.html#push" target="_blank" rel="noopener">Instant Push</a><a href="https://arsxd.github.io/gmail-notifier-extension/#push" target="_blank" rel="noopener">Private relay guide ↗</a>
+    </nav>
+  </details>
+</footer>
+</body></html>

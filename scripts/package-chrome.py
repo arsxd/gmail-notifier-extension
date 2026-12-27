@@ -6,7 +6,7 @@ from hashlib import sha256
 
 # Chrome assigns unpacked IDs from the absolute directory. Never replace the
 # client in the source tree used by the already connected developer profile.
-STORE_CLIENT = "647707492118-sh4aipqasft8n5gut79t6an90dfsc30a.apps.googleusercontent.com"
+STORE_CLIENT = "1044608544435-qoqncoj8vp65otn0s2nht8j4ia5s1fuf.apps.googleusercontent.com"
 LOCAL_CLIENTS = {
     "mmmolomldacmhaggpjdoogcgnapejchh": "647707492118-jvr8uccqk3qu6kuq7punv86bc96pgu0o.apps.googleusercontent.com"
 }

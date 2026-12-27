@@ -1149,7 +1149,7 @@ function renderApiStatus(apiStatus) {
     gmailApiBtn.dataset.state = 'connected';
     gmailApiIdEl.hidden = true;
   } else {
-    gmailApiStatusEl.textContent = 'Test accounts only. Allow Heads Up to read and change mail for previews, archiving and Instant Push. Alerts and codes work without this permission.';
+    gmailApiStatusEl.textContent = 'Optional. Google access lets you preview and organize mail. Skip this if you only need alerts and codes. Cancel if Google shows an unverified app warning.';
     gmailApiBtn.textContent = 'Connect Gmail';
     gmailApiBtn.dataset.state = 'disconnected';
     gmailApiIdEl.hidden = true;

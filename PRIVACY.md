@@ -4,6 +4,8 @@
 
 [Read the published Chrome privacy policy](https://arsxd.github.io/gmail-notifier-extension/privacy.html). The public source is [docs/privacy.html](docs/privacy.html).
 
+Heads Up for Gmail’s use and transfer of information received from Google APIs will adhere to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
+
 ## Information We Access
 - **Gmail Unread Feed & Message Metadata:** When you enable checking for one or more Gmail accounts signed into your browser, the extension retrieves your unread message list (sender, subject, snippet, timestamp, and message link) directly from Google (`mail.google.com`).
 - **Optional Google Account Authorization (OAuth):** If you choose to connect your Google account for quick actions (**Mark as read**, **Archive**, **Message preview**, or full **OTP extraction**), the extension requests an OAuth token via Chrome's built-in identity flow (`gmail.modify` scope) solely to communicate directly with Google's Gmail API (`gmail.googleapis.com`).

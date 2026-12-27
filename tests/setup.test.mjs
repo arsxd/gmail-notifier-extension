@@ -345,3 +345,23 @@ test('practice stays local, reload restores confirmation and restart clears it',
   assert.equal(data.get('alert-test'),'');
   assert.deepEqual(last.calls,['CHECK_NOW']);
 });
+
+test('welcome prioritizes signing in, then the alert, then confirmation',async()=>{
+  const {elements,state}=await setup();
+  assert.equal(elements.trial.hidden,true);
+  assert.equal(elements.choices.hidden,true);
+  state.accountStates[0]={status:'ok',accountLabel:'demo@example.invalid'};
+  await elements.check.click();
+  assert.equal(elements.trial.hidden,false);
+  assert.equal(elements.choices.hidden,false);
+  await elements.test.click();
+  assert.equal(elements.test.textContent,'Send again');
+  elements.confirm.click();
+  assert.equal(elements.finish.hidden,false);
+  elements.restart.click();
+  assert.equal(elements.test.textContent,'Send test notification');
+  state.settings.enabled=false;
+  await elements.check.click();
+  assert.equal(elements.trial.hidden,true);
+  assert.equal(elements['open-mail'].hidden,true);
+});
