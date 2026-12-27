@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gmail Notifier — Alerts &amp; OTP Copy for Chrome</title>
 <meta name="description" content="Practice installing Gmail Notifier, adding accounts, connecting Gmail and setting up Instant Push in Chrome. No sign-in needed to try the guide.">
-<link rel="icon" href="mail.svg"><link rel="stylesheet" href="guide.css?v=37"><script defer src="guide.js?v=37"></script>
+<link rel="icon" href="mail.svg"><link rel="stylesheet" href="guide.css?v=49"><script defer src="guide.js?v=37"></script>
 </head>
 <body>
 <a class="skip" href="#start">Skip to setup</a>
@@ -33,15 +33,15 @@
 <div class="hero wrap">
 <div class="pitch">
 <h1>Your inbox, without switching tabs.</h1>
-<p>Check multiple Gmail accounts, get new mail alerts and copy sign-in codes right from Chrome.</p>
+<p>Turn on Auto-copy to paste sign-in codes without opening Gmail. Check multiple inboxes and get new mail alerts in Chrome.</p>
 <div class="cta"><a href="#start">Get started</a><a href="#demo">Try an alert</a></div>
-<p class="trust">Auto-copy is optional. It replaces what you last copied.</p>
+<p class="trust">Auto-copy starts off. Turning it on lets new codes replace what you last copied.</p>
 </div>
 <figure class="film" id="watch">
-<div class="player"><video controls playsinline preload="none" poster="auto-copy.jpg?v=46" width="1920" height="1080" aria-label="Gmail Notifier product tour" src="gmail-notifier-demo.mp4?v=48"></video>
-<button type="button" id="play-film" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l13 8-13 8z"/></svg>Play tour · 46s</button>
+<div class="player"><video controls playsinline preload="none" poster="auto-copy.jpg?v=49" width="1920" height="1080" aria-label="Gmail Notifier product tour" src="gmail-notifier-demo.mp4?v=49"></video>
 </div>
-<figcaption>Want faster alerts? <a href="#push">See how Instant Push works</a></figcaption>
+<figcaption><button type="button" id="play-film" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l13 8-13 8z"/></svg>Play tour · 46s</button>
+<a href="#push">Faster alerts with Instant Push</a></figcaption>
 </figure>
 </div>
 <nav class="benefits wrap" aria-label="Explore features">
@@ -169,7 +169,7 @@
 </section>
 <section class="wrap topics practice" id="demo">
 <div><h2>Try a notification</h2>
-<p>Pick an example and try its buttons. Your inbox and clipboard stay untouched.</p>
+<p>Try the buttons with sample mail. Your computer may show them in a menu or hide them. This demo leaves your inbox and clipboard alone.</p>
 <details><summary>How can I get alerts sooner?</summary>
 <p>Keep Chrome running. With <a href="#push">Instant Push</a>, Gmail can tell Chrome to check sooner even when Gmail tabs are closed. This preview needs a private server and access to the extension’s Google Cloud project.</p>
 <p>For an easier option, keep your Gmail inbox open in another tab. With Gmail closed and push off, the default is a <a href="#backup">scheduled check every minute</a>. Delivery times vary.</p>
@@ -339,7 +339,7 @@
 <dt id="sender-only">Sender only (hide subjects in banners)</dt><dd>Show the sender and “New message” instead of the subject, preview and code. With several accounts, your mailbox address may still appear.</dd>
 <dt id="test-alert">Send test notification</dt><dd>Check whether “Gmail Notifier test” appears. This doesn’t send mail or check push. <a href="#missing">Troubleshoot the test</a>.</dd>
 </dl>
-<p>When recognized, security alerts, calendar invites, deliveries, travel, receipts, renewals, refunds and statements get category labels. Transaction alerts can show an amount. Use <strong>Sender only</strong> to keep those details off your screen.</p>
+<p>Gmail Notifier looks for phrases in the subject and preview. For example, “boarding pass” can add a Travel label. It can miss a label or pick the wrong one. Transaction alerts can show an amount. Use <strong>Sender only</strong> to keep those details off your screen.</p>
 <p>For regular mail, supported banners offer <strong>Mute Sender</strong> and <strong>Mute Alerts 1h</strong>. Connected mailboxes offer <strong>Mark as Read</strong> and <strong>Archive</strong>. For detected codes, use <strong>Copy</strong> and either <strong>Open</strong> or <strong>Mark as Read</strong>. If your computer hides the buttons, use the popup.</p>
 </details>
 <details id="diagnostics"><summary><svg><use href="#check"/></svg>Understand Local diagnostics</summary>
