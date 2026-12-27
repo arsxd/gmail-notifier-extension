@@ -35,3 +35,30 @@ test('recognized alerts draw a symbol over the background, including travel and 
   }
   assert.equal(await createSmartBadgeUrl('unknown'),null);
 });
+
+test('common alert wording and similar personal messages',()=>{
+  for (const [subject,kind] of [
+    ['Your parcel has been delivered','delivery'],
+    ['Your package has been delivered','delivery'],
+    ['Your shipment arrives today','delivery'],
+    ['Team arriving today','default'],
+    ['Your flight to Kochi is confirmed','travel'],
+    ['Your hotel reservation is confirmed','travel'],
+    ['Your flight is confirmed','travel'],
+    ['Invitation: Friday review','calendar'],
+    ['Friday review','default'],
+    ['New sign-in on your account','security'],
+    ['Your sign-in code for flight booking is 083416','otp']
+  ]) assert.equal(classifyEmail(subject,'').kind,kind,subject);
+});
+
+test('the first alert says Copied only on success and keeps manual fallback on failure',async()=>{
+  const {buildEmailNotificationOptions}=await import('../lib/notification.js');
+  const entry={authorName:'Northwind',title:'Your sign-in code',summary:'Your OTP is 083416.'};
+  const show=copiedOk=>buildEmailNotificationOptions(entry,'',false,{copiedOk,showOtpInBanner:true});
+  assert.equal(show(true).title,'083416 · Northwind');
+  assert.equal(show(true).message,'Your sign-in code · Copied ✓');
+  assert.deepEqual(show(true).buttons,[{title:'Open'}]);
+  assert.equal(show(false).message,'Your sign-in code');
+  assert.equal(show(false).buttons[0].title,'Copy 083416');
+});

@@ -6,7 +6,7 @@
 
 [![Gmail Notifier inbox with a pinned verification code and grouped messages beside simulated desktop banners for copying a code and archiving mail](https://arsxd.github.io/gmail-notifier-extension/overview.png)](https://arsxd.github.io/gmail-notifier-extension/#demo)
 
-*Version 1.2.1 preview with fictional messages. The popup is rendered in Chrome. The two desktop alerts are illustrations. Your operating system controls their appearance and may hide action buttons.*
+*Version 1.2.1 preview with fictional messages. The popup is rendered in Chrome. The desktop alerts and video banners are simulations. Your operating system controls their appearance and may hide action buttons.*
 
 > **Which version do I have?** Check Gmail Notifier in `chrome://extensions`. The screenshots and settings below cover the 1.2.1 preview. The 1.0.0 source has a two-tab popup and defaults to 30-second checks. If you see Inbox and Settings, use the older controls in Settings. The preview adds All, Codes, Important and a new setup assistant.
 
@@ -53,7 +53,7 @@ The red dot on the blue envelope means you have unread mail. Prefer a number? Ch
 | Auto-copy succeeded | **Copied ✓** means you can paste. The remaining button opens the email or marks it as read if connected. |
 | Manual copy or Auto-copy failed | Copy the detected code. The second button opens the email or marks it as read for a connected mailbox. |
 | Hidden code | Copy Code keeps the digits out of the banner. Sender only also hides the subject and removes the copy button. |
-| Recognized mail | Security, delivery, travel, invite, receipt, refund, renewal and statement labels help distinguish messages. Transaction alerts can show an amount. |
+| Recognized mail | Security, delivery, travel, invite, receipt, refund, renewal and statement labels help distinguish messages. Transaction alerts can show an amount. Labels use keywords in the subject and preview, so some messages may be missed or mislabelled. |
 
 [Try the alert examples](https://arsxd.github.io/gmail-notifier-extension/#demo) and preview the extra buttons available with permission to change mail. Nothing is sent or copied.
 
@@ -155,6 +155,7 @@ Edit `docs/` and preview it with `python3 -m http.server 8000 --bind 127.0.0.1 -
 │   ├── avatar.js              # OffscreenCanvas sender avatars, OTP badges & toolbar icon
 │   ├── gmail-api.js           # Gmail REST API helpers (Mark Read, Archive, Preview, Watch)
 │   ├── inbox.js               # Grouping, expiry and code pinning
+│   ├── notification.js        # Shared banner text and actions for Chrome and the tour
 │   ├── push-health.js         # Watch status and fallback interval
 │   ├── settings.js            # Shared defaults
 │   └── otp.js                 # OTP extraction & email category classification

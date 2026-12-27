@@ -172,10 +172,7 @@ test('toolbar artwork and packaged icons stay aligned',async()=>{
 });
 
 test('demo matches the extension banner text and actions for both authorization states',async()=>{
-  const {classifyEmail}=await import('../lib/otp.js');
-  const background=read('background.js');
-  const build=vm.runInNewContext(background.slice(background.indexOf('function formatNotificationMessage('),
-    background.indexOf('async function resolveEntryWithOtpFallback('))+'\nbuildEmailNotificationOptions',{classifyEmail});
+  const {buildEmailNotificationOptions:build}=await import('../lib/notification.js');
   const html=read('docs/index.html');
   const choices=Array.from(html.matchAll(/<option value="([a-z-]+)"(?: selected)?>/g), m=>m[1]);
   assert.match(html,/<option value="otp" selected>Show code/);
