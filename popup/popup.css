@@ -1048,3 +1048,8 @@ main, #view-inbox { display: flex; flex-direction: column; }
 #setting-help a { color:var(--accent); font-weight:550; text-decoration:none; }
 #setting-help a:hover { text-decoration:underline; }
 #setting-help a:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+
+body.settings-page { width:min(100%, 490px); margin:3vh auto; max-height:94vh; }
+.settings-page #view-settings { max-height:calc(94vh - 125px); }
+
+#push-error { overflow-wrap: anywhere; user-select: text; }

@@ -9,3 +9,8 @@ id = "3973fdc2b0394cc2abb5d25cb27dd11c"
 [vars]
 VAPID_SUBJECT = "mailto:arshadmdvr@gmail.com"
 VAPID_PUBLIC_KEY = "BPZbGs8L-nl85aFLjp1kJhJChl08S3hMP947jk4vyfYU0ZpJ7YWS7R8McRSSqZkRwrtzOnNx-n2XfkP4KnCx0Nw"
+
+[[ratelimits]]
+name = "REGISTRATION_LIMIT"
+namespace_id = "124"
+simple = { limit = 10, period = 60 }

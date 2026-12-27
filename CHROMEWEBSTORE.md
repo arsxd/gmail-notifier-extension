@@ -1,4 +1,4 @@
-# Publish Heads Up for Gmail 1.2.3
+# Publish Heads Up for Gmail 1.2.4
 
 This checklist is for the publisher. Send users to the [illustrated setup guide](https://arsxd.github.io/gmail-notifier-extension/).
 
@@ -11,17 +11,17 @@ This checklist is for the publisher. Send users to the [illustrated setup guide]
 | Privacy policy | https://arsxd.github.io/gmail-notifier-extension/privacy.html |
 | Bug reports | https://github.com/arsxd/gmail-notifier-extension/issues |
 
-Version 1.2.3 includes the smaller code control and refreshed screenshots.
+Version 1.2.4 adds a Store-specific Google client, independent Auto-copy, a reload-safe setup assistant and private relay approval.
 
 ## Update the existing draft
 
 Chrome Web Store item ID `jfaiefoeloppgafmhmhdpoppkpfgebba` belongs to the Heads Up for Gmail draft. Reuse this item for subsequent uploads. Keep the review link disabled until the public listing is verified.
 
-1. From the repository root, run `node --test tests/*.mjs` and `python3 scripts/package-chrome.py`. Use the resulting **gmail-notifier-1.2.3.zip**. The ZIP contains the Chrome runtime and welcome page. The public manual, Raycast, relay, test data and development files stay outside it.
+1. From the repository root, run `node --test tests/*.mjs` and `python3 scripts/package-chrome.py`. Use the resulting **gmail-notifier-1.2.4.zip**. The ZIP contains the Chrome runtime and welcome page. The public manual, Raycast, relay, test data and development files stay outside it.
 2. Open the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole/), select Heads Up for Gmail and use Package for subsequent versions. Keep it in draft while checking the assigned extension ID. [Chrome publishing instructions](https://developer.chrome.com/docs/webstore/publish)
-3. In the Google Cloud project for this extension, check that the Gmail API is enabled and the Chrome Extension OAuth client matches the store item ID. An unpacked copy can have a different ID. If needed, create the production client, replace only `oauth2.client_id` in `manifest.json`, rebuild and update the draft. Never package a client secret. [Chrome OAuth guide](https://developer.chrome.com/docs/extensions/how-to/integrate/oauth)
+3. In the Google Cloud project for this extension, check that the Gmail API is enabled and the Chrome Extension OAuth client matches the store item ID. An unpacked copy can have a different ID. The packaging script selects the Store client for the ZIP and a separate client for the registered local folder. Keep the source manifest for the original unpacked installation. Never package a client secret. [Chrome OAuth guide](https://developer.chrome.com/docs/extensions/how-to/integrate/oauth)
 4. Check the consent screen, audience and current verification requirements for the restricted Gmail scope `gmail.modify`. Complete the applicable Google review before offering Gmail Actions publicly. Test with an eligible second account. Store approval and Google authorization are separate. [Gmail scopes](https://developers.google.com/workspace/gmail/api/auth/scopes)
-5. Treat the included relay as a private prototype. Before a shared rollout, verify registration ownership, validate allowed destinations, require authenticated Pub/Sub delivery, add abuse controls and check capacity. The current registration route does not verify mailbox ownership. Keep Instant Push optional. Verify the relay operator, public key, topic and data retention before offering it. The topic is not preconfigured for the public. Users without a topic can use notifications without configuring infrastructure.
+5. Treat the included relay as a private prototype. Before a shared rollout, verify registration ownership, validate allowed destinations, require authenticated Pub/Sub delivery, add abuse controls and check capacity. Manual approval is for the operator’s own accounts only. See [Google verification preparation](GOOGLE-VERIFICATION.md). Keep Instant Push optional. Verify the relay operator, public key, topic and data retention before offering it. The topic is not preconfigured for the public. Users without a topic can use notifications without configuring infrastructure.
 6. Upload actual screenshots from a clean Chrome profile using fictional messages. Show the inbox, Codes and the welcome page. Check [Chrome image guidance](https://developer.chrome.com/docs/webstore/images) for current dimensions. The website illustrations are explanatory examples.
 7. Enter the URLs above, review the listing and privacy declarations against the final build, provide a monitored support contact and check distribution settings. Submit for review when the following tests pass.
 

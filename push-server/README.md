@@ -1,6 +1,6 @@
 # Optional Gmail push relay
 
-**Private development only.** The sample registration route does not verify mailbox ownership. Before operating a shared service, require verified registration, authenticated Pub/Sub delivery, validated push destinations, rate limits and abuse controls. Do not share registration URLs, keys or tokens in issue reports.
+**Private development only.** Use only with your own mailbox and browser. The Worker checks a manually approved pairing and a required Pub/Sub token. This does not establish third-party mailbox ownership. Do not expose registration as a shared service. Do not share registration URLs, keys or tokens in issue reports.
 
 This optional relay gives event-driven Gmail push wake-ups without storing OAuth tokens or email content on any server.
 
@@ -18,7 +18,8 @@ This optional relay gives event-driven Gmail push wake-ups without storing OAuth
      - `VAPID_PUBLIC_KEY` in `wrangler.toml`
      - `wrangler secret put VAPID_PRIVATE_KEY_JWK`
      - `wrangler secret put PUBSUB_SHARED_SECRET`
-   - Deploy: `wrangler deploy`
+   - Replace the example KV namespace, subject and public key with your own values. Keep the registration rate limiter binding in the configuration.
+   - For an initial private installation, deploy with `wrangler deploy`. Until a pairing is approved, registration is denied. Never overwrite an active relay before migrating its approvals.
 2. **Google Cloud Pub/Sub**
    - Enable the **Cloud Pub/Sub API** in the same Google Cloud project as your OAuth Client ID.
    - Create topic `projects/<PROJECT_ID>/topics/gmail-notifier`.
@@ -26,3 +27,12 @@ This optional relay gives event-driven Gmail push wake-ups without storing OAuth
    - Create a Push Subscription pointing to `https://<your-worker>.workers.dev/pubsub?token=<PUBSUB_SHARED_SECRET>`.
 
 > **Note for Chrome Web Store publishing:** Exclude `push-server/` from the `.zip` uploaded to Chrome Web Store.
+
+### Approve your own browser
+
+1. Connect your own test Gmail account. Confirm the address under Accounts, enter your private Worker, public key and topic under Advanced, then enable push.
+2. On the first attempt the private Worker refuses registration. Heads Up shows a 43-character approval fingerprint. It binds the connected address to this browser’s specific push endpoint. Never approve a value sent by another person.
+3. Run `wrangler secret put APPROVED_SUBSCRIPTIONS` in the Worker directory. Paste the fingerprint at the prompt. To retain other approvals, include their fingerprints separated by commas. A mailbox has one active endpoint at a time.
+4. Try enabling again. Confirm a new message updates Last push. A replacement browser subscription needs fresh approval. To revoke access, remove the fingerprint from the allowlist or delete the secret to suspend delivery for everyone.
+
+**Upgrading an existing Worker** — First test on a separate Worker with the same public key and its matching private key. Record and approve each trusted pairing before cutting over. An empty allowlist stops delivery, including previously saved registrations. Keep the existing Worker active until the new registration succeeds. The limiter allows ten registration attempts per IP per minute. The Worker only accepts Chrome FCM endpoints and sends empty wake-ups without following redirects.

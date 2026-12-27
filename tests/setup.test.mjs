@@ -13,16 +13,17 @@ function node() {
   };
 }
 
-async function setup(permission = 'granted') {
+async function setup(permission = 'granted', sessionStorage) {
   const elements = Object.fromEntries([...read('setup/index.html').matchAll(/id="([^"]+)"/g)].map(m=>[m[1], node()]));
   const calls = [];
   const state = {settings:{accounts:[0]},accountStates:{0:{status:'signed_out'}}};
   const chrome = {
+    offscreen:{createDocument(){}},
     storage: {local:{get: async()=>state},onChanged:{addListener(fn){this.listener=fn;}}},
     notifications:{getPermissionLevel: async()=>permission},
-    runtime:{sendMessage: async msg => { calls.push(msg.type); return {ok:true}; }}
+    runtime:{getContexts(){}, sendMessage: async msg => { calls.push(msg.type); if (msg.type==='UPDATE_SETTINGS') Object.assign(state.settings,msg.settings); return {ok:true}; }}
   };
-  vm.runInNewContext(read('setup/setup.js').replace(/^import .*$/m,''), {chrome,ALERT_PRESETS,selectedPreset,document:{getElementById:id=>elements[id]}});
+  vm.runInNewContext(read('setup/setup.js').replace(/^import .*$/m,''), {chrome,sessionStorage,ALERT_PRESETS,selectedPreset,document:{getElementById:id=>elements[id]}});
   await new Promise(resolve=>setImmediate(resolve));
   return {elements, state, calls, chrome};
 }
@@ -269,7 +270,8 @@ test('new installs default to Balanced without overriding customized settings',a
   assert.equal(selectedPreset({soundMode:'gmail',showOtpInBanner:true}),'custom');
   for(const [name,patch] of Object.entries(ALERT_PRESETS)){
     assert.equal(selectedPreset(patch),name);
-    assert.equal(patch.autoCopyOtp,false);
+    assert.ok(!('autoCopyOtp' in patch));
+    assert.equal(selectedPreset({...patch,autoCopyOtp:true}),name);
     assert.equal(patch.showOtpInBanner,name==='balanced');
     assert.ok(!('accounts' in patch || 'pollIntervalMinutes' in patch));
   }
@@ -294,4 +296,52 @@ test('store reviews stay disabled until an exact published extension ID matches'
   assert.equal(reviewLink('',id),'');
   assert.equal(reviewLink(id,'b'.repeat(32)),'');
   assert.equal(reviewLink(id,id),'https://chromewebstore.google.com/detail/'+id+'/reviews');
+});
+
+test('a recognized inbox skips sign-in and auto-copy only changes on explicit choice', async()=>{
+  const {elements,state,calls}=await setup();
+  state.accountStates[0]={status:'ok',accountLabel:'alex@example.com'};
+  await elements.check.click();
+  assert.equal(elements['open-mail'].hidden,true);
+  assert.match(elements['mail-status'].textContent,/alex@example.com/);
+  assert.equal(elements['auto-copy'].checked,false);
+  elements['auto-copy'].checked=true;
+  await elements['auto-copy'].change();
+  assert.equal(state.settings.autoCopyOtp,true);
+  assert.equal(elements.preset.value,'balanced');
+  assert.deepEqual(calls,['CHECK_NOW','UPDATE_SETTINGS']);
+  await elements.test.click();
+  elements.confirm.click();
+  elements.restart.click();
+  assert.equal(elements.steps.hidden,false);
+  assert.equal(elements.finish.hidden,true);
+  assert.equal(elements.confirm.hidden,true);
+});
+
+test('connection failures explain a recovery path without leaking raw OAuth strings',async()=>{
+  const {connectionMessage}=await import('../lib/settings.js');
+  const error=connectionMessage("OAuth2 request failed: 'bad client id: example.apps.googleusercontent.com'");
+  assert.match(error,/developer/);
+  assert.doesNotMatch(error,/googleusercontent|OAuth2/);
+  assert.match(connectionMessage('User cancelled'),/try again/);
+  assert.match(connectionMessage('network'),/signed in/);
+});
+
+test('practice stays local, reload restores confirmation and restart clears it',async()=>{
+  const data=new Map();
+  const storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+  const first=await setup('granted',storage);
+  first.elements.sample.click();
+  assert.equal(first.elements['practice-code'].value,'083416');
+  await first.elements.test.click();
+  const next=await setup('granted',storage);
+  assert.equal(next.elements.confirm.hidden,false);
+  next.elements.confirm.click();
+  const last=await setup('granted',storage);
+  last.state.accountStates[0].status='ok';
+  await last.elements.check.click();
+  assert.equal(last.elements.finish.hidden,false);
+  last.elements.restart.click();
+  assert.equal(data.get('alert-test'),'');
+  assert.deepEqual(last.calls,['CHECK_NOW']);
 });

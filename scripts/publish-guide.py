@@ -8,7 +8,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1] / 'docs'
 REPO = 'repos/arsxd/gmail-notifier-extension/'
 BRANCH = 'gh-pages'
-FILES = ['.nojekyll', 'index.html', 'guide.css', 'guide.js', 'mail.svg', 'privacy.html', 'overview.png', 'accounts.png', 'actions.png', 'codes.png', 'preferences.png', 'auto-copy.jpg', 'gmail-notifier-demo.mp4']
+FILES = ['.nojekyll', 'index.html', 'guide.css', 'guide.js', 'mail.svg', 'privacy.html', 'overview.png', 'accounts.png', 'actions.png', 'codes.png', 'preferences.png', 'welcome.png', 'auto-copy.jpg', 'gmail-notifier-demo.mp4']
 
 def api(path, payload=None, method='POST'):
     cmd = ['gh', 'api', REPO + path if path else REPO.rstrip('/')]

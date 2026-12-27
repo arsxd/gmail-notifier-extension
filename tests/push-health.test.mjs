@@ -23,3 +23,25 @@ test('renew daily or sooner for short watches', () => {
   assert.equal(renewalTime(now + 600_000, now), now + 300_000);
   assert.throws(() => renewalTime(undefined, now));
 });
+
+test('opening the popup skips covered mailboxes and checks stale uncovered ones',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const {runInNewContext}=await import('node:vm');
+  const {coversSelectedMailbox}=await import('../lib/push-health.js');
+  const source=readFileSync(new URL('../popup/popup.js',import.meta.url),'utf8');
+  const calls=[];
+  const local={settings:{...settings,enabled:true},pushConfig:config,lastPushAt:now,accountStates:states};
+  const session={lastCheckedAt:0};
+  const open=runInNewContext(source.slice(source.indexOf('async function refreshIfStaleOnOpen'),source.indexOf("pushWorkerUrlInput.addEventListener"))+'\nrefreshIfStaleOnOpen',{
+    DEFAULT_SETTINGS:{},coversSelectedMailbox,sendBg:msg=>calls.push(msg.type),
+    chrome:{storage:{local:{get:async keys=>Object.fromEntries(keys.map(k=>[k,local[k]]))},session:{get:async()=>session}}}
+  });
+  await open();
+  assert.deepEqual(calls,[]);
+  local.lastPushAt=0;
+  await open();
+  assert.deepEqual(calls,['CHECK_NOW']);
+  session.lastCheckedAt=Date.now();
+  await open();
+  assert.equal(calls.length,1);
+});

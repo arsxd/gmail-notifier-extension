@@ -85,7 +85,7 @@
         <a href="https://arsxd.github.io/gmail-notifier-extension/privacy.html" target="_blank" rel="noopener noreferrer">Privacy ↗</a>
       </nav>
       <details class="preferences">
-        <summary>Accounts</summary>
+        <summary id="accounts">Accounts</summary>
         <div class="preferences-body">
         <div class="panel-header">
           <h2>Mailboxes</h2><button class="guide-link" type="button" data-topic="accounts" aria-label="Help for Mailboxes" aria-controls="setting-help" aria-expanded="false">?</button>
@@ -95,11 +95,11 @@
         <div id="account-picker" class="account-picker" hidden></div>
       <section id="gmail-api-panel" class="panel">
         <div class="panel-header">
-          <h2>Gmail Actions (optional)</h2><button class="guide-link" type="button" data-topic="actions" aria-label="Help for Gmail Actions" aria-controls="setting-help" aria-expanded="false">?</button>
+          <h2 id="actions">Gmail Actions (optional)</h2><button class="guide-link" type="button" data-topic="actions" aria-label="Help for Gmail Actions" aria-controls="setting-help" aria-expanded="false">?</button>
           <button id="gmail-api-btn" type="button" class="btn-link">Connect Gmail</button>
         </div>
         <p id="gmail-api-status" class="subtle">Mark messages as read or archive them from this popup.</p>
-        <p id="gmail-api-error" class="subtle error-text" hidden></p>
+        <p id="gmail-api-error" role="alert" class="subtle error-text" hidden></p>
         <p id="gmail-api-id" class="subtle api-id" hidden></p>
       </section>
         </div>
@@ -115,7 +115,7 @@
             <option value="private">Private</option><option value="codes">Codes only</option>
           </select>
         </div>
-        <p class="subtle" id="preset-note">Balanced shows codes in alerts. Other presets hide them. Changing presets resets filters and sound and turns off auto-copy.</p>
+        <p class="subtle" id="preset-note">Balanced shows codes in alerts. Other presets hide them. Presets change filters and sound. Auto-copy stays as you set it.</p>
         <div class="setting-row">
           <label for="codes-only">Only alert for codes</label><button class="guide-link" type="button" data-topic="codes-only" aria-label="Help for Codes only" aria-controls="setting-help" aria-expanded="false">?</button>
           <input id="codes-only" type="checkbox" class="switch">
@@ -176,7 +176,7 @@
         </div>
       </details>
       <details class="preferences">
-        <summary>Appearance</summary>
+        <summary id="appearance">Appearance</summary>
         <div class="preferences-body">
         <div class="setting-row"><label for="theme">Theme</label><button class="guide-link" type="button" data-topic="theme" aria-label="Help for Theme" aria-controls="setting-help" aria-expanded="false">?</button><select id="theme"><option value="system">System</option><option value="dark">Dark</option><option value="light">Light</option></select></div>
         <div class="setting-row"><label for="glass">Glass finish</label><button class="guide-link" type="button" data-topic="glass" aria-label="Help for Glass finish" aria-controls="setting-help" aria-expanded="false">?</button><input id="glass" type="checkbox" class="switch"></div>
@@ -207,7 +207,7 @@
         </div>
       </details>
       <details class="preferences" open>
-        <summary>Delivery</summary>
+        <summary id="delivery">Delivery</summary>
         <div class="preferences-body">
         <div class="help-pair"><h2>Delivery status</h2><button class="guide-link" type="button" data-topic="delivery" aria-label="Help for Delivery status" aria-controls="setting-help" aria-expanded="false">?</button></div>
         <dl id="health"></dl>
@@ -229,15 +229,16 @@
         </div>
       </details>
       <details class="preferences">
-        <summary>Advanced</summary>
+        <summary id="push">Advanced</summary>
         <div class="preferences-body">
       <section id="push-panel" class="panel">
         <div class="panel-header">
           <h2>Instant Push (optional)</h2><button class="guide-link" type="button" data-topic="push" aria-label="Help for Instant Push" aria-controls="setting-help" aria-expanded="false">?</button>
-          <button id="push-toggle-btn" type="button" class="btn-link">Enable</button>
+          <button id="push-toggle-btn" type="button" class="btn-link" disabled>Checking…</button>
         </div>
         <p id="push-status" class="subtle">An optional service can tell Chrome when your inbox changes.</p>
-        <div id="push-fields" class="push-fields">
+        <p id="push-prereq" class="subtle" hidden>Only for people who run a private relay. First connect Gmail to allow mail access. Skip this for regular alerts and codes.</p>
+        <div id="push-fields" class="push-fields" hidden>
           <p class="subtle">Leave this off for regular alerts and sign-in codes. Only fill in these boxes if you set up your own relay using Google Cloud and Cloudflare.</p>
           <p class="subtle">Enabling push sends your Gmail address and browser push subscription to this Worker. The bundled relay stores them for 30 days after each registration. It receives no message content or Gmail access token.</p>
           <details id="relay-config"><summary>Relay address and public key</summary>
@@ -246,10 +247,18 @@
           </details>
           <div class="help-pair"><input id="push-topic" type="text" class="text-input" placeholder="Pub/Sub Topic (projects/.../topics/...)" aria-label="Pub/Sub Topic"><button class="guide-link" type="button" data-topic="topic" aria-label="Help for Pub/Sub Topic" aria-controls="setting-help" aria-expanded="false">?</button></div>
         </div>
-        <p id="push-error" class="subtle error-text" hidden></p>
+        <p id="push-error" role="alert" class="subtle error-text" hidden></p>
       </section>
-        <div class="setting-row"><label for="diagnostics">Local diagnostics</label><button class="guide-link" type="button" data-topic="diagnostics" aria-label="Help for Local diagnostics" aria-controls="setting-help" aria-expanded="false">?</button><button class="btn" id="diagnostics">Check now</button></div>
+        <div class="setting-row"><span>Local diagnostics</span><button class="guide-link" type="button" data-topic="diagnostics" aria-label="Help for Local diagnostics" aria-controls="setting-help" aria-expanded="false">?</button><button class="btn" id="diagnostics" aria-label="Check now, local diagnostics">Check now</button></div>
         <p id="diagnostic-output" class="subtle" role="status"></p>
+        </div>
+      </details>
+      <details class="preferences">
+        <summary>Open source &amp; local processing</summary>
+        <div class="preferences-body">
+          <p class="subtle">Heads Up gets unread mail directly from Google. It finds sign-in codes and sorts messages by category on your device.</p>
+          <p class="subtle">Optional Instant Push shares your Gmail address, browser push subscription and mailbox history ID with a relay. The relay receives no email text or codes.</p>
+          <div class="setup-links"><a href="https://github.com/arsxd/gmail-notifier-extension" target="_blank" rel="noopener noreferrer">View source on GitHub ↗</a></div>
         </div>
       </details>
       <nav class="setup-links" aria-label="Feedback">
@@ -258,6 +267,9 @@
         <a href="https://github.com/arsxd/gmail-notifier-extension/issues/new" target="_blank" rel="noopener noreferrer">Report an issue ↗</a>
       </nav>
       <p class="subtle">Reports are public. Leave out addresses, messages and codes.</p>
+      <div class="setup-links">
+        <a href="https://buymeacoffee.com/arshaaad" target="_blank" rel="noopener noreferrer">Buy me a coffee ↗</a>
+      </div>
       <footer id="notification-os-tip" class="footer">
         Tip: Ensure desktop notifications are enabled for your browser in system settings.
       </footer>

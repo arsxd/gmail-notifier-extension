@@ -143,7 +143,7 @@ test('a fresh session re-registers once even with an unexpired watch',async t=>{
     vapidPublicKey:'test',topicName:'test',watchStartedAt:1000,renewAt:Date.now()+500000};
   chrome.identity={getAuthToken:async()=> 'mock'};
   t.mock.method(chrome.runtime,'getManifest',()=>({oauth2:{client_id:'example'}}));
-  self.registration={pushManager:{getSubscription:async()=>({toJSON:()=>({endpoint:'https://example.invalid'})})}};
+  self.registration={pushManager:{getSubscription:async()=>({endpoint:'https://fcm.googleapis.com/fcm/send/test'})}};
   const paths=[];
   t.mock.method(globalThis,'fetch',async url=>{
     paths.push(new URL(url).pathname.split('/').at(-1));
@@ -357,4 +357,18 @@ test('missing optional browser APIs report unavailable capabilities without prom
   assert.deepEqual(status.support,{oauth:false,push:false,backgroundCopy:false});
   assert.match((await send({type:'CONNECT_GMAIL_API'})).error,/browser/);
   assert.ok((await send({type:'TEST_NOTIFICATION'})).ok);
+});
+
+test('a burst of tab switches respects the selected backup interval and shares one check',async t=>{
+  local.settings={enabled:true,accounts:[0],pollIntervalMinutes:5};
+  local.pushConfig={enabled:false};
+  t.mock.method(chrome.runtime,'getManifest',()=>({}));
+  mockInbox(t,[]);
+  await chrome.storage.session.set({lastCheckedAt:Date.now()-60000,lastActivityCheckAt:0});
+  const burst=()=>Promise.all(Array.from({length:100},()=>listeners.activate()));
+  await burst();
+  assert.equal(fetch.mock.calls.length,0);
+  await chrome.storage.session.set({lastCheckedAt:0});
+  await burst();
+  assert.equal(fetch.mock.calls.length,1);
 });

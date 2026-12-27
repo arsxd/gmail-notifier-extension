@@ -16,7 +16,7 @@ main{max-width:1010px;width:92%;margin:4vh auto}
 .brand,header,footer,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header{justify-content:space-between}
 .brand{font-size:19px;font-weight:650;letter-spacing:-.03em}
-.layout{display:grid;grid-template-columns: .9fr 1.1fr;gap:7%;margin:4vh 0;align-items:start}
+.layout{display:grid;grid-template-columns: .9fr 1.1fr;gap:5%;margin:4vh 0;align-items:start}
 h1,h2{margin:0;line-height:1.12;letter-spacing:-.035em;text-wrap:balance}
 h1{font-size:clamp(38px,4.3vw,58px);margin-top:18px}
 h2{font-size:21px}
@@ -41,7 +41,20 @@ section,details{font-size:15px}
 @media(pointer:coarse){#sample{min-height:44px}}
 #sample-note{margin:12px 0 0}
 #mail-status[data-ready="true"]{color:light-dark(#146c43,#80dfb4);font-weight:600}
-footer{border-top:1px solid var(--line);padding:16px 0;gap:16px;color:var(--muted)}
+.extras{border-top:1px solid var(--line);padding:16px 0;gap:16px;color:var(--muted)}
 :focus-visible{outline:3px solid var(--blue);outline-offset:3px}
-@media(max-width:810px){main{max-width:550px}.layout{display:flex;flex-direction:column;gap:24px}section{width:100%}h1{margin-top:0}}
+@media(max-width:810px){main{max-width:550px}.layout{display:flex;flex-direction:column;gap:24px}section,aside{width:100%}h1{margin-top:0}}
 @media(max-width:475px){select{display:block;margin:6px 0}}
+
+.toolbar{display:flex;align-items:center;gap:18px;background:var(--card);border:1px solid var(--line);padding:14px 18px;border-radius:20px;color:var(--muted)}
+.toolbar span{flex:1;background:var(--soft);padding:6px 14px;border-radius:24px;font-size:14px}
+.toolbar img{outline:2px solid var(--blue);outline-offset:5px;border-radius:7px}
+.practice,aside details,.extras{padding-block:14px;border-top:1px solid var(--line)}
+.sample{margin:14px 0 0}.sample label{display:block;margin-top:14px}
+#practice-code{padding:9px 14px;background:var(--card);color:var(--ink);border-radius:12px;border:1px solid var(--line);font:inherit;max-width:100%}
+#sample-note{margin-bottom:12px}
+.opt{display:flex;gap:10px;align-items:center;font-weight:600;cursor:pointer}
+.opt input{accent-color:var(--blue);width:18px;height:18px;flex:none;margin:0}
+section,aside{min-width:0;overflow-wrap:anywhere}
+#pin-status{font-size:15px}
+#ready-summary{font-weight:600;color:var(--ink)}

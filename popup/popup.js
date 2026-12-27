@@ -1,5 +1,5 @@
 import { installSettingHelp } from '../lib/setting-help.js';
-import { DEFAULT_SETTINGS, ALERT_PRESETS, selectedPreset, PUBLISHED_STORE_ID, reviewLink } from '../lib/settings.js';
+import { connectionMessage, DEFAULT_SETTINGS, ALERT_PRESETS, selectedPreset, PUBLISHED_STORE_ID, reviewLink } from '../lib/settings.js';
 import { coversSelectedMailbox, pushConfirmed } from '../lib/push-health.js';
 import { groupMail, newestCode, expiryTime, displaySubject, PIN_MS } from '../lib/inbox.js';
 
@@ -50,10 +50,6 @@ const pushWorkerUrlInput = document.getElementById('push-worker-url');
 const pushVapidKeyInput = document.getElementById('push-vapid-key');
 const pushTopicInput = document.getElementById('push-topic');
 const pushErrorEl = document.getElementById('push-error');
-
-const DEFAULT_VAPID_PUBLIC_KEY =
-  'BPZbGs8L-nl85aFLjp1kJhJChl08S3hMP947jk4vyfYU0ZpJ7YWS7R8McRSSqZkRwrtzOnNx-n2XfkP4KnCx0Nw';
-const DEFAULT_PUSH_WORKER_URL = 'https://gmail-notifier-push-relay.arshadmdvr.workers.dev';
 
 const serviceMarks = {
   'google.com':['G','#285bc2'], 'amazon.in':['a','#27384f'], 'amazon.com':['a','#27384f'],
@@ -1101,6 +1097,15 @@ function renderMutedSenders(settings) {
 function renderApiStatus(apiStatus) {
   if (!apiStatus) return;
   lastApiStatus = apiStatus;
+  const watching = pushToggleBtn.dataset.state === 'enabled';
+  const supported = apiStatus.configured && apiStatus.support?.push !== false && apiStatus.support?.oauth !== false;
+  byId('push-prereq').hidden = watching || !supported || apiStatus.connected;
+  pushFieldsEl.hidden = watching || !supported || !apiStatus.connected;
+  if (!watching && !pushToggleBtn.hasAttribute('aria-busy')) {
+    pushToggleBtn.disabled = !supported;
+    pushToggleBtn.textContent = !supported ? 'Unavailable' : apiStatus.connected ? 'Enable' : 'Go to Accounts';
+    if (!supported) pushStatusEl.textContent = 'Instant Push is unavailable here. Scheduled checks still work.';
+  }
 
   if (apiStatus.connected) {
     lastApiError = '';
@@ -1123,11 +1128,7 @@ function renderApiStatus(apiStatus) {
         if (option.disabled && option.selected) soundModeSelect.value = 'system';
       }
     }
-    if (pushToggleBtn.dataset.state !== 'enabled' && (!support.oauth || !support.push)) {
-      pushToggleBtn.disabled = true;
-      pushFieldsEl.hidden = true;
-      pushStatusEl.textContent = 'Instant Push is unavailable here. Scheduled checks still work.';
-    }
+
   }
   if (support?.oauth === false) {
     gmailApiStatusEl.textContent = 'This browser lacks Chrome account authorization. Use Chrome for Gmail Actions. Basic mail alerts still work without connecting.';
@@ -1148,7 +1149,7 @@ function renderApiStatus(apiStatus) {
     gmailApiBtn.dataset.state = 'connected';
     gmailApiIdEl.hidden = true;
   } else {
-    gmailApiStatusEl.textContent = 'Connect only for Gmail actions or push. Basic alerts and code copying work without this step.';
+    gmailApiStatusEl.textContent = 'Test accounts only. Allow Heads Up to read and change mail for previews, archiving and Instant Push. Alerts and codes work without this permission.';
     gmailApiBtn.textContent = 'Connect Gmail';
     gmailApiBtn.dataset.state = 'disconnected';
     gmailApiIdEl.hidden = true;
@@ -1169,6 +1170,7 @@ async function refreshUI() {
   applyPreferences(settings,accountStates,pushConfig,lastPushAt,lastCheckedAt,alarm);
 
   if (pushConfig?.enabled) {
+    pushToggleBtn.disabled = false;
     pushToggleBtn.textContent = 'Disable';
     pushToggleBtn.dataset.state = 'enabled';
     if (pushConfig.lastError) {
@@ -1180,14 +1182,12 @@ async function refreshUI() {
     }
     pushFieldsEl.hidden = true;
   } else {
-    pushToggleBtn.textContent = 'Enable';
     pushToggleBtn.dataset.state = 'disabled';
-    pushFieldsEl.hidden = false;
     if (!pushVapidKeyInput.value) {
-      pushVapidKeyInput.value = pushConfig?.vapidPublicKey || DEFAULT_VAPID_PUBLIC_KEY;
+      pushVapidKeyInput.value = pushConfig?.vapidPublicKey || '';
     }
     if (!pushWorkerUrlInput.value) {
-      pushWorkerUrlInput.value = pushConfig?.workerUrl || DEFAULT_PUSH_WORKER_URL;
+      pushWorkerUrlInput.value = pushConfig?.workerUrl || '';
     }
     pushStatusEl.textContent = 'Off. Chrome can still check for mail with Gmail tabs closed.';
     if (!pushTopicInput.value && pushConfig?.topicName) {
@@ -1496,11 +1496,18 @@ gmailApiBtn.addEventListener('click', async () => {
     expandedPreviewKeys.clear();
     await refreshUI();
   } else if (state === 'disconnected') {
-    const res = await sendBg({ type: 'CONNECT_GMAIL_API' });
-    if (!res?.ok) {
-      lastApiError = res?.error || 'Could not connect Gmail';
+    gmailApiBtn.disabled = true;
+    gmailApiBtn.textContent = 'Connecting…';
+    try {
+      const res = await sendBg({ type: 'CONNECT_GMAIL_API' });
+      if (!res?.ok) lastApiError = connectionMessage(res?.error);
+    } catch {
+      lastApiError = connectionMessage('');
+    } finally {
+      gmailApiBtn.disabled = false;
+      renderApiStatus(lastApiStatus);
+      await refreshUI();
     }
-    await refreshUI();
   }
 });
 
@@ -1527,12 +1534,13 @@ function updateOsNotificationTip() {
 
 async function refreshIfStaleOnOpen() {
   try {
-    const [{ settings: storedSettings }, { lastCheckedAt = 0 }] = await Promise.all([
-      chrome.storage.local.get('settings'),
+    const [{ settings: storedSettings, pushConfig, lastPushAt, accountStates }, { lastCheckedAt = 0 }] = await Promise.all([
+      chrome.storage.local.get(['settings','pushConfig','lastPushAt','accountStates']),
       chrome.storage.session.get('lastCheckedAt')
     ]);
     const settings = { ...DEFAULT_SETTINGS, ...(storedSettings || {}) };
     if (!settings.enabled) return;
+    if (coversSelectedMailbox(settings, pushConfig, lastPushAt, accountStates)) return;
     if (Date.now() - lastCheckedAt < 10_000) return;
     await sendBg({ type: 'CHECK_NOW' });
   } catch {
@@ -1556,8 +1564,7 @@ pushToggleBtn.addEventListener('click', async () => {
   }
 
   if (!lastApiStatus.connected) {
-    pushErrorEl.textContent = 'First choose Settings → Accounts → Connect Gmail. You can skip push for basic alerts.';
-    pushErrorEl.hidden = false;
+    openPreference('actions');
     return;
   }
   const workerUrl = pushWorkerUrlInput.value.trim();
@@ -1579,7 +1586,7 @@ pushToggleBtn.addEventListener('click', async () => {
   try {
     const url = new URL(workerUrl);
     if (url.protocol !== 'https:' || !url.hostname.endsWith('.workers.dev') ||
-        url.username || url.password || url.search || url.hash || url.port) throw new Error();
+        url.username || url.password || url.search || url.hash || url.port || url.pathname !== '/') throw new Error();
     originPattern = `${url.origin}/*`;
   } catch {
     byId('relay-config').open = true;
@@ -1589,6 +1596,7 @@ pushToggleBtn.addEventListener('click', async () => {
   }
 
   pushToggleBtn.disabled = true;
+  pushToggleBtn.setAttribute('aria-busy','true');
   try {
     const granted = await chrome.permissions.request({ origins: [originPattern] });
     if (!granted) {
@@ -1610,9 +1618,19 @@ pushToggleBtn.addEventListener('click', async () => {
     pushErrorEl.textContent = error.message || 'Could not enable push';
     pushErrorEl.hidden = false;
   } finally {
+    pushToggleBtn.removeAttribute('aria-busy');
     pushToggleBtn.disabled = false;
   }
 });
+
+function openPreference(target) {
+  switchTab(3);
+  const panel = byId(target).closest('details.preferences');
+  panel.open = true;
+  const control = target === 'actions' ? gmailApiBtn : panel.querySelector('summary');
+  control.focus({preventScroll:true});
+  panel.scrollIntoView({block:'start'});
+}
 
 document.addEventListener('DOMContentLoaded', async () => {
   installSettingHelp();
@@ -1623,8 +1641,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     link.href = reviews;
     link.hidden = false;
   }
-  await refreshUI();
-  refreshIfStaleOnOpen();
+  const target = location.hash.slice(1);
+  if (['accounts','actions','appearance','delivery','push'].includes(target)) {
+    document.body.classList.add('settings-page');
+    openPreference(target);
+    await refreshUI();
+  } else {
+    await refreshUI();
+    refreshIfStaleOnOpen();
+  }
 });
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
@@ -1649,7 +1674,7 @@ function applyPreferences(settings, states, config, lastPush, lastSync, alarm) {
   const interval = !settings.enabled ? 'Paused' : !period ? 'Not scheduled' :
     period === 0.5 ? '30 seconds' : period + ' min';
   byId('poll-help').textContent = !settings.enabled ? 'Background checks are paused.' :
-    covered ? 'Push is active. Tab and window switches skip inbox checks. The backup interval applies if push fails.' :
+    covered ? 'Push is active. Chrome also checks at the active interval above. Your backup interval takes over if push stops working.' :
     'The backup interval applies when push is unavailable or multiple accounts are selected.';
   const status = !settings.enabled ? 'Paused' : !config?.enabled ? 'Scheduled checks' :
     config.lastError ? 'Push error' : pushConfirmed(config,lastPush) ? 'Push received' : 'Waiting for push';
@@ -1658,7 +1683,7 @@ function applyPreferences(settings, states, config, lastPush, lastSync, alarm) {
   lastCheckedEl.title=status;
   const values = [
     ['Status', status],['Last sync',date(lastSync || Math.max(0,...Object.values(states).map(s=>s.lastSuccessAt||0)))],
-    ['Active interval',interval]
+    ['Active interval',interval],['Next scheduled check',date(alarm?.scheduledTime)]
   ];
   if (config?.enabled) {
     values.push(['Watched account',config.email],['Last push',date(lastPush)],['Next renewal',date(config.renewAt)]);
@@ -1715,9 +1740,11 @@ byId('diagnostics').addEventListener('click',async()=>{
     chrome.alarms.getAll(),chrome.notifications.getPermissionLevel(),
     navigator.serviceWorker.ready.then(reg=>reg.pushManager.getSubscription()).catch(()=>null)
   ]);
-  const has=name=>alarms.some(a=>a.name===name) ? 'scheduled' : 'off';
+  const has=name=>alarms.some(a=>a.name===name);
   byId('diagnostic-output').textContent=[
-    `Notifications ${permission}`,`polling ${has('poll-gmail-feeds')}`,
-    `renewal ${has('renew-gmail-watch')}`,`browser subscription ${subscription ? 'present' : 'absent'}`
+    permission === 'granted' ? 'Chrome allows alerts' : 'Chrome blocks alerts',
+    has('poll-gmail-feeds') ? 'Inbox checks scheduled' : 'No inbox checks scheduled',
+    has('renew-gmail-watch') ? 'Push renewal scheduled' : 'No push renewal scheduled',
+    subscription ? 'Browser registered for push' : 'Browser not registered for push'
   ].join(' · ');
 });

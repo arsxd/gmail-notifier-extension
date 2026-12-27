@@ -10,7 +10,7 @@
 - **Extension Settings & Cached Preview State:** Your notification preferences, muted senders, snooze timer, selected account indices, and the most recent unread items are stored locally in your browser (`chrome.storage.local` and `chrome.storage.session`).
 
 ## Optional Instant Push
-Enabling Instant Push sends your Gmail address and browser push subscription (endpoint and public subscription information, including authentication material) to the Worker URL shown in Settings. Registration happens before Gmail confirms the watch. Google Pub/Sub forwards the mailbox address and history ID to the relay. The bundled Worker stores the address and subscription in Cloudflare KV for 30 days after each registration or renewal. Its status logs omit the email address, endpoint and email contents. The relay does not receive your Gmail access token, email bodies or verification codes.
+Enabling Instant Push sends your Gmail address and browser push endpoint (versions before 1.2.4 also send the public subscription key and authentication material) to the Worker URL shown in Settings. Registration happens before Gmail confirms the watch. Google Pub/Sub forwards the mailbox address and history ID to the relay. The bundled Worker stores the approved address and endpoint in Cloudflare KV for 30 days after each registration or renewal. Its status logs omit the email address, endpoint and email contents. The relay does not receive your Gmail access token, email bodies or verification codes.
 
 Disabling push unsubscribes the browser and requests that Gmail stop the watch. A stored registration can remain until it expires or the relay detects an expired endpoint. A separately operated Worker may have different retention practices.
 

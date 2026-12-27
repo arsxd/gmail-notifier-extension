@@ -40,25 +40,40 @@ async function createVapidJwt(audience, subject, privateJwkJson) {
   return `${unsigned}.${base64UrlEncode(sig)}`;
 }
 
+// Private enrollment. Approve only a fingerprint generated on a browser
+// you control after confirming its connected Gmail address.
+async function approved(env, email, endpoint) {
+  if (typeof endpoint !== 'string' || endpoint.length > 2048 ||
+      !/^https:\/\/fcm\.googleapis\.com\/(?:fcm|wp)\/send\/[A-Za-z0-9_:-]+$/.test(endpoint)) return false;
+  const bytes = new TextEncoder().encode(email + '\n' + endpoint);
+  const digest = base64UrlEncode(await crypto.subtle.digest('SHA-256', bytes));
+  return (env.APPROVED_SUBSCRIPTIONS || '').split(',').some(value => value.trim() === digest);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
     if (request.method === 'POST' && url.pathname === '/register') {
+      if (!env.REGISTRATION_LIMIT) return new Response('Registration unavailable', {status:503});
+      const limit = await env.REGISTRATION_LIMIT.limit({key:request.headers.get('CF-Connecting-IP') || 'unknown'});
+      if (!limit.success) return new Response('Try again later', {status:429});
+      if (Number(request.headers.get('Content-Length')) > 4096) return new Response(null,{status:413});
       const body = await request.json().catch(() => null);
       const email = String(body?.email || '').trim().toLowerCase();
       const subscription = body?.subscription;
       if (!email || !subscription?.endpoint) {
         return Response.json({ ok: false, error: 'Missing email or subscription' }, { status: 400 });
       }
-      await env.SUBSCRIPTIONS_KV.put(`sub:${email}`, JSON.stringify(subscription), {
+      if (!await approved(env,email,subscription.endpoint)) return new Response('Approval required',{status:403});
+      await env.SUBSCRIPTIONS_KV.put(`sub:${email}`, JSON.stringify({endpoint:subscription.endpoint}), {
         expirationTtl: 60 * 60 * 24 * 30 // 30 days
       });
       return Response.json({ ok: true });
     }
 
     if (request.method === 'POST' && url.pathname === '/pubsub') {
-      if (env.PUBSUB_SHARED_SECRET && url.searchParams.get('token') !== env.PUBSUB_SHARED_SECRET) {
+      if (!env.PUBSUB_SHARED_SECRET || url.searchParams.get('token') !== env.PUBSUB_SHARED_SECRET) {
         return new Response('Forbidden', { status: 403 });
       }
 
@@ -87,6 +102,7 @@ export default {
       }
 
       const sub = JSON.parse(rawSub);
+      if (!await approved(env,email,sub.endpoint)) return new Response('OK');
       const endpointUrl = new URL(sub.endpoint);
       const jwt = await createVapidJwt(
         endpointUrl.origin,
@@ -95,7 +111,7 @@ export default {
       );
 
       const pushRes = await fetch(sub.endpoint, {
-        method: 'POST',
+        method: 'POST', redirect: 'error',
         headers: {
           TTL: '60',
           Urgency: 'high',

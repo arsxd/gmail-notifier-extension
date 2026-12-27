@@ -30,6 +30,8 @@ test('numbers and ambiguous messages must never auto-copy',()=>{
   for(const text of [
     'Verify your address. Postal code: 682001','Verify your ZIP code 123456',
     'OTP 111111. OTP 222222','Your verification code: 222222 or 123456',
+    'OTP 815920. Do not use this code.', 'OTP 815921 superseded',
+    'OTP 928103 or 128503. Order 119923. Valid for 5 minutes.',
     'OTP expired: 123456','OTP 123456 has expired','OTP 123456 is invalid',
     'Fwd: verification code 662431', 'Login verification. Order #982344',
     'OTP reminder. Invoice 909187. Date 12/05/2019', 'Login code. INR 500000',
@@ -45,9 +47,9 @@ test('numbers and ambiguous messages must never auto-copy',()=>{
 });
 test('recognize delivery, travel, finance, account changes and overlapping contexts',()=>{
   for(const [kind,subjects] of Object.entries({
-    delivery:['Your parcel is on its way','Delivery attempted','Your package arrives tomorrow',
+    delivery:['Your parcel has arrived','Shipment arriving between 3 and 5','Delivery scheduled','Your parcel is on its way','Delivery attempted','Your package arrives tomorrow',
       'Delivery rescheduled','Parcel in transit','Return pickup confirmed','Order dispatched','Your order was delivered','Your package is out for delivery'],
-    travel:['Your train is delayed','Flight booking confirmed','Flight 6E 1234 cancelled','Online check-in','Boarding gate updated'],
+    travel:['Bus booking confirmed','Train platform change','Your train is delayed','Flight booking confirmed','Flight 6E 1234 cancelled','Online check-in','Boarding gate updated'],
     transaction:['UPI payment failed','IMPS transaction reversed','NEFT transfer successful'],
     security:['Account recovery requested','Unusual activity on your account','Password was changed'],
     default:['Team arriving today','Delivery failed: message bounced','I am on my way','Train a new model']

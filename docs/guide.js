@@ -16,7 +16,7 @@ const hints = [
   'Try the example. No email is sent.',
   'Example complete'
 ];
-const labels = ['Next step', 'Next step', 'Next step', 'I saw the real alert', 'Explore tips'];
+const labels = ['Next step', 'Next step', 'Next step', 'Finish practice', 'Explore tips'];
 let current = 0;
 let phase = 0;
 
@@ -32,7 +32,7 @@ function show(index, speak = true) {
   one('#pinned').hidden = current < 2;
   one('#restart').hidden = !done;
   back.hidden = !current;
-  progress.textContent = done ? 'Setup complete' : 'Step ' + (current + 1) + ' of 4';
+  progress.textContent = done ? 'Practice complete' : 'Step ' + (current + 1) + ' of 4';
   one('#forward span').textContent = labels[current];
   cue.textContent = hints[current];
   actions[0].textContent = 'Add to Chrome';

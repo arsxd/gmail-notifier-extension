@@ -10,7 +10,25 @@ const descriptions = {
   custom: 'Your existing settings are active. Leave this unchanged to keep them.'
 };
 let saving = false;
-let confirmed = false;
+// Keep progress across reloads of this tab only. A new setup session starts fresh.
+function progress(value) {
+  try {
+    if (value !== undefined) sessionStorage.setItem('alert-test', value);
+    return sessionStorage.getItem('alert-test');
+  } catch { return null; }
+}
+let confirmed = progress() === 'confirmed';
+const autoCopy = get('auto-copy');
+const canCopy = Boolean(chrome.offscreen?.createDocument && chrome.runtime.getContexts);
+if (!canCopy) get('copy-note').textContent = 'Auto-copy is unavailable in this browser. Click the code in the popup to copy it.';
+function showPin({isOnToolbar}) {
+  get('pin-status').textContent = isOnToolbar
+    ? 'Your envelope is pinned. You can open it from any tab.'
+    : 'Click the puzzle piece at the top right, then the pin beside Heads Up for Gmail.';
+}
+chrome.action?.getUserSettings?.().then(showPin).catch(() => {});
+chrome.action?.onUserSettingsChanged?.addListener(showPin);
+
 function finishIfReady() {
   if (!confirmed || mail.dataset.ready !== 'true' || saving || get('steps').hidden) return;
   get('steps').hidden = true;
@@ -23,9 +41,16 @@ const test = document.getElementById('test');
 const result = document.getElementById('test-status');
 const help = document.getElementById('help');
 
+if (progress() === 'sent') {
+  get('confirm').hidden = false;
+  result.textContent = 'Did you see the Heads Up test alert? If you missed it, send another.';
+} else if (confirmed) result.textContent = 'Banner confirmed. Complete the Gmail check to finish.';
+
 async function showMailbox() {
   const { settings, accountStates = {} } = await chrome.storage.local.get(['settings', 'accountStates']);
   if (!saving) {
+    autoCopy.checked = canCopy && Boolean(settings?.autoCopyOtp);
+    autoCopy.disabled = !canCopy;
     preset.value = selectedPreset(settings);
     get('preset-status').textContent = descriptions[preset.value];
     preset.disabled = false;
@@ -33,12 +58,20 @@ async function showMailbox() {
   const accounts = settings?.accounts || [0];
   const states = accounts.map(index => accountStates[index]);
   const ready = states.filter(state => state?.status === 'ok').length;
-  mail.dataset.ready = String(ready === accounts.length && settings?.enabled !== false);
+  mail.dataset.ready = String(accounts.length > 0 && ready === accounts.length && settings?.enabled !== false);
+  get('open-mail').hidden = mail.dataset.ready === 'true';
+  check.hidden = mail.dataset.ready === 'true';
+  get('ready-summary').textContent = states.map(s=>s?.accountLabel).filter(Boolean).join(', ') +
+    (settings?.autoCopyOtp ? ' · Auto-copy on' : ' · Copy codes manually');
+  if (mail.dataset.ready !== 'true') {
+    get('finish').hidden = true;
+    get('steps').hidden = false;
+  }
   if (settings?.enabled === false) {
     mail.textContent = 'Checking is paused. Open Heads Up for Gmail and choose Resume.';
   } else if (ready === accounts.length) {
     const address = states.length === 1 && states[0]?.accountLabel;
-    mail.textContent = 'Gmail is ready.' + (address ? ' ' + address : '');
+    mail.textContent = address ? 'Gmail is ready for ' + address + '. No extra sign-in needed.' : 'Your inboxes are ready.';
     finishIfReady();
   } else if (ready) {
     mail.textContent = ready + ' of ' + accounts.length + ' accounts ready. Review the others in Settings → Accounts.';
@@ -51,6 +84,7 @@ async function showMailbox() {
 
 function unavailable() {
   mail.dataset.ready = 'false';
+  check.hidden = get('open-mail').hidden = false;
   mail.textContent = 'Could not check Gmail. Check your connection and try again.';
 }
 
@@ -59,7 +93,15 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && (changes.settings || changes.accountStates)) showMailbox().catch(unavailable);
 });
 showMailbox().catch(unavailable);
+let openedGmail = false;
+get('open-mail').addEventListener('click', () => { openedGmail = true; });
+document.addEventListener?.('visibilitychange', () => {
+  if (document.hidden || !openedGmail) return;
+  openedGmail = false;
+  if (!check.disabled && !check.hidden) check.click();
+});
 check.addEventListener('click', async () => {
+  openedGmail = false;
   check.disabled = true;
   mail.dataset.ready = 'false';
   mail.textContent = 'Checking your inbox…';
@@ -76,15 +118,18 @@ check.addEventListener('click', async () => {
 
 test.addEventListener('click', async () => {
   confirmed = false;
+  progress('');
   get('confirm').hidden = true;
   test.disabled = true;
   help.hidden = false;
+  result.textContent = 'Sending a sample alert…';
   try {
     if (await chrome.notifications.getPermissionLevel() !== 'granted') {
       result.textContent = 'Chrome has blocked notifications. Allow them, then try again.';
       return;
     }
     const response = await chrome.runtime.sendMessage({ type: 'TEST_NOTIFICATION', sample: true });
+    if (response?.ok) progress('sent');
     get('confirm').hidden = !response?.ok;
     result.textContent = response?.ok
       ? 'Look for “Heads Up for Gmail test” on your desktop or in Notification Center.'
@@ -103,12 +148,14 @@ chrome.notifications.getPermissionLevel().then(level => {
   help.hidden = level === 'granted';
 }).catch(() => { get('permission').textContent = 'Try a local alert to check permission.'; });
 
-preset.addEventListener('change', async () => {
-  const patch = ALERT_PRESETS[preset.value];
+preset.addEventListener('change', () => save(ALERT_PRESETS[preset.value]));
+autoCopy.addEventListener('change', () => save({autoCopyOtp:autoCopy.checked}));
+async function save(patch) {
   if (!patch) return;
   saving = true;
+  test.disabled = autoCopy.disabled = get('confirm').disabled = true;
   preset.disabled = true;
-  get('preset-status').textContent = 'Saving…';
+  get('save-status').textContent = 'Saving…';
   let failed = false;
   try {
     const response = await chrome.runtime.sendMessage({type:'UPDATE_SETTINGS', settings:patch});
@@ -117,22 +164,32 @@ preset.addEventListener('change', async () => {
     failed = true;
   } finally {
     saving = false;
-    await showMailbox().catch(unavailable);
-    preset.disabled = false;
-    if (failed) get('preset-status').textContent = 'Could not apply preset. Check your settings and try again.';
+    await showMailbox().catch(() => { failed = true; unavailable(); });
+    test.disabled = preset.disabled = get('confirm').disabled = false;
+    get('save-status').textContent = failed ? 'Could not save. Check your settings and try again.' : 'Saved.';
   }
-});
+}
 
-get('sample').addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText('083416');
-    get('sample-note').textContent = 'Copied 083416. In the popup, click the digits to copy a real code.';
-  } catch {
-    get('sample-note').textContent = 'Clipboard unavailable. Try again with this tab active.';
-  }
+get('restart').addEventListener('click', () => {
+  confirmed = false;
+  progress('');
+  get('finish').hidden = get('confirm').hidden = true;
+  get('steps').hidden = false;
+  result.textContent = '';
+  preset.focus();
+});
+get('sample').addEventListener('click', () => {
+  get('practice-code').value = '083416';
+  get('practice-result').textContent = 'That’s how the code looks after you paste. Your clipboard is unchanged.';
+});
+get('practice-code').addEventListener('input', event => {
+  const value = event.target.value;
+  get('practice-result').textContent = value === '083416' ? 'That’s it! You pasted the sample code.' :
+    value.length === 6 ? 'Try copying the sample again.' : '';
 });
 get('confirm').addEventListener('click', () => {
   confirmed = true;
+  progress('confirmed');
   result.textContent = 'Banner confirmed. Complete the Gmail check to finish.';
   get('confirm').hidden = true;
   finishIfReady();

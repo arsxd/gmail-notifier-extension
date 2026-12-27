@@ -1017,9 +1017,14 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
 // Ensure polling alarm stays registered across service worker restarts
 ensureAlarmActive().catch(() => {});
 
-const ACTIVITY_CHECK_COOLDOWN_MS = 20_000;
+// Coalesce simultaneous focus and activation events. No timer or keepalive.
+let activityCheck;
+function checkOnActivity() {
+  if (!activityCheck) activityCheck = checkIfStale().finally(() => { activityCheck = null; });
+  return activityCheck;
+}
 
-async function checkIfStale(minAgeMs = ACTIVITY_CHECK_COOLDOWN_MS, reconnect = false) {
+async function checkIfStale(minAgeMs = 0, reconnect = false) {
   try {
     const { settings: storedSettings, pushConfig, lastPushAt, accountStates } = await chrome.storage.local.get([
       'settings', 'lastPushAt', 'accountStates', 'pushConfig'
@@ -1028,7 +1033,10 @@ async function checkIfStale(minAgeMs = ACTIVITY_CHECK_COOLDOWN_MS, reconnect = f
     if (!settings.enabled) return;
     // Switching tabs or windows is not evidence of new mail. Keep reconnect
     // checks and the scheduled safety alarm independent of browser activity.
-    if (!reconnect && coversSelectedMailbox(settings, pushConfig, lastPushAt, accountStates)) return;
+    if (!reconnect) {
+      if (coversSelectedMailbox(settings, pushConfig, lastPushAt, accountStates)) return;
+      minAgeMs = pollPeriod(settings, pushConfig, lastPushAt, accountStates) * 60_000;
+    }
     const { lastCheckedAt = 0, lastActivityCheckAt = 0 } = await chrome.storage.session.get([
       'lastCheckedAt',
       'lastActivityCheckAt'
@@ -1069,11 +1077,11 @@ self.addEventListener('online', event => {
 
 chrome.windows?.onFocusChanged?.addListener((windowId) => {
   if (windowId !== chrome.windows.WINDOW_ID_NONE) {
-    return checkIfStale();
+    return checkOnActivity();
   }
 });
 
-chrome.tabs?.onActivated?.addListener(() => checkIfStale());
+chrome.tabs?.onActivated?.addListener(checkOnActivity);
 
 function urlBase64ToUint8Array(base64String) {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -1113,11 +1121,22 @@ async function enablePushWatch({ workerUrl, vapidPublicKey, topicName, email: ex
     });
   }
 
+  if (!/^https:\/\/[a-z0-9.-]+\.workers\.dev$/i.test(cleanUrl)) {
+    return {ok:false,error:'Use the HTTPS workers.dev address without a path.'};
+  }
   const regRes = await fetch(`${cleanUrl}/register`, {
+    redirect: 'error',
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, subscription: subscription.toJSON() })
+    body: JSON.stringify({ email, subscription: {endpoint:subscription.endpoint} })
   });
+  if (regRes.status === 403 && subscription.endpoint) {
+    const pair = new TextEncoder().encode(email + '\n' + subscription.endpoint);
+    const digest = await crypto.subtle.digest('SHA-256', pair);
+    const fingerprint = btoa(String.fromCharCode(...new Uint8Array(digest)))
+      .replaceAll('+','-').replaceAll('/','_').replace(/=+$/, '');
+    return {ok:false,error:`Approve this browser for ${email} in your private Worker, then try again. Approval fingerprint: ${fingerprint}`};
+  }
   if (!regRes.ok) {
     return { ok: false, error: `Push relay returned HTTP ${regRes.status}` };
   }

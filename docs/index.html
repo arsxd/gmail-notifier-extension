@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Heads Up for Gmail — Alerts &amp; OTP Copy for Chrome</title>
+<title>Heads Up for Gmail – Alerts &amp; OTP Auto-Copy for Chrome</title>
 <meta name="description" content="Practice installing Heads Up for Gmail, adding accounts, connecting Gmail and setting up Instant Push in Chrome. No sign-in needed to try the guide.">
 <link rel="icon" href="mail.svg"><link rel="stylesheet" href="guide.css?v=123b"><script defer src="guide.js?v=37"></script>
 </head>
@@ -56,7 +56,7 @@
 <nav class="steps" aria-label="Choose a setup step">
 <button type="button" aria-controls="scene" aria-pressed="true"><b>1</b><strong>Install</strong></button>
 <button type="button" aria-controls="scene" aria-pressed="false"><b>2</b><strong>Pin it</strong></button>
-<button type="button" aria-controls="scene" aria-pressed="false"><b>3</b><strong>Sign in</strong></button>
+<button type="button" aria-controls="scene" aria-pressed="false"><b>3</b><strong>Check Gmail</strong></button>
 <button type="button" aria-controls="scene" aria-pressed="false"><b>4</b><strong>Test alerts</strong></button>
 </nav>
 <div id="scene">
@@ -65,30 +65,31 @@
 <article>
 <h2>Add it to Chrome</h2>
 <p>Heads Up for Gmail is in preview. The Chrome Web Store listing isn’t live yet.</p>
-<p>Practice with <strong>Add to Chrome</strong> here. Nothing gets installed.</p>
-<p class="hint" id="availability">Version 1.2.3 · <a href="https://github.com/arsxd/gmail-notifier-extension#load-an-unpacked-copy">Install the developer build ↗</a></p>
+<p>Practice <strong>Add to Chrome → Add extension</strong> here. Nothing gets installed. After a real install, a welcome tab opens automatically.</p>
+<p class="hint" id="availability">Version 1.2.4 · <a href="https://github.com/arsxd/gmail-notifier-extension#load-an-unpacked-copy">Install the developer build ↗</a></p>
 </article>
 <article>
 <h2>Pin the envelope</h2>
-<p>At the top right of Chrome, click the puzzle piece <svg><use href="#puzzle"/></svg> beside the address bar.</p>
-<p>Find <strong>Heads Up for Gmail — Alerts &amp; OTP Copy</strong> and click its pin <svg><use href="#pin"/></svg>. The blue envelope <svg aria-hidden="true"><use href="#toolbar"/></svg> will stay beside the address bar. A red dot means you have unread mail.</p>
+<p>Already see the blue envelope to the right of the address bar? Skip this step. Otherwise, click the puzzle piece <svg><use href="#puzzle"/></svg> beside the address bar.</p>
+<p>Find <strong>Heads Up for Gmail – Alerts &amp; OTP Auto-Copy</strong> and click its pin <svg><use href="#pin"/></svg>. The blue envelope <svg aria-hidden="true"><use href="#toolbar"/></svg> will stay beside the address bar. A red dot means you have unread mail.</p>
 <a class="hint" href="#no-icon">Can’t find Heads Up for Gmail?</a>
 </article>
 <article>
-<h2>Open your Gmail</h2>
+<h2>Check your Gmail address</h2>
+<p>If the welcome tab already shows the right address, skip sign-in. Otherwise follow these steps.</p>
 <p><a href="https://mail.google.com/" target="_blank" rel="noopener noreferrer">Open Gmail in a new tab ↗</a> and sign in. If Gmail was already open, reload that tab.</p>
-<p>Click the blue envelope, then <strong>Refresh</strong>. You should see your unread mail or a message that your inbox is clear.</p>
+<p>Return to the welcome tab. If your address is missing, click <strong>Check again</strong>. To reopen the welcome tab, click the envelope, then <strong>Settings → Setup assistant</strong>.</p>
 <p class="hint">Need another inbox? <a href="#accounts">Add a mailbox</a>. You can skip <a href="#actions">Connect Gmail</a> for basic alerts.</p>
 </article>
 <article>
 <h2>Try a test alert</h2>
-<p>Click the blue envelope. Open <strong>Settings</strong>, then <strong>Notifications</strong>. Click <strong>Send test notification</strong>.</p>
-<p>Look for “Heads Up for Gmail test” on your computer. The welcome page also lets you choose an <a href="#presets">alert preset</a> and send a fictional practice code.</p>
+<p>Choose an <a href="#presets">alert preset</a>. Leave Auto-copy off to copy codes yourself or turn it on to paste new codes immediately. Click <strong>Send test notification</strong>. If you closed it, click the blue envelope. Open <strong>Settings</strong>, then <strong>Notifications</strong>. Click <strong>Send test notification</strong>.</p>
+<p>Look for “Heads Up for Gmail test” on your computer. Once you see it, confirm it on the welcome tab. You can reload that tab without losing your confirmation.</p>
 <a href="#missing" class="hint">I didn’t see an alert</a>
 </article>
 <article id="done" hidden>
-<h2>You’re all set!</h2>
-<p>Keep Chrome running to receive alerts. <a href="#demo">Try the notification demo</a>. To check real mail delivery, send yourself a message from a different email account and leave it unread.</p>
+<h2>Practice complete</h2>
+<p>This walkthrough doesn’t change Chrome. In the real extension, open <strong>Settings → Setup assistant</strong> to check your inbox and test a desktop alert. <a href="#demo">Try the notification demo</a>. To check real mail delivery, send yourself a message from a different email account and leave it unread.</p>
 <p>Next time, click the blue envelope to view your mail or change your settings.</p>
 </article>
 <div class="moves"><button type="button" id="back" aria-label="Previous step" hidden><svg><use href="#next"/></svg></button>
@@ -216,8 +217,11 @@
 <a href="#delivery"><b>Delivery</b>Choose how often to check</a>
 <a href="#push"><b>Advanced</b>Do I need Instant Push?</a>
 </nav></details>
+<details class="photos"><summary>See the welcome tab</summary>
+<a href="welcome.png"><img loading="lazy" class="shot" src="welcome.png" width="1280" height="1040" alt="Setup assistant with the Gmail address, alert preset, optional Auto-copy and test notification button."></a>
+<p>To open this again, click the envelope and choose <strong>Settings → Setup assistant</strong>.</p></details>
 <details class="photos"><summary>See the recommended settings</summary>
-<a href="preferences.png?v=123b"><img loading="lazy" class="shot" src="preferences.png?v=123b" width="1280" height="800" alt="Simulated delivery alert beside the notification settings."></a>
+<a href="preferences.png?v=124"><img loading="lazy" class="shot" src="preferences.png?v=124" width="1280" height="800" alt="Simulated delivery alert beside the notification settings."></a>
 <p>Open a screenshot to zoom in. Scroll inside Settings to reach Delivery and Advanced.</p></details>
 </section>
 <section class="wrap topics" id="tips">
@@ -242,12 +246,14 @@
 <p>Mailbox selection and Google authorization are separate. Check <a href="#actions">Connected as</a> and <a href="#delivery">Watched account</a> if you used those features.</p></details>
 </details>
 <details id="actions"><summary><svg><use href="#view-all"/></svg>Preview, mark as read or archive from Chrome</summary>
+<p><strong>Test accounts only.</strong> Google sign-in for changing mail is currently in testing. If you can’t connect, skip this step. You can still receive alerts and copy codes.</p>
 <p>Want to read a preview, mark mail as read, archive it or move it to Trash from the extension? Connect Gmail here. Skip this step if you only want alerts and codes. You can connect one address at a time.</p>
 <a href="actions.png?v=123b" class="full-shot"><img loading="lazy" class="shot" src="actions.png?v=123b" width="1280" height="800" alt="Read an expanded message preview inside the popup"></a>
 <ol><li>Check that the address you want appears under <a href="#accounts">Mailboxes</a>.</li>
 <li>Click the blue envelope, then <strong>Settings → Accounts</strong>. Under <strong>Gmail Actions (optional)</strong>, click <strong>Connect Gmail</strong>.</li>
-<li>On Google’s screen, check the email address. The permission allows the extension to read and change mail. Continue only if you agree. <a href="privacy.html">Read about mailbox access</a>.</li>
+<li>Check the account and app name. Google’s permission includes reading, composing and sending mail. Heads Up uses it to read and organize mail. If you see a different app name or an unverified app warning, cancel and use basic alerts. <a href="privacy.html">Read about mailbox access</a>.</li>
 <li>Reopen the envelope → <strong>Settings → Accounts</strong>. Look for <strong>Connected as</strong> and the correct address. Only messages for this address get the extra actions.</li></ol>
+<p><strong>Google couldn’t verify this copy?</strong> Keep using regular alerts and codes. A developer build can have a different ID from the store version. Its developer must register the correct Chrome extension ID with Google. Changing your Gmail password won’t help.</p>
 <figure class="example"><figcaption>Example · After connecting</figcaption><div><b>Gmail Actions (optional)</b><span>Disconnect</span></div><p>Connected as alex@example.com. Disconnecting also turns off Instant Push.</p></figure>
 <details><summary>Chrome picked a different Google account</summary>
 <p>Cancel if the address is wrong. If already connected, choose <strong>Disconnect</strong> first. Switching the inbox view won’t change the authorization. <a href="https://developer.chrome.com/docs/extensions/reference/api/identity#type-TokenDetails">Chrome uses its sync account or the first Google web account</a>. Try a separate Chrome profile with the intended address and Heads Up for Gmail installed there.</p></details>
@@ -269,16 +275,16 @@
 <h3>1. Check that you have access</h3>
 <p>You need access to the Google Cloud project used by this extension’s Google sign-in. Google <a href="https://developers.google.com/workspace/gmail/api/reference/rest/v1/users/watch">requires the same project</a>. If you only installed the extension and don’t control that project, stop here. Leave push off and use <a href="#backup">scheduled checks</a>.</p>
 <h3>2. Create the link between Gmail and Chrome</h3>
-<p>Follow the <a href="https://github.com/arsxd/gmail-notifier-extension/blob/main/push-server/README.md#development-setup">private relay setup</a> to deploy your Cloudflare Worker, create a Google Cloud topic, let Gmail send updates to it and forward those updates to your Worker. The sample doesn’t verify who owns each mailbox. Keep it private.</p>
+<p>Follow the <a href="https://github.com/arsxd/gmail-notifier-extension/blob/main/push-server/README.md#development-setup">private relay setup</a> to deploy your Cloudflare Worker, create a Google Cloud topic, let Gmail send updates to it and forward those updates to your Worker. Use your own mailbox and browser. The Worker requires your approval for each pairing.</p>
 <h3>3. Fill in the extension settings</h3>
-<p><a href="#actions">Connect Gmail</a>. Check that <strong>Connected as</strong> shows the right address. Open <strong>Settings → Advanced → Instant Push (optional) → Relay address and public key</strong>. Replace the two prefilled values with your own.</p>
+<p><a href="#actions">Connect Gmail</a>. Check that <strong>Connected as</strong> shows the right address. Open <strong>Settings → Advanced → Instant Push (optional) → Relay address and public key</strong>. Enter your own relay address and public key. Verify both before enabling push.</p>
 <dl class="fields">
 <dt id="worker-url">Worker URL</dt><dd>Copy the address printed by <code>wrangler deploy</code>. Use only the part from <code>https://</code> through <code>.workers.dev</code>. Leave out the path and token.</dd>
 <dt id="vapid-key">VAPID Public Key</dt><dd>Copy the value of <code>VAPID_PUBLIC_KEY</code> from your Worker’s <code>wrangler.toml</code> without the quotes. Never paste the private key.</dd>
 <dt id="topic">Pub/Sub Topic</dt><dd>Didn’t set up your own relay? Leave this empty and <a href="#push">use regular alerts</a>. Otherwise, open <a href="https://console.cloud.google.com/cloudpubsub/topic/list">Google Cloud → Pub/Sub → Topics</a> in the same project. Select the topic you created for Gmail. Copy its full name, including both IDs, in the form <code>projects/PROJECT_ID/topics/TOPIC_ID</code>.</dd>
 </dl>
 <h3>4. Turn it on and test it</h3>
-<p>When you enable push, your Worker receives your Gmail address and browser push subscription even if Google later rejects the setup. <a href="privacy.html#push">What gets stored?</a></p>
+<p>On the first attempt, copy the approval fingerprint shown by Heads Up. Add it to your Worker as described in the private relay setup, then try again. When you enable push, your Worker receives your Gmail address and browser push subscription even if Google later rejects the setup. <a href="privacy.html#push">What gets stored?</a></p>
 <ol><li>Click <strong>Enable</strong>. Check that Chrome shows your Worker address before allowing access.</li>
 <li>Open <strong>Settings → Delivery</strong>. Check <strong>Watched account</strong> and note the time beside <strong>Last push</strong>.</li>
 <li>Keep Chrome running and close Gmail tabs. From another email account on your phone, send a new message to the watched address. Leave it unread.</li>
@@ -310,7 +316,7 @@
 <p>Want to stay on the login page? Turn this on once. When Heads Up for Gmail finds a new eligible code, it copies it for you. <a href="#watch">Watch the short demo</a>.</p>
 <a href="codes.png?v=123b" class="full-shot"><img loading="lazy" class="shot" src="codes.png?v=123b" width="1280" height="800" alt="Auto-copy confirmation and a sign-in form with the pasted code"></a>
 <ol><li>Click the blue envelope in Chrome. Open <strong>Settings → Codes &amp; privacy</strong>.</li>
-<li>Turn on <strong>Auto-copy OTP to clipboard</strong>. It starts off because each new code replaces what you last copied. Choose your <a href="#presets">alert preset</a> first. Changing presets turns Auto-copy off.</li>
+<li>Turn on <strong>Auto-copy OTP to clipboard</strong>. It starts off because each new code replaces what you last copied. In 1.2.4, changing your <a href="#presets">alert preset</a> keeps this choice.</li>
 <li>Request a new code. When the alert says <strong>Copied ✓</strong>, check the sender. Click the code box on the site that requested it and press <strong>⌘ V</strong> on Mac or <strong>Ctrl V</strong> on Windows or Linux. You still submit it yourself. After a successful copy the alert skips the Copy button. If copying fails, use the Copy button when available.</li></ol>
 <p>Auto-copy skips uncertain matches, including competing codes and messages that mention an expired code. Check the original email if you see no code. The extension uses the subject and preview, so unusual wording or a short preview can hide a code. Always check the sender before pasting.</p>
 <p>Turn <strong>Show OTP codes in banners</strong> off to hide the digits. If the wrong code appears or you copied something else, open <a href="#codes">Codes and choose the right one</a>. You can also <a href="#clear-clipboard">clear copied codes after a minute</a>.</p>
@@ -330,7 +336,7 @@
 <dt>Private</dt><dd>Show the sender and “New message” with a soft chime. Hide detected codes in the popup until you reveal them. The sender and mailbox address can still appear.</dd>
 <dt>Codes only</dt><dd>Get a soft chime and banner only for recognized verification codes. Other unread messages still appear in the inbox and toolbar count.</dd>
 </dl>
-<p>All presets use <strong>All Inbox Unread</strong>, turn off auto-copy and persistent banners for ordinary mail. Only Balanced shows digits in desktop alerts. Only Private masks popup codes. Editing a setting can switch the menu to Custom. Updates preserve saved preferences.</p>
+<p>All presets use <strong>All Inbox Unread</strong>, turn off persistent banners for ordinary mail and leave Auto-copy unchanged in 1.2.4. Only Balanced shows digits in desktop alerts. Only Private masks popup codes. Editing a setting can switch the menu to Custom. Updates preserve saved preferences.</p>
 <p>On the welcome page, <strong>Copy 083 416</strong> writes a fictional code to your clipboard. The desktop test uses a fictional code too. Confirm you saw the banner, then pin the extension.</p>
 </details>
 <details id="alerts"><summary><svg><use href="#bell"/></svg>Choose which alerts you receive</summary>
@@ -350,8 +356,8 @@
 <details id="diagnostics"><summary><svg><use href="#check"/></svg>Understand Local diagnostics</summary>
 <p>Go to <strong>Settings → Advanced → Local diagnostics → Check now</strong>. This reads Chrome’s setup on your computer. It doesn’t send a test email.</p>
 <ul><li><strong>Notifications</strong> shows whether Chrome permits alerts. If granted but you still see nothing, <a href="#missing">check your computer’s notification settings</a>.</li>
-<li><strong>Polling</strong> reports whether a scheduled check exists. If it’s off, check for a pause under Delivery. A scheduled check is normal even with push.</li>
-<li><strong>Renewal</strong> tells you whether Chrome has scheduled the next renewal of Gmail’s push connection. <strong>Browser subscription</strong> reports whether Chrome has a delivery address for push. Off and absent can be normal when you haven’t enabled push.</li></ul>
+<li><strong>Inbox checks scheduled</strong> means Chrome has set a timer. If there is no timer, check for a pause under Delivery. A scheduled check is normal even with push.</li>
+<li><strong>Push renewal</strong> tells you whether Chrome has scheduled the next renewal of Gmail’s push connection. If you use regular alerts, it’s normal to see no push renewal and no browser registration.</li></ul>
 <p>For an enabled connection, check <a href="#delivery">Delivery → Last push</a> after new mail arrives. Use <strong>Reconnect push</strong> if needed.</p>
 </details>
 <details id="quiet"><summary><svg><use href="#time"/></svg>Snooze, mute a sender or pause checks</summary>
@@ -398,5 +404,5 @@
 <p class="support">Still stuck? <a href="https://github.com/arsxd/gmail-notifier-extension/issues/new">Report a problem ↗</a> on GitHub. Reports are public. Leave out email addresses, message contents, passwords and codes.</p>
 </section>
 </main>
-<footer class="wrap"><a href="privacy.html">Privacy policy</a><a href="#start">Back to setup ↑</a></footer>
+<footer class="wrap"><a href="privacy.html">Privacy policy</a><a href="https://buymeacoffee.com/arshaaad" target="_blank" rel="noopener noreferrer">Buy me a coffee ↗</a><a href="#start">Back to setup ↑</a></footer>
 </body></html>
