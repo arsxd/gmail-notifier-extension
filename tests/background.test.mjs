@@ -372,3 +372,32 @@ test('a burst of tab switches respects the selected backup interval and shares o
   await burst();
   assert.equal(fetch.mock.calls.length,1);
 });
+
+test('test notifications only dismiss and never write to the clipboard',async t=>{
+  const writes=[];
+  chrome.notifications.clear=async()=>true;
+  t.mock.method(chrome.runtime,'getContexts',async()=>[{}]);
+  const original=chrome.runtime.sendMessage;
+  t.after(()=>{chrome.runtime.sendMessage=original;});
+  chrome.runtime.sendMessage=async request=>{
+    if(request.type==='COPY_TEXT')writes.push(request.text);
+    return {ok:true};
+  };
+  await send({type:'TEST_NOTIFICATION'});
+  assert.equal(created.at(-1).opts.message,'Desktop alerts are working!');
+  await listeners.clicked(created.at(-1).id);
+  await send({type:'TEST_NOTIFICATION'});
+  await listeners.button(created.at(-1).id,0);
+  assert.deepEqual(writes,[]);
+  assert.deepEqual(created.at(-1).opts.buttons,[{title:'Dismiss'}]);
+});
+
+test('setup test uses its scoped ID and dismisses without opening Gmail',async()=>{
+  const setupId='setup-test-'+crypto.randomUUID();
+  assert.equal((await send({type:'TEST_NOTIFICATION',setupId})).ok,true);
+  assert.equal(created.at(-1).id,setupId);
+  assert.match(created.at(-1).opts.message,/finish setup/);
+  await listeners.clicked(setupId);
+  await send({type:'TEST_NOTIFICATION',setupId:'ordinary-mail'});
+  assert.notEqual(created.at(-1).id,'ordinary-mail');
+});

@@ -182,6 +182,7 @@ function switchTab(index) {
   viewSettingsEl.hidden = !settings;
   if (!settings) {
     currentFilter = filters[index];
+    renderTip();
     redraw();
     emailsListEl.scrollTop = 0;
   }
@@ -256,6 +257,7 @@ function makeCodeButton(email, key, masked) {
         showToast('Could not copy. Type the code shown here.');
       }
     }
+    if (result?.ok) renderTip(true);
     button.textContent=result?.ok ? 'Copied ✓' : 'Retry copy';
     button.setAttribute('aria-label', result?.ok ? 'Code copied' : 'Retry copy');
     button.classList.toggle('copied',!!result?.ok);
@@ -1156,17 +1158,66 @@ function renderApiStatus(apiStatus) {
   }
 }
 
+// Use the existing popup snapshot. No polling, account scans or background reminders.
+let tipState;
+let activeTip = '';
+const shownTips = new Set();
+function renderTip(copied = false) {
+  if (!tipState) return;
+  const {settings,pending,owner,seen} = tipState;
+  const offerCopy = (copied || currentFilter === 'otp') && !settings.autoCopyOtp &&
+    lastApiStatus.support?.backgroundCopy !== false;
+  const tip = offerCopy ? 'copy' : currentFilter === 'important' ? 'important'
+    : currentFilter === 'all' && pending ? 'setup' : owner ? 'badge' : '';
+  const content = {
+    setup:['Make Heads Up yours','Add another account or try a desktop alert.','Continue setup',''],
+    copy:['Skip the Copy button','Auto-copy replaces your clipboard with new sign-in codes.','Review Auto-copy','codes'],
+    important:['Important mail','This view uses Gmail’s importance labels.','Choose alerts','notifications'],
+    badge:['Gmail app unread count','The installed app can show its active inbox count.','Review badges','appearance']
+  }[tip];
+  const box = byId('setup-tip');
+  box.hidden = !content || seen[tip] && !shownTips.has(tip);
+  if (box.hidden) return;
+  activeTip = tip;
+  const [title,body,label,target] = content;
+  byId('tip-title').textContent = title;
+  byId('tip-body').textContent = body;
+  byId('tip-action').textContent = label;
+  byId('tip-action').onclick = () => {
+    if (target) {
+      byId('tip-close').click();
+      openPreference(target);
+    } else chrome.runtime.openOptionsPage();
+  };
+  if (tip !== 'setup' && !shownTips.has(tip)) {
+    shownTips.add(tip);
+    chrome.storage.local.set({['tip_'+tip]:true});
+  }
+}
+byId('tip-close').addEventListener('click',()=>{
+  byId('setup-tip').hidden = true;
+  if (activeTip === 'setup') {
+    tipState.pending = false;
+    chrome.storage.local.set({setupPending:false});
+  } else {
+    shownTips.delete(activeTip);
+    tipState.seen[activeTip] = true;
+  }
+});
+
 let refreshGeneration = 0;
 async function refreshUI() {
   const generation = ++refreshGeneration;
-  const [{ settings: storedSettings, accountStates = {}, pushConfig = null, lastPushAt }, { lastCheckedAt = 0 }, alarm] =
+  const [{ settings: storedSettings, accountStates = {}, pushConfig = null, lastPushAt, setupPending, gmailBadgeOwner, tip_copy, tip_important, tip_badge }, { lastCheckedAt = 0 }, alarm] =
     await Promise.all([
-      chrome.storage.local.get(['settings', 'accountStates', 'pushConfig', 'lastPushAt']),
+      chrome.storage.local.get(['settings', 'accountStates', 'pushConfig', 'lastPushAt','setupPending','gmailBadgeOwner','tip_copy','tip_important','tip_badge']),
       chrome.storage.session.get('lastCheckedAt'),
       chrome.alarms.get('poll-gmail-feeds')
     ]);
   if (generation !== refreshGeneration) return;
   const settings = { ...DEFAULT_SETTINGS, ...(storedSettings || {}) };
+  tipState = {settings,pending:setupPending,owner:gmailBadgeOwner,seen:{copy:tip_copy,important:tip_important,badge:tip_badge}};
+  if (!viewInboxEl.hidden) renderTip();
   applyPreferences(settings,accountStates,pushConfig,lastPushAt,lastCheckedAt,alarm);
 
   if (pushConfig?.enabled) {
@@ -1642,7 +1693,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     link.hidden = false;
   }
   const target = location.hash.slice(1);
-  if (['accounts','actions','appearance','delivery','push'].includes(target)) {
+  if (['accounts','actions','appearance','delivery','push','notifications','codes'].includes(target)) {
     document.body.classList.add('settings-page');
     openPreference(target);
     await refreshUI();

@@ -2,7 +2,7 @@
 
 **Stay on the page where you need the code.** Get a Gmail alert, copy the digits in one click and paste them into the sign-in form. Turn on [Auto-copy](https://arsxd.github.io/gmail-notifier-extension/#auto-copy) to skip the click. When you see **Copied ✓**, press **⌘ V** on Mac or **Ctrl V** on Windows or Linux. Auto-copy starts off because it replaces your clipboard.
 
-**[Watch Heads Up for Gmail in 54 seconds](https://arsxd.github.io/gmail-notifier-extension/#watch)** · **[Try the notification demo](https://arsxd.github.io/gmail-notifier-extension/#demo)** · [Setup walkthrough](https://arsxd.github.io/gmail-notifier-extension/#start) · [Settings guide](https://arsxd.github.io/gmail-notifier-extension/#features) · [Troubleshooting](https://arsxd.github.io/gmail-notifier-extension/#help) · [Privacy](https://arsxd.github.io/gmail-notifier-extension/privacy.html)
+**[Add to Chrome](https://chromewebstore.google.com/detail/heads-up-for-gmail-%E2%80%93-aler/jfaiefoeloppgafmhmhdpoppkpfgebba)** · **[Watch Heads Up for Gmail in 54 seconds](https://arsxd.github.io/gmail-notifier-extension/#watch)** · **[Try the notification demo](https://arsxd.github.io/gmail-notifier-extension/#demo)** · [Setup walkthrough](https://arsxd.github.io/gmail-notifier-extension/#start) · [Settings guide](https://arsxd.github.io/gmail-notifier-extension/#features) · [Troubleshooting](https://arsxd.github.io/gmail-notifier-extension/#help) · [Privacy](https://arsxd.github.io/gmail-notifier-extension/privacy.html)
 
 [![Heads Up 1.2.3 showing a sign-in code and grouped replies in the Chrome popup](docs/overview.png)](https://arsxd.github.io/gmail-notifier-extension/#watch)
 
@@ -18,12 +18,14 @@
 
 ## Start with one inbox
 
-[See the 1.2.4 welcome tab](docs/welcome.png)
+**Using version 1.2.3?** Check your address on the welcome tab, choose an alert preset and click **Send test notification**. Set Auto-copy last because changing a preset in 1.2.3 turns it off. The steps below show the [1.2.4 welcome tab](docs/welcome.png).
 
-1. **Install in desktop Chrome.** The Web Store listing is pending. For a local copy, follow [Load an unpacked copy](#load-an-unpacked-copy). If installed, open Chrome’s Extensions menu and pin Heads Up for Gmail.
-2. **Check the address on the welcome tab.** If it’s correct, skip sign-in. Otherwise open Gmail in the same Chrome profile and sign in. Reload existing Gmail tabs once. Use **Check again** if the inbox still isn’t ready. Reopen the welcome tab from **Settings → Setup assistant**.
-3. **Try a desktop alert.** The welcome page checks your mailbox and permission. Choose **Send test notification**, then confirm that you saw the practice code. To repeat the test, open **Settings → Notifications → Send test notification**. Look for **Heads Up for Gmail test**. This checks banner delivery without sending email.
-4. **Check new mail separately.** Send yourself a message from another email account. Leave it unread, keep Chrome running and check for an alert. [If the test worked but the email didn’t appear](https://arsxd.github.io/gmail-notifier-extension/#delivery), review your filters and delivery status.
+1. **Install in desktop Chrome.** Open [Heads Up for Gmail in the Chrome Web Store](https://chromewebstore.google.com/detail/heads-up-for-gmail-%E2%80%93-aler/jfaiefoeloppgafmhmhdpoppkpfgebba) and choose **Add to Chrome → Add extension**.
+2. **Check your inbox.** If the welcome tab shows the right address, you’re ready. Otherwise open Gmail in this Chrome profile, sign in and click **Check again**. For work or school mail, click **Add another account** and choose the address. You can return anytime from **Settings → Setup assistant**.
+3. **Choose your alerts.** Click **Next → Alert settings**, choose your preferences and click **Continue**. Registered local test builds may offer **Gmail Actions** next. Choose **Maybe later** to keep using alerts and codes without extra access.
+4. **Pin Heads Up for quick access.** Click Chrome’s puzzle piece, then the pin beside Heads Up for Gmail. This step is optional and is skipped if Chrome detects the pin.
+5. **Check your notifications.** Heads Up sends one desktop test automatically. Click the notification or **Yes, I saw it**. If nothing appears, choose **I didn’t see it** for help and try again. You can also **Skip for now**. No email is sent. Click **Done** to close setup.
+6. **Check new mail separately.** Send yourself a message from another email account. Leave it unread, keep Chrome running and check for an alert. [If the test worked but the email didn’t appear](https://arsxd.github.io/gmail-notifier-extension/#delivery), review your filters and delivery status.
 
 Basic alerts and manual code copying work with your signed-in Gmail session. [Add account](https://arsxd.github.io/gmail-notifier-extension/#accounts) selects another mailbox. [Connect Gmail](https://arsxd.github.io/gmail-notifier-extension/#actions) grants additional permission to read and change messages for one address. You can skip it unless you want Gmail Actions or Instant Push.
 
@@ -35,7 +37,7 @@ Turn **Show OTP codes in banners** off to hide the digits. You can still paste t
 
 ## Choose a starting point
 
-Use the welcome page or **Settings → Notifications → Alert preset**. Click **083 416** in the example on the welcome page to try a fictional code without changing your clipboard. The [public demo](https://arsxd.github.io/gmail-notifier-extension/#demo) leaves the clipboard alone.
+Choose **Next → Alert settings** on the welcome tab to set which mail triggers alerts, sound, code visibility and unread badges. For one-click presets, open **Settings → Notifications → Alert preset**. The [public demo](https://arsxd.github.io/gmail-notifier-extension/#demo) leaves your clipboard alone.
 
 | Preset | Best for | What happens |
 | --- | --- | --- |
@@ -52,7 +54,7 @@ Keep Gmail open in a background tab for faster detection. With Gmail tabs closed
 
 **Installed Gmail app (PWA)** — Under **Settings → Appearance → Gmail app unread count**, show the unread count for the account in your last focused Gmail app window. Leave the app open on a supported Mac or Windows desktop. Regular browser tabs do not control this badge.
 
-The red dot on the blue envelope means you have unread mail. Prefer a number? Choose **Settings → Appearance → [Toolbar indicator](https://arsxd.github.io/gmail-notifier-extension/#indicator) → Unread Count**. Hover over the envelope to see the total and the count for each inbox.
+Version 1.2.3 defaults to a red dot. New 1.2.4 installs show the unread count on the blue envelope. Prefer a red dot or no badge? Choose **Settings → Appearance → [Toolbar indicator](https://arsxd.github.io/gmail-notifier-extension/#indicator)**. Hover over the envelope to see the total and the count for each inbox.
 
 ## What can I do from an alert?
 

@@ -767,6 +767,9 @@ input:focus-visible {
   border: 1px solid var(--border);
 }
 
+.account-picker[hidden] + .account-sign-in { display:none; }
+.account-sign-in { display:inline-block; margin-top:6px; }
+
 .account-picker {
   margin-top: 8px;
   padding-top: 8px;
@@ -1053,3 +1056,9 @@ body.settings-page { width:min(100%, 490px); margin:3vh auto; max-height:94vh; }
 .settings-page #view-settings { max-height:calc(94vh - 125px); }
 
 #push-error { overflow-wrap: anywhere; user-select: text; }
+
+.preferences > summary small {display:block;font-size:11px;font-weight:400;color:var(--muted);margin-top:2px}
+#setup-tip {display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin:0 0 8px;background:var(--accent-soft);border-radius:14px;padding:10px 12px;line-height:1.4}
+#setup-tip span {display:block;font-size:12px;color:var(--text)}
+#setup-tip .btn-link {margin-top:3px}
+#setup-tip #tip-close {font-size:18px;padding:0;min-width:24px;margin:0;line-height:1.2}

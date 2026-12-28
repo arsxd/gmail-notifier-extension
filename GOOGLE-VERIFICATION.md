@@ -2,6 +2,10 @@
 
 **Status** — The dedicated [Heads Up for Gmail project](https://console.cloud.google.com/auth/verification?project=heads-up-for-gmail) is external and in production. Gmail API is enabled. Google has not yet approved branding or restricted data access. The Store ZIP uses the dedicated client for item `jfaiefoeloppgafmhmhdpoppkpfgebba`. The original unpacked installation and local development client remain separate.
 
+## Onboarding release check
+
+The optional Gmail Actions step in `setup/setup.js` is limited to the two registered unpacked IDs. The Store build retains the existing manual entry under Settings → Accounts. After Google approves branding and data access, verify the Store consent screen, update the `offerActions` condition and test the Store path in `tests/setup.test.mjs` before release.
+
 ## Before requesting review
 
 1. Keep the Google Search Console ownership tag in the [homepage](https://arsxd.github.io/gmail-notifier-extension/). Verify the URL-prefix property with the project owner. Google requested a 24-hour wait after confirming ownership before retrying branding. Check the [privacy policy](https://arsxd.github.io/gmail-notifier-extension/privacy.html) and [Branding](https://console.cloud.google.com/auth/branding?project=heads-up-for-gmail) for additional issues, including whether Google requires verification of the parent domain.

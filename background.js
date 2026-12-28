@@ -990,7 +990,7 @@ async function openOrFocusGmail(targetUrl, accountIndex) {
 
 chrome.runtime.onInstalled.addListener(async (details) => {
   if (details.reason === 'install') {
-    await chrome.storage.local.set({ settings: DEFAULT_SETTINGS });
+    await chrome.storage.local.set({ settings: DEFAULT_SETTINGS, setupPending: true });
     await chrome.tabs.create({ url: chrome.runtime.getURL('setup/index.html') })
       .catch(() => console.warn('Open the setup guide from Settings.'));
   }
@@ -1833,11 +1833,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
       if (message?.type === 'TEST_NOTIFICATION') {
         const settings = await getSettings();
-        const avatarUrl = await createSenderAvatarUrl('Heads Up for Gmail', 'test@gmail.com');
+        const avatarUrl = chrome.runtime.getURL('icons/icon-128.png');
+        const setupId = /^setup-test-[a-f0-9-]{36}$/.test(message.setupId || '') ? message.setupId : '';
         await showNotification({
+          stableNotificationId: setupId,
           id: `test_${Date.now()}`,
           title: 'Heads Up for Gmail test',
-          message: message.sample ? 'Practice sign-in code · 083 416' : 'Desktop alerts are working!',
+          message: setupId ? 'Click this notification to finish setup.' : 'Desktop alerts are working!',
           contextMessage: '',
           url: '',
           accountIndex: settings.accounts?.[0] ?? 0,

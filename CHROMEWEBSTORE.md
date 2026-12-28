@@ -13,9 +13,9 @@ This checklist is for the publisher. Send users to the [illustrated setup guide]
 
 Version 1.2.4 adds a Store-specific Google client, independent Auto-copy, a reload-safe setup assistant and private relay approval.
 
-## Update the existing draft
+## Update the published item
 
-Chrome Web Store item ID `jfaiefoeloppgafmhmhdpoppkpfgebba` belongs to the Heads Up for Gmail draft. Reuse this item for subsequent uploads. Keep the review link disabled until the public listing is verified.
+[Heads Up for Gmail](https://chromewebstore.google.com/detail/heads-up-for-gmail-%E2%80%93-aler/jfaiefoeloppgafmhmhdpoppkpfgebba) is published by Arshad A K. Reuse this item for all subsequent uploads. The Settings review link appears only on this Store ID.
 
 1. From the repository root, run `node --test tests/*.mjs` and `python3 scripts/package-chrome.py`. Use the resulting **gmail-notifier-1.2.4.zip**. The ZIP contains the Chrome runtime and welcome page. The public manual, Raycast, relay, test data and development files stay outside it.
 2. Open the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole/), select Heads Up for Gmail and use Package for subsequent versions. Keep it in draft while checking the assigned extension ID. [Chrome publishing instructions](https://developer.chrome.com/docs/webstore/publish)
@@ -85,6 +85,6 @@ The extension’s purpose is to alert users to unread Gmail and let them act on 
 
 ## After publication
 
-1. Verify the production listing URL and publisher in a clean Chrome profile. Set PUBLISHED_STORE_ID in lib/settings.js only after confirming the item is public. Verify the review link in the next build. It lives in Settings and is never shown as a notification. Offer issue reporting to everyone. Never offer incentives, ask for a particular score or filter who can review.
-2. Replace the pending listing note in README.md and the paragraph with id `availability` in docs/index.html with a link to that exact listing. Avoid linking to a name search.
+1. Confirm the live version, install button and publisher on the listing. Verify the optional Settings review link using the Store installation. Never offer incentives or filter who can review.
+2. Keep the README and manual installation links pointed at this item. Check the video thumbnail in the first media position.
 3. Run `node --test tests/*.mjs`, then `python3 scripts/publish-guide.py` from this repository. Verify both public pages. Changes to main do not deploy the separate gh-pages branch.

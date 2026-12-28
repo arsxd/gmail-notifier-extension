@@ -16,70 +16,150 @@
 <main>
   <div class="workspace">
     <section id="steps" aria-labelledby="welcome">
-      <h1 id="welcome">Try your first alert</h1>
-      <p id="permission">Checking notification access…</p>
-      <div class="mailbox">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM4 7l8 6 8-6"/></svg>
-        <div><b id="mail-label">Your inbox</b><p id="mail-status" role="status">Checking Gmail…</p></div>
-        <a href="../popup/popup.html#accounts" target="_blank" rel="noopener" aria-label="Change inbox">Change</a>
-      </div>
-      <div class="actions">
-        <a id="open-mail" class="primary" hidden target="_blank" rel="noopener" href="https://mail.google.com/">Open Gmail ↗</a>
-        <button id="check" hidden>Check again</button>
-      </div>
-      <div id="choices" hidden>
-        <div class="row">
-          <label for="preset">Mail alerts</label>
-          <select id="preset" aria-describedby="preset-status" disabled>
-            <option value="custom" disabled>Custom</option>
-            <option value="balanced">Balanced</option>
-            <option value="quiet">Quiet</option>
-            <option value="private">Private</option>
-            <option value="codes">Codes only</option>
-          </select>
+      <h1 id="welcome" tabindex="-1">Checking Gmail…</h1>
+      <p id="permission"></p>
+      <div id="inboxes">
+        <div class="mailbox">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM4 7l8 6 8-6"/></svg>
+          <div><b id="mail-label">Your inbox</b><p id="mail-status" role="status">Checking Gmail…</p></div>
+          <a href="../popup/popup.html#accounts" target="_blank" rel="noopener" aria-label="Manage inboxes">Manage</a>
         </div>
-        <p class="note" id="preset-status"></p>
-        <label class="row" for="auto-copy">Auto-copy sign-in codes
-          <input type="checkbox" role="switch" id="auto-copy" aria-describedby="copy-note" disabled>
-        </label>
-        <p class="note" id="copy-note">Optional. New codes replace what you last copied.</p>
-        <p id="save-status" role="status"></p>
+        <div class="actions">
+          <a id="open-mail" class="primary" hidden target="_blank" rel="noopener" href="https://mail.google.com/">Open Gmail ↗</a>
+          <button id="check" hidden>Check again</button>
+          <button id="resume" hidden>Resume alerts</button>
+        </div>
+        <button id="add" class="link" aria-controls="picker" aria-expanded="false">＋ Add another account</button>
+        <div id="picker" hidden>
+          <p id="scan-status" role="status"></p>
+          <div id="available"></div>
+          <div class="actions">
+            <a id="sign-in" target="_blank" rel="noopener" href="https://accounts.google.com/AddSession?continue=https%3A%2F%2Fmail.google.com%2F">Sign in to another account ↗</a>
+            <button id="scan" class="link">Check again</button>
+          </div>
+        </div>
       </div>
-      <div id="trial" hidden>
-        <p id="test-status" role="status"></p>
-        <button id="confirm" class="primary" hidden>I saw the alert</button>
-        <button id="test" class="primary">Send test notification</button>
-        <a id="help" hidden target="_blank" rel="noopener" href="https://arsxd.github.io/gmail-notifier-extension/#missing">I didn’t see it ↗</a>
+      <button id="customize" class="primary" hidden>Next → Alert settings</button>
+      <button id="skip" class="link">Skip setup</button>
+    </section>
+    <section id="choices" hidden aria-labelledby="personalize">
+      <h1 id="personalize" tabindex="-1">Make it yours</h1>
+      <p>Your changes save automatically.</p>
+      <label class="row" for="auto-copy">Auto-copy sign-in codes
+        <input type="checkbox" role="switch" id="auto-copy" aria-describedby="copy-note" disabled>
+      </label>
+      <p class="note" id="copy-note">Automatically copy new codes. This replaces what you copied last.</p>
+      <div class="options">
+        <label class="row">Notify me about<select id="notify">
+          <option value="all">All new mail</option><option value="primary">Primary mail</option>
+          <option value="important">Important mail</option><option value="codes">Codes only</option>
+          <option value="custom" disabled>Custom</option>
+        </select></label>
+        <label class="row">Sound<select id="sound">
+          <option value="chime">Soft chime</option><option value="gmail">Gmail chime</option>
+          <option value="system">System default</option><option value="silent">Silent</option>
+        </select></label>
+        <label class="row">Show code digits in alerts<input type="checkbox" role="switch" id="digits"></label>
+        <p class="note" id="privacy-note" hidden>Sender-only alerts hide the digits. <a href="../popup/popup.html#notifications" target="_blank" rel="noopener">Change privacy settings ↗</a></p>
+        <label class="row">Toolbar icon<select id="badge">
+          <option value="count">Unread count</option><option value="dot">Red dot</option><option value="none">Off</option>
+        </select></label>
+        <label class="row">Gmail app unread count<input type="checkbox" role="switch" id="app-count"></label>
+        <p class="note">For the active inbox in the installed Gmail app on supported desktops.</p>
+      </div>
+      <button id="continue" class="primary">Continue</button>
+    </section>
+    <p id="save-status" role="status"></p>
+    <section id="actions" hidden aria-labelledby="actions-heading">
+      <p class="optional">Optional · Gmail Actions</p>
+      <h1 id="actions-heading" tabindex="-1">Manage mail from Chrome</h1>
+      <p>Preview messages, mark them as read, archive them or move them to Trash from the blue envelope.</p>
+      <p id="actions-account"></p>
+      <p class="note">Google will ask for permission to read and change mail in one account. Alerts and sign-in codes already work without this access.</p>
+      <p class="note" id="actions-warning">Cancel if Google shows an unverified app or an unfamiliar name. <a href="https://arsxd.github.io/gmail-notifier-extension/#actions" target="_blank" rel="noopener">Learn more ↗</a></p>
+      <p id="actions-error" role="alert"></p>
+      <button id="connect" class="primary" aria-describedby="actions-account actions-warning">Connect Gmail</button>
+      <button id="later" class="link">Maybe later</button>
+    </section>
+    <section id="pin" hidden aria-labelledby="pin-heading">
+      <h1 id="pin-heading" tabindex="-1">Pin Heads Up to Chrome</h1>
+      <p>Keep your inbox and sign-in codes one click away.</p>
+      <ol class="pin-steps">
+        <li>Click the <strong>Extensions</strong> puzzle piece at the top right of Chrome.</li>
+        <li>Find <strong>Heads Up for Gmail</strong> and click the pin beside it.</li>
+      </ol>
+      <p id="pin-feedback" role="status"></p>
+      <button id="pin-next" class="primary">Continue without pinning</button>
+    </section>
+    <section id="alerts" hidden aria-labelledby="alert-heading">
+      <h1 id="alert-heading" tabindex="-1">Did you see the notification?</h1>
+      <p id="test-status" role="status"></p>
+      <button id="seen" class="primary" hidden>Yes, I saw it</button>
+      <details id="help">
+        <summary>I didn’t see it</summary>
+        <p id="diagnosis"></p>
+        <p>Check Focus or Do Not Disturb, then try again.</p>
+        <a href="https://arsxd.github.io/gmail-notifier-extension/#missing" target="_blank" rel="noopener">Step-by-step help ↗</a>
+      </details>
+      <div class="actions">
+        <button id="test">Send again</button>
+        <button id="skip-alert" class="link">Skip for now</button>
       </div>
     </section>
     <section id="finish" hidden aria-labelledby="done">
       <h1 id="done" tabindex="-1">You’re all set</h1>
-      <p id="ready-summary"></p>
-      <p>Keep Chrome running. You can close Gmail and still get alerts.</p>
-      <h2>Find your mail anytime</h2>
-      <p>Click the blue envelope in Chrome to see unread mail and copy a recent code.</p>
+      <p id="finish-note">Keep Chrome running. You can close Gmail and still get alerts.</p>
+      <ul class="summary">
+        <li id="ready-summary"></li>
+        <li id="copy-summary"></li>
+        <li id="alert-summary"></li>
+        <li id="actions-summary" hidden></li>
+      </ul>
+      <p id="push-offer" class="note" hidden>Want faster alerts? <a href="../popup/popup.html#push" target="_blank" rel="noopener">Set up Instant Push ↗</a> with a private relay.</p>
+      <button id="more-account" class="link">＋ Add another account</button>
       <p class="note" id="keys"></p>
-      <div class="actions"><button id="close" class="primary">Done</button><button id="restart">Review settings</button></div>
+      <div class="actions"><button id="close" class="primary">Done</button><button id="restart">Customize alerts</button></div>
     </section>
   </div>
-  <aside aria-label="Practice with a sample code">
-    <div class="demo">
+  <aside aria-label="Chrome toolbar and alert preview">
+    <div id="actions-art" hidden>
+      <div class="alert">
+        <div><img src="../icons/mail.svg" width="28" height="28" alt=""><strong>Heads Up for Gmail</strong><small>Example</small></div>
+        <p><strong>Maya Chen</strong></p>
+        <b>Friday design review</b>
+        <p>Can we move the review to 10 tomorrow?</p>
+        <div class="example-actions"><span>✓ Mark as read</span><span>Archive</span></div>
+      </div>
+      <p class="note">When you archive a message in Heads Up, it leaves your Gmail inbox too.</p>
+    </div>
+    <div id="alert-art" hidden>
+      <svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 47h36l-5-8V27a13 13 0 0 0-26 0v12zM27 53q5 8 10 0M32 10v4M10 25q0-8 6-14M54 25q0-8-6-14"/>
+      </svg>
+      <strong>Heads Up for Gmail test</strong>
+      <p>Look outside this page for a desktop alert. No email is sent.</p>
+    </div>
+    <div class="demo" id="demo">
       <div class="toolbar" aria-hidden="true">
-        <span></span><img src="../icons/mail.svg" width="22" height="22" alt="">
+        <span></span><div class="icon"><img src="../icons/mail.svg" width="22" height="22" alt=""><b id="badge-preview">3</b></div>
         <svg viewBox="0 0 24 24"><path d="M4 5h5a3 3 0 1 1 6 0h4v5a3 3 0 1 1 0 6v4h-5a3 3 0 1 0-6 0H4v-5a3 3 0 1 0 0-6Z"/></svg>
         <svg viewBox="0 0 24 24"><path stroke-width="3.5" d="M12 5v.1M12 12v.1M12 19v.1"/></svg>
       </div>
-      <div class="alert">
+      <div class="alert" id="preview">
         <div><img src="../icons/mail.svg" width="36" height="36" alt=""><strong>Heads Up for Gmail</strong><small>Example</small></div>
-        <p>Your sign-in code</p>
-        <button id="sample" aria-label="Try pasting sample code 083416" aria-describedby="practice-result">
-          083 416 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="3"/><path d="M5 16a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2"/></svg>
-        </button>
+        <p id="preview-title">Your sign-in code</p>
+        <strong id="preview-code">083 416</strong>
+        <p id="preview-action">Copy code · Open email</p>
       </div>
-      <input id="practice-code" aria-label="Simulated code entry" readonly placeholder="— — — — — —">
-      <p id="practice-result" role="status">Click the code to try it here.<br>Your clipboard stays unchanged.</p>
+      <div id="pin-demo" hidden>
+        <b>Extensions</b>
+        <div class="row"><img src="../icons/mail.svg" width="24" height="24" alt="">Heads Up for Gmail
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2l-1 1v5l3 3v2H5v-2l3-3V6L7 5ZM12 16v6"/></svg>
+        </div>
+      </div>
+      <p id="preview-caption">Find new mail and sign-in codes without switching tabs.</p>
     </div>
-    <p id="pin-status">To pin the envelope, click the puzzle piece in Chrome, then the pin beside Heads Up for Gmail.</p>
+    <p id="pin-status" hidden></p>
   </aside>
 </main>
 <footer>

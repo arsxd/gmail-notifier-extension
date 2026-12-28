@@ -1,29 +1,31 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
-import { ALERT_PRESETS, selectedPreset } from '../lib/settings.js';
+import { DEFAULT_SETTINGS, ALERT_PRESETS, selectedPreset, connectionMessage } from '../lib/settings.js';
 import {readFileSync} from 'node:fs';
 const read = file => readFileSync(new URL('../' + file, import.meta.url),'utf8');
 
 function node() {
   return {
-    dataset:{}, hidden:false,textContent:'',focus(){},
+    children:[],replaceChildren(){this.children=[];},appendChild(el){this.children.push(el);},dataset:{}, hidden:false,value:'',textContent:'',focus(){},
     addEventListener(name, fn) { this[name] = fn; },
     setAttribute(name, value) { this[name] = value; }
   };
 }
 
-async function setup(permission = 'granted', sessionStorage) {
+async function setup(permission = 'granted', sessionStorage, id='jfaiefoeloppgafmhmhdpoppkpfgebba') {
   const elements = Object.fromEntries([...read('setup/index.html').matchAll(/id="([^"]+)"/g)].map(m=>[m[1], node()]));
+  elements.picker.hidden = true;
   const calls = [];
   const state = {settings:{accounts:[0]},accountStates:{0:{status:'signed_out'}}};
   const chrome = {
+    action:{getUserSettings:async()=>({isOnToolbar:true}),onUserSettingsChanged:{addListener(fn){this.listener=fn;}}},
     offscreen:{createDocument(){}},
-    storage: {local:{get: async()=>state},onChanged:{addListener(fn){this.listener=fn;}}},
-    notifications:{getPermissionLevel: async()=>permission},
-    runtime:{getContexts(){}, sendMessage: async msg => { calls.push(msg.type); if (msg.type==='UPDATE_SETTINGS') Object.assign(state.settings,msg.settings); return {ok:true}; }}
+    storage: {local:{get: async()=>state,set:async patch=>Object.assign(state,patch)},onChanged:{addListener(fn){this.listener=fn;}}},
+    notifications:{onClicked:{addListener(fn){this.listener=fn;}},clear:async()=>true,getPermissionLevel: async()=>permission},
+    runtime:{id,getContexts(){}, sendMessage: async msg => { calls.push(msg.type); if(msg.type==="GET_GMAIL_API_STATUS")return state.api; if(msg.type==="CONNECT_GMAIL_API")return state.connection; if(msg.setupId) state.testId=msg.setupId; if (msg.type==='UPDATE_SETTINGS') Object.assign(state.settings,msg.settings); return {ok:true,available:state.available || []}; }}
   };
-  vm.runInNewContext(read('setup/setup.js').replace(/^import .*$/m,''), {chrome,sessionStorage,ALERT_PRESETS,selectedPreset,document:{getElementById:id=>elements[id]}});
+  vm.runInNewContext(read('setup/setup.js').replace(/^import .*$/m,''), {chrome,window:{},sessionStorage,crypto,DEFAULT_SETTINGS,connectionMessage,document:{createElement:node,getElementById:id=>elements[id]}});
   await new Promise(resolve=>setImmediate(resolve));
   return {elements, state, calls, chrome};
 }
@@ -35,26 +37,48 @@ test('welcome page uses existing state and checks Gmail only on request', async(
   await elements.check.click();
   assert.deepEqual(calls,['CHECK_NOW']);
   assert.equal(elements['mail-status'].dataset.ready,'true');
-  await elements.test.click();
+  elements.customize.click();
+  await elements.continue.click();
+  assert.equal(elements.alerts.hidden,false);
   assert.deepEqual(calls,['CHECK_NOW','TEST_NOTIFICATION']);
   assert.match(elements['test-status'].textContent,/Look for/);
 });
 test('denied notification permission shows help and sends nothing', async()=>{
-  const {elements,calls}=await setup('denied');
+  const {elements,calls,state}=await setup('denied');
+  state.accountStates[0].status='ok';
+  await elements.check.click();
+  elements.customize.click();
+  await elements.continue.click();
+  assert.match(elements['alert-heading'].textContent,/blocked/);
+  assert.equal(elements.seen.hidden,true);
+  assert.equal(elements.help.open,true);
+  calls.length=0;
   await elements.test.click();
   assert.deepEqual(calls,[]);
   assert.match(elements['test-status'].textContent,/blocked/);
   assert.equal(elements.test.disabled,false);
-  assert.equal(elements.help.hidden,false);
+  await elements['skip-alert'].click();
+  assert.equal(elements.finish.hidden,false);
+  assert.match(elements.done.textContent,/blocked/);
 });
 test('setup error can be retried without showing a false success',async()=>{
-  const {elements,chrome}=await setup();
+  const {elements,chrome,state}=await setup();
+  const send=chrome.runtime.sendMessage;
   chrome.runtime.sendMessage=async()=>{throw Error('offline');};
   await elements.check.click();
   assert.equal(elements.check.disabled,false);
   assert.equal(elements['mail-status'].dataset.ready,'false');
+  state.accountStates[0].status='ok';
+  chrome.runtime.sendMessage=send;
+  await elements.check.click();
+  elements.customize.click();
+  await elements.continue.click();
+  chrome.runtime.sendMessage=async()=>({ok:false});
   await elements.test.click();
   assert.match(elements['test-status'].textContent,/Could not/);
+  assert.equal(elements.help.open,true);
+  assert.equal(elements.alerts.hidden,false);
+  assert.equal(elements.seen.hidden,true);
 });
 test('walkthrough, practice controls and deep links work without Chrome or clipboard access',()=>{
   const html=read('docs/index.html');
@@ -277,21 +301,32 @@ test('new installs default to Balanced without overriding customized settings',a
   }
 });
 
-test('welcome assistant only finishes after banner confirmation and mailbox access',async()=>{
-  const {elements,state,calls}=await setup();
-  await elements.test.click();
-  assert.equal(elements.confirm.hidden,false);
-  await elements.confirm.click();
-  assert.notEqual(elements.steps.hidden,true);
+test('setup checks once after preferences and waits for explicit confirmation',async()=>{
+  const {elements,calls,state}=await setup();
+  assert.equal(elements.customize.hidden,true);
+  assert.equal(elements['practice-code'],undefined);
+  assert.equal(elements.confirm,undefined);
   state.accountStates[0].status='ok';
   await elements.check.click();
-  assert.equal(elements.steps.hidden,true);
+  await elements.test.click();
+  elements.customize.click();
+  await elements.test.click();
+  await elements.continue.click();
+  assert.equal(elements.finish.hidden,true);
+  assert.deepEqual(calls,['CHECK_NOW','TEST_NOTIFICATION']);
+  assert.equal(elements.seen.hidden,false);
+  await elements.seen.click();
+  assert.equal(state.setupPending,false);
   assert.equal(elements.finish.hidden,false);
-  assert.deepEqual(calls,['TEST_NOTIFICATION','CHECK_NOW']);
+  assert.match(elements['alert-summary'].textContent,/confirmed/);
 });
 
 test('store reviews stay disabled until an exact published extension ID matches',async()=>{
-  const {reviewLink}=await import('../lib/settings.js');
+  const {reviewLink,PUBLISHED_STORE_ID}=await import('../lib/settings.js');
+  assert.equal(PUBLISHED_STORE_ID,'jfaiefoeloppgafmhmhdpoppkpfgebba');
+  assert.equal(reviewLink(PUBLISHED_STORE_ID,'cpmhneeccladachllcbpboeljjeljnhh'),'');
+  assert.ok(read('docs/index.html').includes('https://chromewebstore.google.com/detail/heads-up-for-gmail-%E2%80%93-aler/jfaiefoeloppgafmhmhdpoppkpfgebba'));
+  assert.ok(read('README.md').includes('https://chromewebstore.google.com/detail/heads-up-for-gmail-%E2%80%93-aler/jfaiefoeloppgafmhmhdpoppkpfgebba'));
   const id='a'.repeat(32);
   assert.equal(reviewLink('',id),'');
   assert.equal(reviewLink(id,'b'.repeat(32)),'');
@@ -305,17 +340,18 @@ test('a recognized inbox skips sign-in and auto-copy only changes on explicit ch
   assert.equal(elements['open-mail'].hidden,true);
   assert.match(elements['mail-status'].textContent,/alex@example.com/);
   assert.equal(elements['auto-copy'].checked,false);
+  elements.customize.click();
   elements['auto-copy'].checked=true;
   await elements['auto-copy'].change();
   assert.equal(state.settings.autoCopyOtp,true);
-  assert.equal(elements.preset.value,'balanced');
+  assert.equal(elements.notify.value,'all');
   assert.deepEqual(calls,['CHECK_NOW','UPDATE_SETTINGS']);
-  await elements.test.click();
-  elements.confirm.click();
+  assert.equal(elements.preview.dataset.copy,'auto');
+  await elements.continue.click();
+  await elements['skip-alert'].click();
   elements.restart.click();
-  assert.equal(elements.steps.hidden,false);
+  assert.equal(elements.choices.hidden,false);
   assert.equal(elements.finish.hidden,true);
-  assert.equal(elements.confirm.hidden,true);
 });
 
 test('connection failures explain a recovery path without leaking raw OAuth strings',async()=>{
@@ -327,41 +363,175 @@ test('connection failures explain a recovery path without leaking raw OAuth stri
   assert.match(connectionMessage('network'),/signed in/);
 });
 
-test('practice stays local, reload restores confirmation and restart clears it',async()=>{
-  const data=new Map();
-  const storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
-  const first=await setup('granted',storage);
-  first.elements.sample.click();
-  assert.equal(first.elements['practice-code'].value,'083416');
-  await first.elements.test.click();
-  const next=await setup('granted',storage);
-  assert.equal(next.elements.confirm.hidden,false);
-  next.elements.confirm.click();
-  const last=await setup('granted',storage);
-  last.state.accountStates[0].status='ok';
-  await last.elements.check.click();
-  assert.equal(last.elements.finish.hidden,false);
-  last.elements.restart.click();
-  assert.equal(data.get('alert-test'),'');
-  assert.deepEqual(last.calls,['CHECK_NOW']);
+test('reopening the final screen does not send a test',async()=>{
+  const {elements,state,calls}=await setup('granted',{getItem:key=>key==='stage'?'finish':null});
+  state.accountStates[0].status='ok';
+  await elements.check.click();
+  assert.equal(elements.finish.hidden,false);
+  assert.deepEqual(calls,['CHECK_NOW']);
 });
 
-test('welcome prioritizes signing in, then the alert, then confirmation',async()=>{
+test('account discovery is explicit and adds the chosen slot without changing the first',async()=>{
+  const {elements,state,calls}=await setup();
+  assert.deepEqual(calls,[]);
+  state.available=[{accountLabel:'work@example.invalid',accountIndex:2}];
+  await elements.add.click();
+  assert.deepEqual(calls,['DISCOVER_GMAIL_ACCOUNTS']);
+  assert.match(elements.available.children[0].textContent,/work@/);
+  await elements.available.children[0].click();
+  assert.deepEqual(Array.from(state.settings.accounts),[0,2]);
+  assert.equal(elements.picker.hidden,true);
+  assert.equal(calls.length,2);
+});
+
+test('skipping the alert test allows customization without claiming a banner',async()=>{
   const {elements,state}=await setup();
-  assert.equal(elements.trial.hidden,true);
-  assert.equal(elements.choices.hidden,true);
-  state.accountStates[0]={status:'ok',accountLabel:'demo@example.invalid'};
+  state.accountStates[0].status='ok';
   await elements.check.click();
-  assert.equal(elements.trial.hidden,false);
+  assert.match(read('setup/index.html'),/id="customize" class="primary" hidden>Next/);
+  elements.customize.click();
   assert.equal(elements.choices.hidden,false);
-  await elements.test.click();
-  assert.equal(elements.test.textContent,'Send again');
-  elements.confirm.click();
+  elements.notify.value='codes';
+  await elements.notify.change();
+  assert.equal(state.settings.codesOnly,true);
+  elements.notify.value='important';
+  await elements.notify.change();
+  assert.equal(state.settings.codesOnly,false);
+  assert.equal(state.settings.feedFilter,'important');
+  await elements.continue.click();
+  await elements['skip-alert'].click();
+  assert.equal(elements.finish.hidden,false);
+  assert.match(elements['alert-summary'].textContent,/haven’t been checked/);
+});
+
+test('testing does not interrupt setup or prevent revisiting settings',async()=>{
+  const {elements,state}=await setup();
+  state.accountStates[0].status='ok';
+  await elements.check.click();
+  elements.customize.click();
+  await elements.continue.click();
+  await elements.seen.click();
   assert.equal(elements.finish.hidden,false);
   elements.restart.click();
-  assert.equal(elements.test.textContent,'Send test notification');
+  assert.equal(elements.choices.hidden,false);
+  assert.equal(elements['test-status'].textContent,'');
   state.settings.enabled=false;
   await elements.check.click();
-  assert.equal(elements.trial.hidden,true);
+  assert.equal(elements.customize.hidden,true);
   assert.equal(elements['open-mail'].hidden,true);
+});
+
+test('pinning is optional and the automatic test waits for the next step',async()=>{
+  for (const pin of [false,true]) {
+    const {elements,state,chrome,calls}=await setup();
+    chrome.action.getUserSettings=async()=>({isOnToolbar:false});
+    state.accountStates[0].status='ok';
+    await elements.check.click();
+    elements.customize.click();
+    await elements.continue.click();
+    assert.equal(elements.pin.hidden,false);
+    assert.match(elements['pin-next'].textContent,/without pinning/);
+    if(pin) {
+      chrome.action.onUserSettingsChanged.listener({isOnToolbar:true});
+      assert.match(elements['pin-feedback'].textContent,/Pinned/);
+      assert.equal(elements['pin-next'].textContent,'Continue');
+    }
+    assert.deepEqual(calls,['CHECK_NOW']);
+    await elements['pin-next'].click();
+    assert.equal(elements.alerts.hidden,false);
+    await elements['skip-alert'].click();
+    assert.equal(elements.finish.hidden,false);
+    assert.equal(state.setupPending,false);
+    assert.deepEqual(calls,['CHECK_NOW','TEST_NOTIFICATION']);
+  }
+});
+
+test('only the latest test click advances setup and revisiting preferences does not resend',async()=>{
+  const {elements,state,chrome,calls}=await setup();
+  state.accountStates[0].status='ok';
+  await elements.check.click();
+  elements.customize.click();
+  await elements.continue.click();
+  const previous=state.testId;
+  assert.match(previous,/^setup-test-/);
+  await elements.test.click();
+  assert.notEqual(state.testId,previous);
+  await chrome.notifications.onClicked.listener(previous);
+  await chrome.notifications.onClicked.listener('ordinary-mail');
+  assert.equal(elements.finish.hidden,true);
+  await chrome.notifications.onClicked.listener(state.testId);
+  assert.equal(elements.finish.hidden,false);
+  assert.match(elements['alert-summary'].textContent,/confirmed/);
+  elements.restart.click();
+  await elements.continue.click();
+  assert.deepEqual(calls,['CHECK_NOW','TEST_NOTIFICATION','TEST_NOTIFICATION']);
+});
+test('reloading the notification step restores the pending ID without resending',async()=>{
+  const saved=new Map();
+  const session={getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)};
+  const first=await setup('granted',session);
+  first.state.accountStates[0].status='ok';
+  await first.elements.check.click();
+  first.elements.customize.click();
+  await first.elements.continue.click();
+  const {elements,state,calls,chrome}=await setup('granted',session);
+  state.accountStates[0].status='ok';
+  await elements.check.click();
+  assert.equal(elements.alerts.hidden,false);
+  assert.deepEqual(calls,['CHECK_NOW']);
+  await chrome.notifications.onClicked.listener(first.state.testId);
+  assert.equal(elements.finish.hidden,false);
+});
+
+async function localOnboarding(api={ok:true,configured:true,connected:false}) {
+  const context=await setup('granted',null,'mmmolomldacmhaggpjdoogcgnapejchh');
+  const {state,elements}=context;
+  state.api=api;
+  state.accountStates[0]={status:'ok',accountLabel:'demo@example.invalid'};
+  await elements.check.click();
+  elements.customize.click();
+  await elements.continue.click();
+  return context;
+}
+test('optional Actions step never requests Gmail permission until clicked and skips on Maybe later',async()=>{
+  const {elements,calls}=await localOnboarding();
+  assert.equal(elements.actions.hidden,false);
+  assert.deepEqual(calls,['CHECK_NOW','GET_GMAIL_API_STATUS']);
+  await elements.later.click();
+  assert.equal(elements.alerts.hidden,false);
+  await elements.seen.click();
+  elements.restart.click();
+  await elements.continue.click();
+  assert.equal(elements.finish.hidden,false);
+  assert.deepEqual(calls,['CHECK_NOW','GET_GMAIL_API_STATUS','TEST_NOTIFICATION']);
+});
+test('unconfigured, unsupported and already connected builds skip the connection page', async()=>{
+  for(const api of [{configured:false},{configured:true,support:{oauth:false}},{configured:true,connected:true,connectedEmail:'demo@example.invalid'}]){
+    const {elements,calls}=await localOnboarding({ok:true,...api});
+    assert.equal(elements.alerts.hidden,false);
+    assert.equal(elements.actions.hidden,true);
+    assert.ok(!calls.includes('CONNECT_GMAIL_API'));
+  }
+});
+test('cancel stays on Actions with an exit, successful connection links push for the matching account',async()=>{
+  const {elements,state}=await localOnboarding();
+  state.connection={ok:false,error:'Authorization cancelled'};
+  await elements.connect.click();
+  assert.match(elements['actions-error'].textContent,/try again/i);
+  assert.equal(elements.later.disabled,false);
+  assert.equal(elements.actions.hidden,false);
+  state.connection={ok:true,connected:true,connectedEmail:'demo@example.invalid'};
+  await elements.connect.click();
+  await elements.seen.click();
+  assert.equal(elements.finish.hidden,false);
+  assert.match(elements['actions-summary'].textContent,/demo@example.invalid/);
+  assert.equal(elements['push-offer'].hidden,false);
+});
+test('different Gmail identity never implies actions work on this inbox',async()=>{
+  const {elements,state}=await localOnboarding();
+  state.connection={ok:true,connected:true,connectedEmail:'other@example.invalid'};
+  await elements.connect.click();
+  await elements.seen.click();
+  assert.match(elements['actions-summary'].textContent,/Add this inbox/);
+  assert.equal(elements['push-offer'].hidden,true);
 });

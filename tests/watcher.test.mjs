@@ -104,3 +104,44 @@ test('unrelated account sync cannot undo a live title update',()=>{
   a.observers[1].callback();
   assert.equal(a.badges.at(-1),0);
 });
+
+test('search view follows the Mail indicator from six to zero without polling',()=>{
+  const a=setup([0]);
+  let label='Mail, 6 unread messages';
+  const link={isConnected:true,getAttribute:()=>label};
+  a.document.querySelector=selector=>selector.includes('aria-label') ? link : null;
+  a.document.title='Search results - Gmail';
+  a.location.hash='#search/is%3Aunread';
+  a.change({accountStates:{newValue:{0:{unreadCount:6}}}},'local');
+  a.observers[1].callback();
+  assert.equal(a.badges.at(-1),6);
+  label='Mail, 0 unread messages';
+  a.observers[2]?.callback();
+  assert.equal(a.badges.at(-1),0);
+  a.events.focus();
+  assert.equal(a.badges.at(-1),0);
+  assert.equal(a.messages.length,1);
+});
+
+test('a fresh check of the same inbox corrects a stale title even if cached count stayed zero',()=>{
+  const a=setup([0]);
+  const sync=lastSuccessAt=>a.change({accountStates:{newValue:{0:{status:'ok',unreadCount:0,lastSuccessAt}}}},'local');
+  sync(1);
+  a.document.title='Inbox (6) - Gmail';
+  a.observers[1].callback();
+  assert.equal(a.badges.at(-1),6);
+  sync(20000);
+  assert.equal(a.badges.at(-1),0);
+  a.events.focus();
+  assert.equal(a.badges.at(-1),0);
+});
+
+test('leaving a cleared Inbox for search does not revive a cached six',()=>{
+  const a=setup([0]);
+  a.change({accountStates:{newValue:{0:{unreadCount:6}}}},'local');
+  for (const title of ['Inbox - Gmail','Search results - Gmail']) {
+    a.document.title=title;
+    a.observers[1].callback();
+    assert.equal(a.badges.at(-1),0);
+  }
+});

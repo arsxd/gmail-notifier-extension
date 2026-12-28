@@ -37,6 +37,29 @@
   let settingsCache;
   let cachedCounts = {};
   let accountIndex = getAccountIndex();
+  let lastSync;
+  let mailLink, mailObserver;
+  let observedCount, resolvedCount;
+
+  // Search results and conversations have no inbox count in their titles.
+  // Observe only Gmail's Mail control, never unread labels or search rows.
+  function readLiveCount() {
+    if (!mailLink?.isConnected) {
+      mailObserver?.disconnect();
+      mailLink = document.querySelector('[role="link"][aria-label^="Mail,"], a[aria-label^="Mail,"]');
+      if (mailLink) {
+        mailObserver ??= new MutationObserver(() => refreshBadge());
+        mailObserver.observe(mailLink, {attributes:true, attributeFilter:['aria-label']});
+      }
+    }
+    const match = mailLink?.getAttribute('aria-label')?.match(/^Mail,\s*([\d,]+) unread messages?$/i);
+    return match ? Number(match[1].replaceAll(',', '')) : parseTitleUnread(document.title);
+  }
+
+  function detachMailLink() {
+    mailObserver?.disconnect();
+    mailLink = null;
+  }
 
   function updateAppBadge(count, force = false) {
     if (!ownsBadge || !appMode?.matches || !chrome.runtime?.id) return;
@@ -56,7 +79,19 @@
   }
 
   function refreshBadge(force = false) {
-    updateAppBadge(parseTitleUnread(document.title) ?? cachedCounts[accountIndex], force);
+    if (!ownsBadge || !appMode?.matches) return;
+    if (!isEnabled || settingsCache?.pwaBadge === false) {
+      detachMailLink();
+      updateAppBadge(0, force);
+      return;
+    }
+    const live = readLiveCount();
+    // Refocusing an unchanged title must not undo a more recent mailbox check.
+    if (live !== observedCount || resolvedCount == null) {
+      observedCount = live;
+      resolvedCount = live ?? resolvedCount ?? cachedCounts[accountIndex];
+    }
+    updateAppBadge(resolvedCount, force);
   }
 
   function claimBadge() {
@@ -71,10 +106,12 @@
   function releaseBadge() {
     if (!ownsBadge || !chrome.runtime?.id) return;
     ownsBadge = false;
+    detachMailLink();
     chrome.storage.local.remove('gmailBadgeOwner').catch(() => {});
   }
 
   function readCounts(states) {
+    lastSync = states?.[accountIndex]?.lastSuccessAt;
     cachedCounts = {};
     for (const [index,state] of Object.entries(states || {})) {
       if (state.status !== 'error') cachedCounts[index] = state.unreadCount;
@@ -181,6 +218,8 @@
     const next = getAccountIndex();
     if (!settingsCache || next === accountIndex) return;
     accountIndex = next;
+    lastSync = observedCount = resolvedCount = undefined;
+    detachMailLink();
     seenRowKeys.clear();
     clearPendingRows();
     suppressUntil = Date.now() + 2500;
@@ -203,16 +242,21 @@
     if (changes.gmailBadgeOwner && badgeId && appMode?.matches) {
       const owner = changes.gmailBadgeOwner.newValue;
       ownsBadge = owner === badgeId;
+      if (!ownsBadge) detachMailLink();
       if (!owner) claimBadge();
       else if (ownsBadge) refreshBadge();
     }
     const previousCount = cachedCounts[accountIndex];
+    const previousSync = lastSync;
     if (changes.settings) applySettings(changes.settings.newValue || {});
-    if (changes.accountStates) readCounts(changes.accountStates.newValue);
-    if (changes.settings) refreshBadge();
-    else if (changes.accountStates && isEnabled && (lastKnownAppBadge === null || previousCount !== cachedCounts[accountIndex])) {
-      updateAppBadge(cachedCounts[accountIndex]);
+    if (changes.accountStates) {
+      readCounts(changes.accountStates.newValue);
+      const count = cachedCounts[accountIndex];
+      if (Number.isSafeInteger(count) && (previousCount !== count || lastSync > (previousSync || 0))) {
+        resolvedCount = count;
+      }
     }
+    if (changes.settings || changes.accountStates) refreshBadge();
   });
 
   // Track known unread rows so initial load & folder navigation never replay old emails
@@ -394,8 +438,8 @@
     lastTitle = nextTitle;
     if (nextCount !== null) {
       lastCount = nextCount;
-      updateAppBadge(nextCount);
     }
+    refreshBadge();
     if (nextCount !== null && nextCount === prevCount) return;
     const changed = nextCount !== null && prevCount !== null;
     const now = Date.now();
