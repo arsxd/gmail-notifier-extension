@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<title>Heads Up · Check private relay</title>
+<style>
+body{font:16px/1.55 system-ui;max-width:44rem;margin:10vh auto;padding:2rem}
+code{overflow-wrap:anywhere}p{max-width:60ch}
+</style>
+<h1>Check your private relay</h1>
+<p>This check reads the current push subscription on this device. It leaves your connection unchanged and sends nothing to the relay.</p>
+<p id="status" role="status">Checking your browser…</p>
+<code id="check"></code>
+<script type="module" src="pairing.js"></script>

@@ -66,3 +66,19 @@ test('relay supports header-only mode and rejects incorrect credentials', async(
     assert.equal((await worker.fetch(request,env)).status,status);
   }
 });
+
+test('migrated browser registers once and receives one wake-up via the existing subscription URL',async t=>{
+  const kv=new Map();
+  const env={REGISTRATION_LIMIT:{limit:async()=>({success:true})},APPROVED_SUBSCRIPTIONS:fingerprint,
+    SUBSCRIPTIONS_KV:{put:async(k,v)=>kv.set(k,v),get:async k=>kv.get(k)},
+    VAPID_PRIVATE_KEY_JWK:jwk,VAPID_PUBLIC_KEY:'test',VAPID_SUBJECT:'mailto:'+email,PUBSUB_SHARED_SECRET:'local'};
+  const post=(path,body)=>worker.fetch(new Request('https://example.invalid/'+path,{
+    method:'POST',body:JSON.stringify(body)
+  }),env);
+  const outbound=t.mock.method(globalThis,'fetch',async()=>new Response(null,{status:201}));
+  assert.equal((await post('register',{email,subscription:{endpoint}})).status,200);
+  assert.equal((await post('register',{email,subscription:{endpoint:endpoint+'2'}})).status,403);
+  const data=btoa(JSON.stringify({emailAddress:email}));
+  assert.equal((await post('pubsub?token=local',{message:{data}})).status,200);
+  assert.deepEqual(outbound.mock.calls.map(call=>String(call.arguments[0])),[endpoint]);
+});

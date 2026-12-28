@@ -35,7 +35,14 @@ This optional relay gives event-driven Gmail push wake-ups without storing OAuth
 3. Run `wrangler secret put APPROVED_SUBSCRIPTIONS` in the Worker directory. Paste the fingerprint at the prompt. To retain other approvals, include their fingerprints separated by commas. A mailbox has one active endpoint at a time.
 4. Try enabling again. Confirm a new message updates Last push. A replacement browser subscription needs fresh approval. To revoke access, remove the fingerprint from the allowlist or delete the secret to suspend delivery for everyone.
 
-**Upgrading an existing Worker** — First test on a separate Worker with the same public key and its matching private key. Record and approve each trusted pairing before cutting over. An empty allowlist stops delivery, including previously saved registrations. Keep the existing Worker active until the new registration succeeds. The limiter allows ten registration attempts per IP per minute. The Worker only accepts Chrome FCM endpoints and sends empty wake-ups without following redirects.
+### Upgrade an existing Worker
+
+An empty allowlist stops existing delivery. Check every active browser before changing production traffic. A trusted browser must confirm its own pairing. Never approve a stored registration based on KV alone.
+
+1. For a connected unpacked installation loaded from this repository root, open `chrome-extension://YOUR_EXTENSION_ID/push-server/pairing.html` in the same Chrome profile. Use the ID from `chrome://extensions`. This local diagnostic displays the mailbox, Worker hostname and a checksum. It does not send anything or change the subscription. It is excluded from the Store ZIP.
+2. Check the mailbox and hostname. In the operator environment, calculate the pairing fingerprint with the encoding used in `worker.js`. Compare the base64url SHA-256 of the fingerprint text, without padding, to the browser checksum. Only put matching **fingerprints** in the secret. The displayed checksum cannot be used as a fingerprint.
+3. Stage the version with the matching VAPID key pair, KV binding, registration limiter and approved fingerprints. Test authentication on the preview with an empty envelope. Run `node --test tests/relay.test.mjs` from the root to check approved registration, rejected replacement and delivery with a simulated destination.
+4. Keep the previous version available for rollback. After switching traffic, verify the new version, check that requests without approval are rejected and confirm Last push on the next real message.
 
 ## Keep the relay token out of URLs
 
