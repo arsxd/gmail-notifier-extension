@@ -35,11 +35,11 @@
 <div class="pitch">
 <h1>Your inbox, without switching tabs.</h1>
 <p>Turn on Auto-copy to paste sign-in codes without opening Gmail. Check multiple inboxes and get new mail alerts in Chrome.</p>
-<div class="cta"><a href="#start">Get started</a><a href="#demo">Try an alert</a></div>
+<div class="cta"><a href="https://chromewebstore.google.com/detail/heads-up-for-gmail-%E2%80%93-aler/jfaiefoeloppgafmhmhdpoppkpfgebba" target="_blank" rel="noopener">Add to Chrome ↗</a><a href="#demo">Try an alert</a></div>
 <p class="trust">Auto-copy starts off. Turning it on lets new codes replace what you last copied.</p>
 </div>
 <figure class="film" id="watch">
-<div class="player"><video controls playsinline preload="none" poster="auto-copy.jpg?v=123b" width="1920" height="1080" aria-label="Heads Up for Gmail product tour" src="gmail-notifier-demo.mp4?v=123b"></video>
+<div class="player"><video controls playsinline preload="none" poster="auto-copy.jpg?v=124-launch" width="1920" height="1080" aria-label="Heads Up for Gmail product tour" src="gmail-notifier-demo.mp4?v=123b"></video>
 </div>
 <figcaption><button type="button" id="play-film" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l13 8-13 8z"/></svg>Play tour · 54s</button>
 <a href="#push">Faster alerts with Instant Push</a></figcaption>
@@ -48,7 +48,7 @@
 <nav class="benefits wrap" aria-label="Explore features">
 <a href="#auto-copy"><svg><use href="#view-codes"/></svg><span><b>Auto-copy codes</b>Set it up once, then just paste.</span></a>
 <a href="#accounts"><svg><use href="#view-all"/></svg><span><b>Multiple inboxes</b>Check work and personal mail together.</span></a>
-<a href="#codes-only"><svg><use href="#bell"/></svg><span><b>Quieter alerts</b>Get notified only for sign-in codes.</span></a>
+<a href="#alerts"><svg><use href="#bell"/></svg><span><b>Choose your alerts</b>All new mail, important messages or just sign-in codes.</span></a>
 </nav>
 <section id="start" class="wrap">
 <h2 class="setup-title">Set up Heads Up for Gmail</h2>
@@ -65,14 +65,14 @@
 <div id="progress">Step 1 of 4</div>
 <article>
 <h2>Add it to Chrome</h2>
-<p>Heads Up for Gmail is in preview. The Chrome Web Store listing isn’t live yet.</p>
-<p>Practice <strong>Add to Chrome → Add extension</strong> here. Nothing gets installed. After a real install, a welcome tab opens automatically.</p>
-<p class="hint" id="availability">Version 1.2.4 · <a href="https://github.com/arsxd/gmail-notifier-extension#load-an-unpacked-copy">Install the developer build ↗</a></p>
+<p>On your computer, open the Chrome Web Store and choose <strong>Add to Chrome → Add extension</strong>.</p>
+<p>The demo here is for practice. After installation, Chrome opens a welcome tab.</p>
+<p class="hint" id="availability"><a href="https://chromewebstore.google.com/detail/heads-up-for-gmail-%E2%80%93-aler/jfaiefoeloppgafmhmhdpoppkpfgebba" target="_blank" rel="noopener">Open Heads Up in the Chrome Web Store ↗</a></p>
 </article>
 <article>
 <h2>Pin the envelope</h2>
 <p>Already see the blue envelope to the right of the address bar? Skip this step. Otherwise, click the puzzle piece <svg><use href="#puzzle"/></svg> beside the address bar.</p>
-<p>Find <strong>Heads Up for Gmail – Alerts &amp; OTP Auto-Copy</strong> and click its pin <svg><use href="#pin"/></svg>. The blue envelope <svg aria-hidden="true"><use href="#toolbar"/></svg> will stay beside the address bar. A red dot means you have unread mail.</p>
+<p>Find <strong>Heads Up for Gmail – Alerts &amp; OTP Auto-Copy</strong> and click its pin <svg><use href="#pin"/></svg>. The blue envelope <svg aria-hidden="true"><use href="#toolbar"/></svg> will stay beside the address bar. A <a href="#indicator">red dot or number</a> means you have unread mail.</p>
 <a class="hint" href="#no-icon">Can’t find Heads Up for Gmail?</a>
 </article>
 <article>
@@ -80,12 +80,14 @@
 <p>If the welcome tab already shows the right address, skip sign-in. Otherwise follow these steps.</p>
 <p><a href="https://mail.google.com/" target="_blank" rel="noopener noreferrer">Open Gmail in a new tab ↗</a> and sign in. If Gmail was already open, reload that tab.</p>
 <p>Return to the welcome tab. If your address is missing, click <strong>Check again</strong>. To reopen the welcome tab, click the envelope, then <strong>Settings → Setup assistant</strong>.</p>
-<p class="hint">Need another inbox? <a href="#accounts">Add a mailbox</a>. You can skip <a href="#actions">Connect Gmail</a> for basic alerts.</p>
+<p class="hint">For a second inbox, click <a href="#accounts">Add another account</a> on the welcome tab. You can skip <a href="#actions">Connect Gmail</a> for basic alerts.</p>
 </article>
 <article>
-<h2>Try a test alert</h2>
-<p>On the welcome tab, keep <a href="#presets">Balanced</a> for everyday mail. Turn on <strong>Auto-copy sign-in codes</strong> only if you want new codes to replace your clipboard. Click <strong>Send test notification</strong>.</p>
-<p>Look for “Heads Up for Gmail test” on your computer. Choose <strong>I saw the alert</strong>, then <strong>Done</strong>. You can reload that tab without losing your confirmation.</p>
+<h2>Choose your alerts</h2>
+<p>See <strong>Alert preset</strong>? Choose a preset and click <strong>Send test notification</strong>. On 1.2.3, turn on Auto-copy after choosing a preset.</p>
+<p>On 1.2.4, click <strong>Next → Alert settings</strong>. Choose which emails should trigger alerts, or keep the defaults. Turn on <strong>Auto-copy sign-in codes</strong> if you want new codes to replace what you copied last.</p>
+<p>Click <strong>Continue</strong>. If you see <strong>Pin Heads Up to Chrome</strong>, click Chrome’s puzzle piece, then the pin beside Heads Up. You can also continue without pinning.</p>
+<p>Heads Up sends one test notification automatically. Click the notification or <strong>Yes, I saw it</strong>. If nothing appears, choose <strong>I didn’t see it</strong> for help, then <strong>Send again</strong>. You can also <strong>Skip for now</strong>. Click <strong>Done</strong> to close setup.</p>
 <a href="#missing" class="hint">I didn’t see an alert</a>
 </article>
 <article id="done" hidden>
@@ -219,7 +221,7 @@
 <a href="#push"><b>Advanced</b>Do I need Instant Push?</a>
 </nav></details>
 <details class="photos"><summary>See the welcome tab</summary>
-<a href="welcome.png?v=124b"><img loading="lazy" class="shot" src="welcome.png?v=124b" width="1280" height="800" alt="Setup assistant with the Gmail address, alert preset, optional Auto-copy and test notification button."></a>
+<a href="welcome.png?v=124e"><img loading="lazy" class="shot" src="welcome.png?v=124e" width="1280" height="800" alt="Welcome tab with the active Gmail address, Add another account, and Next → Alert settings."></a>
 <p>To open this again, click the envelope and choose <strong>Settings → Setup assistant</strong>.</p></details>
 <details class="photos"><summary>See the recommended settings</summary>
 <a href="preferences.png?v=124"><img loading="lazy" class="shot" src="preferences.png?v=124" width="1280" height="800" alt="Simulated delivery alert beside the notification settings."></a>
@@ -237,6 +239,7 @@
 <div>alex@example.com<small>2 unread</small></div>
 <details><summary>Try Add account</summary><div>work@example.com<span>Add</span></div><p>In the extension, click the address to add it. This example can’t access your email.</p></details>
 </figure>
+<p>On the welcome tab, click <strong>Add another account</strong> and select your address. If it’s missing, click <strong>Sign in to another account</strong>. Return to the welcome tab and click <strong>Check again</strong> if needed.</p><p>Already closed the welcome tab? Open the blue envelope and choose <strong>Settings → Accounts</strong>.</p>
 <ol><li><strong>Check the address.</strong> If it’s already listed with an unread count, you’re ready. Use ↗ beside it to open that inbox.</li>
 <li><strong>To add another address,</strong> open <a href="https://mail.google.com/" target="_blank" rel="noopener noreferrer">Gmail ↗</a> in the same Chrome profile. Click your account picture and sign in to the other account. Return to the envelope and reopen <strong>Settings → Accounts</strong>.</li>
 <li>Click <strong>Add account</strong>, then <strong>Add</strong> beside the address. Check that it appears under Mailboxes. Open <strong>All</strong> and use the account buttons above your messages to switch views.</li></ol>
@@ -247,6 +250,7 @@
 <p>Mailbox selection and Google authorization are separate. Check <a href="#actions">Connected as</a> and <a href="#delivery">Watched account</a> if you used those features.</p></details>
 </details>
 <details id="actions"><summary><svg><use href="#view-all"/></svg>Preview, mark as read or archive from Chrome</summary>
+<p>If setup offers <strong>Connect Gmail</strong>, choose <strong>Maybe later</strong> to skip it. You can still get alerts and copy codes. To connect later, follow the steps below.</p>
 <p><strong>Google verification is incomplete.</strong> If Google shows a warning or an unfamiliar app name, cancel and skip this step. You can still receive alerts and copy codes.</p>
 <p>Want to read a preview, mark mail as read, archive it or move it to Trash from the extension? Connect Gmail here. Skip this step if you only want alerts and codes. You can connect one address at a time.</p>
 <a href="actions.png?v=123b" class="full-shot"><img loading="lazy" class="shot" src="actions.png?v=123b" width="1280" height="800" alt="Read an expanded message preview inside the popup"></a>
@@ -330,7 +334,7 @@
 <p>The newest eligible unread code can stay at the top for ten minutes. Expired codes lose their copy button. A countdown is an estimate. Check the original email if a code is missing or expired.</p>
 </details>
 <details id="presets"><summary><svg><use href="#view-settings"/></svg>Choose an alert preset</summary>
-<p>Use the welcome page or <strong>Settings → Notifications → Alert preset</strong>. Choosing a preset saves it immediately. Start with Balanced if you’re unsure.</p>
+<p>Open <strong>Settings → Notifications → Alert preset</strong>. Choosing a preset saves it immediately. Start with Balanced if you’re unsure.</p>
 <dl class="fields">
 <dt>Balanced</dt><dd>New installs use a soft chime and alerts for all unread inbox mail. Sign-in codes appear in the alert. Click <strong>Copy</strong> or type the digits yourself.</dd>
 <dt>Quiet</dt><dd>Show all unread inbox alerts without a chime and hide code digits.</dd>
@@ -338,11 +342,11 @@
 <dt>Codes only</dt><dd>Get a soft chime and banner only for recognized verification codes. Other unread messages still appear in the inbox and toolbar count.</dd>
 </dl>
 <p>All presets use <strong>All Inbox Unread</strong>, turn off persistent banners for ordinary mail and leave Auto-copy unchanged in 1.2.4. Only Balanced shows digits in desktop alerts. Only Private masks popup codes. Editing a setting can switch the menu to Custom. Updates preserve saved preferences.</p>
-<p>On the welcome page, <strong>Copy 083 416</strong> writes a fictional code to your clipboard. The desktop test uses a fictional code too. Confirm you saw the banner, then pin the extension.</p>
+<p>On the welcome tab, <strong>Next → Alert settings</strong> lets you choose which messages trigger alerts, change the sound, hide code digits and set unread badges. <strong>Auto-copy sign-in codes</strong> is optional. Turn it on only if you want new codes to replace what you copied last.</p>
 </details>
 <details id="alerts"><summary><svg><use href="#bell"/></svg>Choose which alerts you receive</summary>
-<p>To pause alerts without changing your filters, <a href="#quiet">snooze or mute a sender</a>.</p>
-<p>Open <strong>Settings → Notifications</strong> or <a href="#demo">try the banner demo</a>.</p>
+<p>By default, Heads Up alerts you to new unread mail in your inbox. Open <strong>Settings → Notifications</strong> to choose which messages trigger alerts.</p>
+<p>You can also <a href="#quiet">snooze alerts or mute a sender</a>, or <a href="#demo">try the banner demo</a>.</p>
 <dl class="fields">
 <dt id="codes-only">Only alert for codes</dt><dd>Turn this on to keep your current sound and privacy choices while silencing other mail. <strong>Notify for</strong> still limits which mail gets checked. Select <strong>All Inbox Unread</strong> for the widest coverage. Detection can miss codes, so check Gmail if one hasn’t arrived.</dd>
 <dt id="notify-for">Notify for</dt><dd><strong>All Inbox Unread</strong> is the default. Choose <strong>Primary Tab Only</strong> to limit mail to Gmail’s Primary category or <strong>Important Only</strong> for Gmail’s important messages. A filtered-out sign-in email may also be missing from Codes.</dd>
