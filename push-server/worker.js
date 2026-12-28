@@ -73,7 +73,16 @@ export default {
     }
 
     if (request.method === 'POST' && url.pathname === '/pubsub') {
-      if (!env.PUBSUB_SHARED_SECRET || url.searchParams.get('token') !== env.PUBSUB_SHARED_SECRET) {
+      // Native Workers comparison. Keep the existing subscription working
+      // until the operator has switched to a trusted header-setting gateway.
+      const auth = request.headers.get('Authorization');
+      const token = auth === null && env.ALLOW_QUERY_TOKEN !== 'false'
+        ? url.searchParams.get('token') : auth?.match(/^Bearer (\S+)$/i)?.[1];
+      const encoder = new TextEncoder();
+      const expected = encoder.encode(env.PUBSUB_SHARED_SECRET || '');
+      const provided = encoder.encode(token || '');
+      if (!expected.length || expected.length !== provided.length ||
+          !crypto.subtle.timingSafeEqual(expected, provided)) {
         return new Response('Forbidden', { status: 403 });
       }
 

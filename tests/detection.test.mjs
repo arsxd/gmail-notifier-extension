@@ -24,6 +24,10 @@ test('explicit codes, surrounding noise, split digits and localized labels',()=>
     ['Your OTP is 802411. Valid for 60s','802411'],
     ['Your OTP is 001234. Invoice number 991261','001234']
   ]) assert.deepEqual(detectOtp(text,''),{code,autoCopy:true},text);
+  for (const [subject,text,code] of [
+    ["Your OTP","OTP to complete your payment securely for your credit card ending with 4242. This is valid for 10 minutes. Remember, never share your OTP\n012873\nAmount\nINR 0.00\nMerchant\nEXAMPLE SHOP","012873"]
+  ]) assert.deepEqual(detectOtp(subject,text),{code,autoCopy:true},text);
+  assert.ok(!detectOtp("Your OTP","OTP to complete your payment for your credit card ending with 4242. This is valid")?.code);
   assert.equal(displaySubject('Your OTP is 12 34 56','123456'),'Your OTP');
 });
 test('numbers and ambiguous messages must never auto-copy',()=>{
@@ -70,4 +74,39 @@ test('the shortcut does not silently fall back to an old code when a new message
     {title:'OTP is 111222',issued:new Date(now-60000).toISOString()},
     {title:'OTP 111222 or OTP 999000',issued:new Date(now).toISOString()}
   ],now),null);
+});
+
+test('card transaction OTP stays distinct from the amount, suffix and support numbers',()=>{
+  const title='OTP for transaction';
+  const prefix='Dear Cardholder, The One Time Password (OTP) for your transaction at Example Online Store of INR 1234.50 with your SBI Credit Card ending 4242 is ';
+  const footer='. This OTP is valid for 10 minutes or 1 successful attempt, whichever is earlier. Please contact the SBI Card helpline at 38 03 03 03 or 1860 123 1234/1800 123 1234. For other cards call 18001234567.';
+  for(const text of [prefix+'012345',prefix+'012345'+footer]){
+    assert.deepEqual(detectOtp(title,text),{code:'012345',autoCopy:true});
+  }
+  assert.equal(detectOtp(title,prefix)?.code ?? null,null);
+  for(const text of [prefix+'0123',prefix+'012345 or 987654',prefix+'012345 expired', 'OTP assistance hotline is 555555.']){
+    assert.ok(!detectOtp(title,text)?.autoCopy,text);
+  }
+});
+
+test('login and verification templates with punctuation, padding and separated labels',()=>{
+  for(const [subject,body] of [
+    ['OTP for transaction','Your One Time Password(OTP) is : 013579 Your OTP will expire in 10 min.'],
+    ['One Time Password (OTP) 013579 for login','Do not share this password.'],
+    ['Email verification code','Enter the verification code {013579} for signup.'],
+    ['Your one time password','Your one time password 013579'],
+    ['013579 is your secure login code','Welcome back.'],
+    ['013579 - Your Example login code','Enter this code to continue.'],
+    ['Login OTP',"Hey there 013579 here's the code to login to Example!"],
+    ['Your sign-in code','Enter this code to sign in '+ '\u034f '.repeat(60)+'013579'],
+    ['One Time Password (OTP) for login','Your One Time Password (OTP) for login on Example is 013579.'],
+    ['Account verification code','Use the verification code below to continue with your account request. 013579 This code will expire in 10 minutes.'],
+    ['Your OTP to login','Please enter the below mentioned OTP for logging in to your account. 013579 This OTP is valid for 5 minutes.']
+  ]){
+    assert.deepEqual(detectOtp(subject,body),{code:'013579',autoCopy:true},subject);
+    assert.ok(!detectOtp(subject,body+' Another OTP is 246810.')?.autoCopy,subject);
+  }
+  for(const body of ['Enter this code to sign in','Use the verification code below. 013579 is your order number.', 'Your One Time Password (OTP) for payment on card ending with 4242.']){
+    assert.ok(!detectOtp('Login OTP',body)?.autoCopy,body);
+  }
 });

@@ -1,4 +1,4 @@
-# Publish Heads Up for Gmail 1.2.4
+# Publish Heads Up for Gmail 1.2.5
 
 This checklist is for the publisher. Send users to the [illustrated setup guide](https://arsxd.github.io/gmail-notifier-extension/).
 
@@ -11,13 +11,13 @@ This checklist is for the publisher. Send users to the [illustrated setup guide]
 | Privacy policy | https://arsxd.github.io/gmail-notifier-extension/privacy.html |
 | Bug reports | https://github.com/arsxd/gmail-notifier-extension/issues |
 
-Version 1.2.4 adds a Store-specific Google client, independent Auto-copy, a reload-safe setup assistant and private relay approval.
+Version 1.2.5 improves code detection for payment and sign-in emails and makes eligible codes found in full messages available in the popup and shortcut.
 
 ## Update the published item
 
 [Heads Up for Gmail](https://chromewebstore.google.com/detail/heads-up-for-gmail-%E2%80%93-aler/jfaiefoeloppgafmhmhdpoppkpfgebba) is published by Arshad A K. Reuse this item for all subsequent uploads. The Settings review link appears only on this Store ID.
 
-1. From the repository root, run `node --test tests/*.mjs` and `python3 scripts/package-chrome.py`. Use the resulting **gmail-notifier-1.2.4.zip**. The ZIP contains the Chrome runtime and welcome page. The public manual, Raycast, relay, test data and development files stay outside it.
+1. From the repository root, run `node --test tests/*.mjs` and `python3 scripts/package-chrome.py`. Use the resulting **gmail-notifier-1.2.5.zip**. The ZIP contains the Chrome runtime and welcome page. The public manual, Raycast, relay, test data and development files stay outside it.
 2. Open the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole/), select Heads Up for Gmail and use Package for subsequent versions. Keep it in draft while checking the assigned extension ID. [Chrome publishing instructions](https://developer.chrome.com/docs/webstore/publish)
 3. In the Google Cloud project for this extension, check that the Gmail API is enabled and the Chrome Extension OAuth client matches the store item ID. An unpacked copy can have a different ID. The packaging script selects the Store client for the ZIP and a separate client for the registered local folder. Keep the source manifest for the original unpacked installation. Never package a client secret. [Chrome OAuth guide](https://developer.chrome.com/docs/extensions/how-to/integrate/oauth)
 4. Check the consent screen, audience and current verification requirements for the restricted Gmail scope `gmail.modify`. Complete the applicable Google review before offering Gmail Actions publicly. Test with an eligible second account. Store approval and Google authorization are separate. [Gmail scopes](https://developers.google.com/workspace/gmail/api/auth/scopes)
@@ -55,16 +55,16 @@ Get Gmail alerts in Chrome. Copy sign-in codes in one click or let Auto-copy put
 
 **Detailed description**
 
-Waiting for a sign-in code? Stay on the page. Turn on Auto-copy OTP to clipboard under Settings → Codes & privacy. When Heads Up for Gmail detects an eligible code, it replaces what you last copied. You decide when and where to paste. Sign in to Gmail in the same Chrome profile and send a test desktop alert from the welcome page.
+Get Gmail alerts while you work. Turn on Auto-copy and eligible sign-in codes are ready to paste without switching tabs. Prefer to choose each time? Click a code or use the keyboard shortcut.
 
-- Pick Balanced, Quiet, Private or Codes only. Balanced shows sign-in codes in desktop alerts so you can type them. Other presets hide the digits. Auto-copy starts off.
-- Check unread mail at a glance with a toolbar dot or count. On supported desktops, the installed Gmail app can show the count for its current account while open.
-- Switch between Gmail accounts, group conversations and filter messages by Codes or Important.
-- Copy a code with one click or a keyboard shortcut. Hide codes in the popup or desktop banners.
-- Choose which messages trigger alerts, mute a sender or snooze notifications.
-- Optionally connect Gmail to preview message text, mark as read, archive or move messages to Trash.
+- Choose alerts for all new mail, important messages or just codes.
+- Check multiple inboxes from the blue envelope. Pick a dot or unread count in Chrome.
+- See the current inbox count on the installed Gmail app on supported desktops.
+- Hide code digits when sharing your screen, mute senders or snooze alerts.
 
-Chrome checks your inbox periodically and can detect new messages in open Gmail tabs. Delivery time varies. Optional Instant Push requires a compatible relay and topic. Basic notifications and code copying work without that setup.
+Sign in to Gmail in Chrome and try a desktop alert during setup. Auto-copy starts off because it replaces your clipboard. Code detection runs locally and can miss unusual formats. Chrome checks periodically and can detect mail sooner in open Gmail tabs. Delivery times vary.
+
+Heads Up is open source and independent of Google.
 
 ## Permission and data review
 

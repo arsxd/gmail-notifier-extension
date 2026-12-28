@@ -36,3 +36,9 @@ This optional relay gives event-driven Gmail push wake-ups without storing OAuth
 4. Try enabling again. Confirm a new message updates Last push. A replacement browser subscription needs fresh approval. To revoke access, remove the fingerprint from the allowlist or delete the secret to suspend delivery for everyone.
 
 **Upgrading an existing Worker** — First test on a separate Worker with the same public key and its matching private key. Record and approve each trusted pairing before cutting over. An empty allowlist stops delivery, including previously saved registrations. Keep the existing Worker active until the new registration succeeds. The limiter allows ten registration attempts per IP per minute. The Worker only accepts Chrome FCM endpoints and sends empty wake-ups without following redirects.
+
+## Keep the relay token out of URLs
+
+Existing direct subscriptions use the query token shown above. URLs can appear in logs. Redact query strings and restrict log access. For an authenticated gateway, verify the Pub/Sub caller at the gateway and forward the request to the Worker with `Authorization: Bearer <PUBSUB_SHARED_SECRET>`. Replace any inbound Authorization header. Keep the gateway private to the intended subscription.
+
+Verify end-to-end delivery through the gateway before setting the Worker variable `ALLOW_QUERY_TOKEN` to the string `false`. Rotate the shared secret after migration. A direct subscription using the old URL will stop working in header-only mode.

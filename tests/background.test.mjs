@@ -304,6 +304,8 @@ test('unsafe candidates cannot reach the clipboard via scheduled checks or insta
   const examples=[
     ['Sign-in code','Old code: 111111 expired. Your new code is 222222',null],
     ['Verify your address','Postal code: 682001',null],
+    ['OTP for transaction','The One Time Password (OTP) for your transaction at SHOP AA of INR 0.00 with your SBI Credit Card ending 4242 is 012345. This OTP is valid for 10 minutes. Card helpline at 38 03 03 03 or 1860 123 1234/1800 123 1234.','012345'],
+    ['OTP for transaction','The One Time Password (OTP) for your transaction at SHOP AA of INR 0.00 with your SBI Credit Card ending 4242 is',null],
     ['OTP for payment','INR 125000. Enter 943812 to authorize.','943812'],
     ['Your verification code','OTP 550011 or OTP 889922',null],
     ['Verification code: ABCDEF','',null],
@@ -400,4 +402,51 @@ test('setup test uses its scoped ID and dismisses without opening Gmail',async()
   await listeners.clicked(setupId);
   await send({type:'TEST_NOTIFICATION',setupId:'ordinary-mail'});
   assert.notEqual(created.at(-1).id,'ordinary-mail');
+});
+
+test('only the popup may request a clipboard write',async t=>{
+  const writes=[];
+  t.mock.method(chrome.runtime,'getContexts',async()=>[{}]);
+  t.mock.method(chrome.runtime,'sendMessage',async m=>{writes.push(m.text);return {ok:true};});
+  const copy=url=>new Promise(resolve=>listeners.message({type:'COPY_OTP',code:'045679'},{url},resolve));
+  assert.equal((await copy('https://mail.google.com/mail/u/0/')).ok,false);
+  assert.equal((await copy(chrome.runtime.getURL('popup/popup.html'))).ok,true);
+  assert.equal((await copy(chrome.runtime.getURL('popup/popup.html#accounts'))).ok,true);
+  assert.deepEqual(writes,['045679','045679']);
+});
+
+test('a body-only code reaches Codes and shortcut, scoped to mailbox and exact message',async t=>{
+  const {applyResolvedCodes}=await import('../lib/resolved-codes.js');
+  const {groupMail,newestCode}=await import('../lib/inbox.js');
+  const saved=structuredClone(local);
+  t.after(()=>Object.assign(local,saved));
+  const mailbox='test@example.invalid';
+  local.settings={enabled:true,accounts:[0],autoCopyOtp:false,soundMode:'silent'};
+  local.accountStates={0:{accountLabel:mailbox,recentEmails:[],status:'ok',accountIndex:0}};
+  const writes=[];
+  t.mock.method(chrome.runtime,'getContexts',async()=>[{}]);
+  t.mock.method(chrome.runtime,'getManifest',()=>({oauth2:{client_id:'example'}}));
+  chrome.identity={getAuthToken:async()=> 'body-test'};
+  t.mock.method(chrome.runtime,'sendMessage',async m=>{writes.push(m.text);return {ok:true};});
+  t.mock.method(globalThis,'fetch',async url=>String(url).endsWith('/profile')?
+    Response.json({emailAddress:mailbox}):Response.json({messages:[{id:'ff',payload:{mimeType:'text/plain',
+      body:{data:btoa('Your OTP is 013579. Valid for 2 minutes. Private message body')}}}]}));
+  const result=await send({type:'INSTANT_EMAIL_DETECTED',accountIndex:0,email:{
+    key:'body',title:'Sign-in code',summary:'See below',authorEmail:'body@example.invalid',
+    link:'https://mail.google.com/mail/u/0/#inbox/abcde9'}});
+  assert.ok(result.instant);
+  assert.deepEqual(writes,[]);
+  assert.doesNotMatch(JSON.stringify(local.accountStates),/013579|Private message body/);
+  const {resolvedCodes}=await chrome.storage.session.get('resolvedCodes');
+  assert.doesNotMatch(JSON.stringify(resolvedCodes),/Private message body/);
+  const state=structuredClone(local.accountStates);
+  applyResolvedCodes(state,resolvedCodes);
+  const rows=groupMail(state[0].recentEmails,'otp',false,new Set());
+  assert.equal(rows[0]?.category.otp,'013579');
+  assert.equal(newestCode(rows,Date.now()+125000),null);
+  local.accountStates[0].recentEmails[0].id='tag:gmail.google.com,2004:255';
+  await listeners.command('copy-latest-code');
+  local.accountStates[0].accountLabel='other@example.invalid';
+  await listeners.command('copy-latest-code');
+  assert.deepEqual(writes,['013579']);
 });

@@ -23,6 +23,8 @@ Disabling push unsubscribes the browser and requests that Gmail stop the watch. 
 
 ## Optional Clipboard Access
 
+For a code found in the full message, Heads Up keeps the code, mailbox, message identifiers, copy eligibility and deadline in browser session storage. The popup and shortcut use this entry for up to ten minutes, or less if the code expires sooner. Up to 40 entries can remain until replaced or the browser session ends.
+
 The welcome preview and test notification do not read or change your clipboard. The public demo does not use the clipboard. Clipboard cleanup is off by default. Enabling it requests clipboard read permission. The extension stores the copied code and scheduled cleanup time in browser session storage. After about one minute it checks locally and attempts to clear the clipboard only if it contains the same plain text and no other formats. Clipboard contents are never sent to a server. Sleep, browser restarts or unavailable clipboard access can delay or prevent cleanup. Separately, session storage holds sender and code data to suppress repeated alerts for 60 seconds. Older entries are pruned when another code is recorded or the session ends.
 
 If you enable **Auto-copy OTP to clipboard**, use the copy shortcut, or click a **Copy code** button, the extension writes the detected verification code to your system clipboard for your convenience.

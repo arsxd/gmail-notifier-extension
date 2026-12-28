@@ -1,5 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {timingSafeEqual} from 'node:crypto';
+// Workers exposes this operation on SubtleCrypto.
+crypto.subtle.timingSafeEqual ??= timingSafeEqual;
 import worker from '../push-server/worker.js';
 
 const endpoint = 'https://fcm.googleapis.com/fcm/send/test:abc_DEF-123';
@@ -52,5 +55,14 @@ test('Pub/Sub rejects missing configuration and invalid tokens before reading st
   for (const env of [{},{PUBSUB_SHARED_SECRET:'different'}]) {
     const response=await worker.fetch(new Request('https://example.invalid/pubsub?token=test',{method:'POST'}),env);
     assert.equal(response.status,403);
+  }
+});
+
+test('relay supports header-only mode and rejects incorrect credentials', async()=>{
+  const env={PUBSUB_SHARED_SECRET:'local',ALLOW_QUERY_TOKEN:'false'};
+  for(const [header,status] of [[null,403],['Bearer wrong',403],['Bearer local',200]]){
+    const request=new Request('https://example.invalid/pubsub?token=local',{
+      method:'POST',headers:header?{Authorization:header}:{},body:'{}'});
+    assert.equal((await worker.fetch(request,env)).status,status);
   }
 });

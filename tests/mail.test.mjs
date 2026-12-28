@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {archiveEmail, trashEmail, fetchFullEmailText, fetchUnreadViaApi} from '../lib/gmail-api.js';
-import {extractOtpCode} from '../lib/otp.js';
+import {detectOtp, extractOtpCode} from '../lib/otp.js';
 const email = { id:'tag:gmail.google.com,2004:255', link:'https://mail.google.com/mail/u/0/#inbox/aa' };
 const mailbox='test@example.invalid';
 globalThis.chrome = {
@@ -81,4 +81,16 @@ test('complete cached Gmail page skips the count request, paginated page keeps t
   more=true;
   assert.equal((await check()).unreadCount,34);
   assert.equal(requests.mock.calls.length,3);
+});
+
+test('payment table with empty HTML cells and nonbreaking spaces preserves the standalone OTP',async t=>{
+  const intro='OTP to complete your payment securely for your credit card ending with 4242. This is valid for 10 minutes. Remember, never share your OTP';
+  const html='<table><tr><td>'+intro+'</td></tr><tr><td>&nbsp;</td><td>&#160;</td></tr><tr><td><strong>013579</strong></td></tr><tr><td>Amount</td><td>INR 0.00</td></tr><tr><td>Merchant</td><td>Example</td></tr></table>';
+  t.mock.method(globalThis,'fetch',async()=>Response.json({payload:{mimeType:'text/html',body:{data:btoa(html)}}}));
+  const full=await fetchFullEmailText(email,mailbox);
+  for(const body of [full,intro+' | | --- | **013579** | | --- | Amount | INR 0.00',intro+' 013579 Amount INR 0.00']){
+    assert.deepEqual(detectOtp('Your OTP',body),{code:'013579',autoCopy:true});
+    assert.ok(!detectOtp('Your OTP',body.replace('013579','013579 or 123456'))?.autoCopy);
+  }
+  assert.equal(detectOtp('Your OTP',intro),null);
 });

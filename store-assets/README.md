@@ -8,7 +8,7 @@ Use screenshots 01–05 in order. The popup views use Chrome with fictional inbo
 | tile.png | 440 × 280 small promotional tile |
 | marquee.png | 1400 × 560 marquee |
 | welcome-preview.png | Additional 1280 × 800 setup preview |
-| gmail-notifier-demo.mp4 | 54-second product tour with simulated macOS alerts, fictional mail and sound effects (1080p, 48 fps) |
+| [Product video](../docs/gmail-notifier-demo.mp4) | 54-second product tour with simulated macOS alerts, fictional mail and sound effects (1080p, 48 fps) |
 
 The extension ZIP contains only the runtime. Upload it separately. The store icon is the 128 × 128 PNG under icons in the source tree. Use the listing copy and submission checklist in CHROMEWEBSTORE.md.
 

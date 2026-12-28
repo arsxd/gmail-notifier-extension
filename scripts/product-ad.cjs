@@ -435,7 +435,6 @@ function foley(){
  if(!ff.stdin.write(canvas.data()))await once(ff.stdin,'drain');
  }
  ff.stdin.end();if((await once(ff,'close'))[0])throw Error('encode failed');
- fs.copyFileSync(dir+'/ad.mp4','store-assets/gmail-notifier-demo.mp4');
  fs.copyFileSync(dir+'/ad.mp4','docs/gmail-notifier-demo.mp4');
  require('node:child_process').execFileSync('ffmpeg',['-v','error','-ss','2.85','-i',dir+'/ad.mp4','-vf','scale=960:540','-frames:v','1','-y','docs/auto-copy.jpg']);
  console.log(dir);

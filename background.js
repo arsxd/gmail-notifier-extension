@@ -1,3 +1,5 @@
+import { relayOrigin } from './lib/relay-url.js';
+import { rememberCode, applyResolvedCodes } from './lib/resolved-codes.js';
 import { newestCode, copyDeadline } from './lib/inbox.js';
 import { DEFAULT_SETTINGS } from './lib/settings.js';
 import { pollPeriod, coversSelectedMailbox, renewalTime } from './lib/push-health.js';
@@ -10,7 +12,7 @@ import {
 import {
   archiveEmail,
   disconnectAuth,
-  fetchFullEmailText,
+  fetchFullEmailText, fetchMessageBody,
   fetchUnreadViaApi,
   syncHistory,
   getAuthToken,
@@ -48,14 +50,17 @@ function makeDedupKey(accountIndex, {authorEmail, title, summary}) {
 
 async function resolveEntryWithOtpFallback(entry, apiConnected, accountLabel = '') {
   if (!apiConnected || !looksLikeOtpEmail(entry.title, entry.summary)) return entry;
-  if (detectOtp(entry.title, entry.summary)) return entry;
+  if (detectOtp(entry.title, entry.summary)?.autoCopy) return entry;
 
   try {
-    const fullText = await fetchFullEmailText(entry, accountLabel);
-    if (!fullText) return entry;
-    const deepOtp = extractOtpCode(entry.title, fullText);
-    if (!deepOtp) return entry;
-    return { ...entry, summary: fullText };
+    const {text, id} = await fetchMessageBody(entry, accountLabel);
+    if (!text) return entry;
+    const match = detectOtp(entry.title, text);
+    if (!match?.code) return entry;
+    const resolved = { ...entry, summary:text };
+    await enqueueLocalUpdate(() => rememberCode(accountLabel, [entry.id, id], match, copyDeadline(resolved)))
+      .catch(() => {}); // Cache failure must not suppress the alert.
+    return resolved;
   } catch {
     return entry;
   }
@@ -348,6 +353,7 @@ chrome.commands?.onCommand.addListener(async command => {
   if (command !== 'copy-latest-code') return;
   const settings = await getSettings();
   const {accountStates = {}} = await chrome.storage.local.get('accountStates');
+  applyResolvedCodes(accountStates, (await chrome.storage.session.get("resolvedCodes")).resolvedCodes);
   const emails = settings.accounts.flatMap(idx => accountStates[idx]?.recentEmails || []);
   const latest = newestCode(emails.filter(e => !settings.mutedSenders.includes(e.authorEmail?.toLowerCase())));
   const copied = latest && await copyToClipboard(latest.code);
@@ -1095,7 +1101,8 @@ function urlBase64ToUint8Array(base64String) {
 }
 
 async function enablePushWatch({ workerUrl, vapidPublicKey, topicName, email: expectedEmail }) {
-  const cleanUrl = String(workerUrl || '').trim().replace(/\/+$/, '');
+  const cleanUrl = relayOrigin(workerUrl);
+  if (!cleanUrl) return {ok:false,error:'Use the HTTPS workers.dev address without a path.'};
   const cleanVapid = String(vapidPublicKey || '').trim();
   const cleanTopic = String(topicName || '').trim();
   if (!cleanUrl || !cleanVapid || !cleanTopic) {
@@ -1121,9 +1128,6 @@ async function enablePushWatch({ workerUrl, vapidPublicKey, topicName, email: ex
     });
   }
 
-  if (!/^https:\/\/[a-z0-9.-]+\.workers\.dev$/i.test(cleanUrl)) {
-    return {ok:false,error:'Use the HTTPS workers.dev address without a path.'};
-  }
   const regRes = await fetch(`${cleanUrl}/register`, {
     redirect: 'error',
     method: 'POST',
@@ -1375,14 +1379,15 @@ async function deliverInstant(result) {
     connectedEmail && prev.accountLabel.toLowerCase() === connectedEmail && /#inbox\/[^/]+/.test(email.link || '')
   );
 
-  const resolvedEmail = await resolveEntryWithOtpFallback(email, accountMatchesApi, prev.accountLabel);
-  const match = resolvedEmail === email ? visibleMatch : detectOtp(resolvedEmail.title, resolvedEmail.summary);
+  const row = {...email, id:result.rowId};
+  const resolvedEmail = await resolveEntryWithOtpFallback(row, accountMatchesApi, prev.accountLabel);
+  const match = resolvedEmail === row ? visibleMatch : detectOtp(resolvedEmail.title, resolvedEmail.summary);
   const preliminaryOtp = match?.code ?? null;
   if (settings.codesOnly && !preliminaryOtp) return false;
   let copiedOk = false;
   if (copying) {
     copiedOk = await copying;
-  } else if (!visibleMatch && canCopy(resolvedEmail,match)) {
+  } else if (resolvedEmail !== row && canCopy(resolvedEmail,match)) {
     copiedOk = await copyToClipboard(preliminaryOtp);
   }
 
@@ -1408,7 +1413,7 @@ async function deliverInstant(result) {
   }
   const instantIconUrl = await getNotificationIconUrl(notifOpts, email.authorName, email.authorEmail);
   await showNotification({
-    id: `instant_${idx}_${now}`,
+    id: result.rowId,
     ...cleanNotifOpts,
     codeDeadline: preliminaryOtp ? copyDeadline(resolvedEmail) : undefined,
     requireInteraction:
@@ -1427,7 +1432,14 @@ async function deliverInstant(result) {
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   (async () => {
     try {
-      if (message?.type === 'POPUP_COPIED' && _sender.url === chrome.runtime.getURL('popup/popup.html')) {
+      if (message?.type === 'POPUP_COPIED' || message?.type === 'COPY_OTP') {
+        // Setup opens the same popup page with a settings fragment.
+        if (_sender.url?.split('#',1)[0] !== chrome.runtime.getURL('popup/popup.html')) {
+          sendResponse({ok:false});
+          return;
+        }
+      }
+      if (message?.type === 'POPUP_COPIED') {
         if (/^[a-z0-9]{4,8}$/i.test(message.code)) await scheduleClipboardCleanup(message.code);
         sendResponse({ok:true});
         return;
@@ -1546,6 +1558,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
             return { ok: true, deduplicated: true };
           }
 
+          const rowId = `instant_${idx}_${now}_${crypto.randomUUID()}`;
           accountStates[key] = {
             ...prev,
             status: 'ok',
@@ -1554,7 +1567,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
             lastChecked: now,
             recentEmails: [
               {
-                id: `instant_${idx}_${now}`,
+                id: rowId,
                 isImportant: email.isImportant,
                 title: email.title,
                 summary: email.summary,
@@ -1574,7 +1587,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           let finish;
           const pending = new Promise(resolve => { finish = resolve; });
           pendingInstant.set(dedupKey, pending);
-          return { settings, configuredAccounts, email, idx, now, prev, dedupKey, pending, finish };
+          return { settings, configuredAccounts, email, idx, now, rowId, prev, dedupKey, pending, finish };
         });
 
         if (result.fallbackToFeed) {

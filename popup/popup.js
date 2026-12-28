@@ -1,3 +1,5 @@
+import { relayOrigin } from '../lib/relay-url.js';
+import { applyResolvedCodes } from '../lib/resolved-codes.js';
 import { installSettingHelp } from '../lib/setting-help.js';
 import { connectionMessage, DEFAULT_SETTINGS, ALERT_PRESETS, selectedPreset, PUBLISHED_STORE_ID, reviewLink } from '../lib/settings.js';
 import { coversSelectedMailbox, pushConfirmed } from '../lib/push-health.js';
@@ -1208,14 +1210,15 @@ byId('tip-close').addEventListener('click',()=>{
 let refreshGeneration = 0;
 async function refreshUI() {
   const generation = ++refreshGeneration;
-  const [{ settings: storedSettings, accountStates = {}, pushConfig = null, lastPushAt, setupPending, gmailBadgeOwner, tip_copy, tip_important, tip_badge }, { lastCheckedAt = 0 }, alarm] =
+  const [{ settings: storedSettings, accountStates = {}, pushConfig = null, lastPushAt, setupPending, gmailBadgeOwner, tip_copy, tip_important, tip_badge }, { lastCheckedAt = 0, resolvedCodes }, alarm] =
     await Promise.all([
       chrome.storage.local.get(['settings', 'accountStates', 'pushConfig', 'lastPushAt','setupPending','gmailBadgeOwner','tip_copy','tip_important','tip_badge']),
-      chrome.storage.session.get('lastCheckedAt'),
+      chrome.storage.session.get(['lastCheckedAt','resolvedCodes']),
       chrome.alarms.get('poll-gmail-feeds')
     ]);
   if (generation !== refreshGeneration) return;
   const settings = { ...DEFAULT_SETTINGS, ...(storedSettings || {}) };
+  applyResolvedCodes(accountStates, resolvedCodes);
   tipState = {settings,pending:setupPending,owner:gmailBadgeOwner,seen:{copy:tip_copy,important:tip_important,badge:tip_badge}};
   if (!viewInboxEl.hidden) renderTip();
   applyPreferences(settings,accountStates,pushConfig,lastPushAt,lastCheckedAt,alarm);
@@ -1633,19 +1636,15 @@ pushToggleBtn.addEventListener('click', async () => {
     pushErrorEl.hidden = false;
     return;
   }
-  let originPattern = '';
-  try {
-    const url = new URL(workerUrl);
-    if (url.protocol !== 'https:' || !url.hostname.endsWith('.workers.dev') ||
-        url.username || url.password || url.search || url.hash || url.port || url.pathname !== '/') throw new Error();
-    originPattern = `${url.origin}/*`;
-  } catch {
+  const origin = relayOrigin(workerUrl);
+  if (!origin) {
     byId('relay-config').open = true;
     pushErrorEl.textContent = 'Enter an HTTPS workers.dev URL without credentials or query parameters.';
     pushErrorEl.hidden = false;
     return;
   }
 
+  const originPattern = origin + "/*";
   pushToggleBtn.disabled = true;
   pushToggleBtn.setAttribute('aria-busy','true');
   try {
@@ -1706,7 +1705,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (
     (areaName === 'local' && (changes.accountStates || changes.settings || changes.pushConfig || changes.lastPushAt)) ||
-    (areaName === 'session' && changes.lastCheckedAt)
+    (areaName === 'session' && (changes.lastCheckedAt || changes.resolvedCodes))
   ) {
     scheduleRefresh();
   }

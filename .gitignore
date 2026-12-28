@@ -8,3 +8,10 @@ raycast-companion/dist/
 raycast-companion/raycast-env.d.ts
 
 /dist/
+
+# Local performance traces, design exports and Swift build output
+/audit/*.csv
+/Gmail-Notifier-icons.png
+/Gmail-Notifier-preview.html
+/droppy-droplet/.build/
+/store-assets/gmail-notifier-demo.mp4
