@@ -4,12 +4,14 @@
 
 **[Add to Chrome](https://chromewebstore.google.com/detail/heads-up-for-gmail-%E2%80%93-aler/jfaiefoeloppgafmhmhdpoppkpfgebba)** · **[Watch Heads Up for Gmail in 54 seconds](https://arsxd.github.io/gmail-notifier-extension/#watch)** · **[Try the notification demo](https://arsxd.github.io/gmail-notifier-extension/#demo)**
 
+<a href="https://arsxd.github.io/gmail-notifier-extension/#screenshots">
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/codes.png">
   <img src="store-assets/feature-tour.gif" width="1120" alt="Heads Up for Gmail feature tour showing OTP Auto-copy, the inbox popup, account badges, message previews and notification settings">
 </picture>
+</a>
 
-**View full size** · [Auto-copy](docs/codes.png) · [Inbox](docs/overview.png) · [Unread badges](docs/accounts.png) · [Gmail Actions](docs/actions.png) · [Alerts](docs/preferences.png)
+**[Open interactive gallery](https://arsxd.github.io/gmail-notifier-extension/#screenshots)** · [Auto-copy](docs/codes.png) · [Inbox](docs/overview.png) · [Unread badges](docs/accounts.png) · [Gmail Actions](docs/actions.png) · [Alerts](docs/preferences.png)
 
 **One toolbar icon for several inboxes.** Pick a dot or a total unread count. The installed Gmail app can show a separate count for its active inbox on supported desktops. Find it under **Settings → Appearance → Gmail app unread count**.
 

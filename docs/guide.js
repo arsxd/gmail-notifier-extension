@@ -210,3 +210,81 @@ function setupDemo() {
   render();
 }
 if (all('#example').length) setupDemo();
+
+function setupScreenshots(tour) {
+  const items = [
+    ['codes.png', 'Auto-copy', 'An example notification confirms a sign-in code was copied automatically.', 'Set up Auto-copy', '#auto-copy'],
+    ['overview.png', 'Inbox', 'The Chrome popup shows unread mail and groups replies by conversation.', 'Explore the inbox', '#inbox'],
+    ['accounts.png', 'Unread badges', 'Two inboxes share a toolbar count. The installed Gmail app shows its own inbox count.', 'Set up unread badges', '#pwa-badge'],
+    ['actions.png', 'Gmail Actions', 'A connected account shows a message preview with read and archive controls.', 'Check Gmail Actions access', '#actions'],
+    ['preferences.png', 'Notifications', 'A sample delivery notification appears beside the alert settings.', 'Choose your alerts', '#alerts']
+  ];
+  const image = one('#tour-image');
+  const play = one('#tour-play');
+  const help = one('#tour-help');
+  const info = one('.tour-info');
+  let index = 0, timer;
+  function rotate(enabled) {
+    clearInterval(timer);
+    timer = enabled ? setInterval(() => showImage(index + 1), 5000) : null;
+    play.textContent = enabled ? 'Pause slides' : 'Play slides';
+    info.setAttribute('aria-live', enabled ? 'off' : 'polite');
+  }
+  function select(i) {
+    rotate(false);
+    showImage(i);
+  }
+  const dots = items.map((item, i) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.title = item[1];
+    button.setAttribute('aria-label', 'Show ' + item[1]);
+    button.addEventListener('click', () => select(i));
+    one('#tour-dots').append(button);
+    return button;
+  });
+  function showImage(i) {
+    index = (i + items.length) % items.length;
+    const [file,,description,label,anchor] = items[index];
+    image.href = file;
+    const img = image.querySelector('img');
+    img.alt = description;
+    img.src = file;
+    image.setAttribute('aria-label', description + ' Open full size in a new tab.');
+    help.textContent = label;
+    help.href = anchor;
+    one('#tour-count').textContent = (index + 1) + ' of ' + items.length;
+    dots.forEach((dot,n) => dot.setAttribute('aria-current', String(n === index)));
+  }
+  one('#tour-prev').addEventListener('click', () => select(index - 1));
+  one('#tour-next').addEventListener('click', () => select(index + 1));
+  play.addEventListener('click', () => rotate(!timer));
+  tour.addEventListener('keydown', event => {
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    select(index + (event.key === 'ArrowRight' ? 1 : -1));
+    if (dots.includes(event.target)) dots[index].focus();
+  });
+  let start;
+  image.addEventListener('touchstart', e => { start = e.touches.length === 1 ? e.touches[0] : null; }, {passive:true});
+  image.addEventListener('touchend', e => {
+    if (!start) return;
+    const end = e.changedTouches[0];
+    const dx = end.clientX - start.clientX;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(end.clientY - start.clientY)) {
+      if (e.cancelable) e.preventDefault();
+      select(index + (dx < 0 ? 1 : -1));
+    }
+    start = null;
+  });
+  tour.addEventListener('focusin', e => { if (timer && e.target !== play) rotate(false); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && timer) rotate(false); });
+  if ('IntersectionObserver' in window) new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting && timer) rotate(false);
+  }).observe(tour);
+  showImage(0);
+  play.hidden = false;
+  one('.tour-controls').hidden = false;
+}
+if (one('#screenshots')) setupScreenshots(one('#screenshots'));
