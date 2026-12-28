@@ -400,3 +400,32 @@ html:not(.interactive) :is(.picker,#result,.banner-buttons){display:none}
  header .brand img{width:34px;height:34px}
 }
 @media(prefers-reduced-transparency:reduce){header{background:var(--paper);backdrop-filter:none}}
+
+/* Screenshot tour */
+#screenshots{max-width:min(900px, 104vh)}
+.tour-head,.tour-controls,.tour-info,#tour-dots{display:flex;align-items:center}
+.tour-head,.tour-controls{justify-content:space-between;gap:8px}
+#screenshots h2{margin:0}
+.tour-head{margin-bottom:16px}
+#screenshots button{min-height:44px;color:var(--blue);border-radius:24px;font-size:15px}
+#tour-play{flex:none;padding:0 12px}
+#tour-image{display:block;border:1px solid var(--edge);border-radius:20px;overflow:hidden;touch-action:pan-y pinch-zoom;cursor:zoom-in}
+#tour-image img{display:block;width:100%;height:auto}
+.tour-controls{margin-top:14px}
+.tour-controls>button{gap:4px;min-width:120px;background:var(--paper);border:1px solid var(--edge)}
+#screenshots button:hover{background:var(--surface-hover)}
+#tour-dots button{width:32px}
+#tour-dots button::before{content:"";width:8px;height:8px;border-radius:8px;background:currentColor;opacity:.38}
+#tour-dots button[aria-current=true]::before{opacity:1;width:21px}
+.tour-info{justify-content:center;gap:12px;margin-top:4px;font-size:15px;color:var(--quiet)}
+#tour-help{padding-block:8px;font-weight:600}
+@media(max-width:520px){
+ #screenshots h2{font-size:23px}
+ #screenshots button{font-size:14px}
+ .tour-controls{gap:0}
+ .tour-controls>button{min-width:0;padding:0 10px}
+ .tour-controls>button svg{display:none}
+ #tour-dots button{width:24px}
+ #tour-dots button[aria-current=true]::before{width:16px}
+ .tour-info{font-size:14px}
+}

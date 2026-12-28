@@ -5,7 +5,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Heads Up for Gmail – Alerts &amp; OTP Auto-Copy for Chrome</title>
 <meta name="description" content="Try a Gmail notification, add your inboxes and set up automatic sign-in code copying in Chrome. No sign-in needed to try the guide.">
-<link rel="icon" href="mail.svg"><link rel="stylesheet" href="guide.css?v=123b"><script defer src="guide.js?v=38"></script>
+<link rel="icon" href="mail.svg"><link rel="stylesheet" href="guide.css?v=124"><script defer src="guide.js?v=39"></script>
 </head>
 <body>
 <a class="skip" href="#start">Skip to setup</a>
@@ -42,7 +42,7 @@
 <div class="player"><video controls playsinline preload="none" poster="auto-copy.jpg?v=124-launch" width="1920" height="1080" aria-label="Heads Up for Gmail product tour" src="gmail-notifier-demo.mp4?v=123b"></video>
 </div>
 <figcaption><button type="button" id="play-film" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l13 8-13 8z"/></svg>Play tour · 54s</button>
-<a href="#demo" id="try-auto">See how Auto-copy works</a></figcaption>
+<a href="#screenshots">Browse screenshots</a></figcaption>
 </figure>
 </div>
 <nav class="benefits wrap" aria-label="Explore features">
@@ -171,8 +171,24 @@
 <span class="sr" id="announcement" role="status"></span>
 <noscript>All four steps are listed above. Enable JavaScript to try the examples.</noscript>
 </section>
+<section class="wrap topics" id="screenshots" aria-roledescription="carousel" aria-label="Feature screenshots">
+<div class="tour-head">
+<h2>See Heads Up in action</h2>
+<button type="button" id="tour-play" hidden>Play slides</button>
+</div>
+<a id="tour-image" href="codes.png" target="_blank" rel="noopener" aria-label="Open full-size screenshot in a new tab">
+<img src="codes.png" width="1280" height="800" loading="lazy" alt="An example notification confirms a sign-in code was copied automatically.">
+</a>
+<div class="tour-controls" hidden>
+<button type="button" id="tour-prev"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>Previous</button>
+<div id="tour-dots" role="group" aria-label="Choose a screenshot"></div>
+<button type="button" id="tour-next">Next<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+</div>
+<div class="tour-info" aria-live="polite" aria-atomic="true"><span id="tour-count">1 of 5</span><a id="tour-help" href="#auto-copy">Set up Auto-copy</a></div>
+</section>
 <section class="wrap topics practice" id="demo">
 <div><h2>Try a notification</h2>
+<a href="#demo" id="try-auto">See how Auto-copy works</a>
 <p>Try the buttons with sample mail. Your computer may show them in a menu or hide them. This demo leaves your inbox and clipboard alone.</p>
 <details><summary>How can I get alerts sooner?</summary>
 <p>Keep Chrome running. An open Gmail inbox can help Heads Up notice new mail sooner. With Gmail tabs closed, the default is a <a href="#backup">scheduled check every minute</a>. Delivery times vary.</p>
