@@ -2,9 +2,14 @@
 
 **Stay on the page where you need the code.** Get a Gmail alert, copy the digits in one click and paste them into the sign-in form. Turn on [Auto-copy](https://arsxd.github.io/gmail-notifier-extension/#auto-copy) to skip the click. When you see **Copied ✓**, press **⌘ V** on Mac or **Ctrl V** on Windows or Linux. Auto-copy starts off because it replaces your clipboard.
 
-**[Add to Chrome](https://chromewebstore.google.com/detail/heads-up-for-gmail-%E2%80%93-aler/jfaiefoeloppgafmhmhdpoppkpfgebba)** · **[Watch Heads Up for Gmail in 54 seconds](https://arsxd.github.io/gmail-notifier-extension/#watch)** · **[Try the notification demo](https://arsxd.github.io/gmail-notifier-extension/#demo)** · [Setup walkthrough](https://arsxd.github.io/gmail-notifier-extension/#start) · [Settings guide](https://arsxd.github.io/gmail-notifier-extension/#features) · [Troubleshooting](https://arsxd.github.io/gmail-notifier-extension/#help) · [Privacy](https://arsxd.github.io/gmail-notifier-extension/privacy.html)
+**[Add to Chrome](https://chromewebstore.google.com/detail/heads-up-for-gmail-%E2%80%93-aler/jfaiefoeloppgafmhmhdpoppkpfgebba)** · **[Watch Heads Up for Gmail in 54 seconds](https://arsxd.github.io/gmail-notifier-extension/#watch)** · **[Try the notification demo](https://arsxd.github.io/gmail-notifier-extension/#demo)**
 
-[![Heads Up showing a sign-in code and grouped replies in the Chrome popup](docs/overview.png)](https://arsxd.github.io/gmail-notifier-extension/#watch)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/codes.png">
+  <img src="store-assets/feature-tour.gif" width="1120" alt="Heads Up for Gmail feature tour showing OTP Auto-copy, the inbox popup, account badges, message previews and notification settings">
+</picture>
+
+**View full size** · [Auto-copy](docs/codes.png) · [Inbox](docs/overview.png) · [Unread badges](docs/accounts.png) · [Gmail Actions](docs/actions.png) · [Alerts](docs/preferences.png)
 
 **One toolbar icon for several inboxes.** Pick a dot or a total unread count. The installed Gmail app can show a separate count for its active inbox on supported desktops. Find it under **Settings → Appearance → Gmail app unread count**.
 
@@ -16,7 +21,7 @@
 
 Alerts and code copying work without Google API authorization. Optional [Gmail Actions](https://arsxd.github.io/gmail-notifier-extension/#actions) may be blocked while Google verification is pending. Instant Push requires a private relay.
 
-[Account setup](https://arsxd.github.io/gmail-notifier-extension/#accounts) · [Notification settings](https://arsxd.github.io/gmail-notifier-extension/#alerts) · [Report a security concern privately](SECURITY.md)
+[Setup walkthrough](https://arsxd.github.io/gmail-notifier-extension/#start) · [Settings guide](https://arsxd.github.io/gmail-notifier-extension/#features) · [Troubleshooting](https://arsxd.github.io/gmail-notifier-extension/#help) · [Privacy](https://arsxd.github.io/gmail-notifier-extension/privacy.html) · [Report a security concern privately](SECURITY.md)
 
 ## For developers
 
