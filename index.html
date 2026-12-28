@@ -4,8 +4,8 @@
 <meta name="google-site-verification" content="OPFXXGNozbiwOSAeM907gfLF3i1wCrM-ccd_zRyw9-E" />
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Heads Up for Gmail – Alerts &amp; OTP Auto-Copy for Chrome</title>
-<meta name="description" content="Practice installing Heads Up for Gmail, adding accounts, connecting Gmail and setting up Instant Push in Chrome. No sign-in needed to try the guide.">
-<link rel="icon" href="mail.svg"><link rel="stylesheet" href="guide.css?v=123b"><script defer src="guide.js?v=37"></script>
+<meta name="description" content="Try a Gmail notification, add your inboxes and set up automatic sign-in code copying in Chrome. No sign-in needed to try the guide.">
+<link rel="icon" href="mail.svg"><link rel="stylesheet" href="guide.css?v=123b"><script defer src="guide.js?v=38"></script>
 </head>
 <body>
 <a class="skip" href="#start">Skip to setup</a>
@@ -42,7 +42,7 @@
 <div class="player"><video controls playsinline preload="none" poster="auto-copy.jpg?v=124-launch" width="1920" height="1080" aria-label="Heads Up for Gmail product tour" src="gmail-notifier-demo.mp4?v=123b"></video>
 </div>
 <figcaption><button type="button" id="play-film" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l13 8-13 8z"/></svg>Play tour · 54s</button>
-<a href="#push">Faster alerts with Instant Push</a></figcaption>
+<a href="#demo" id="try-auto">See how Auto-copy works</a></figcaption>
 </figure>
 </div>
 <nav class="benefits wrap" aria-label="Explore features">
@@ -84,8 +84,8 @@
 </article>
 <article>
 <h2>Choose your alerts</h2>
-<p>See <strong>Alert preset</strong>? Choose a preset and click <strong>Send test notification</strong>. On 1.2.3, turn on Auto-copy after choosing a preset.</p>
-<p>On 1.2.4, click <strong>Next → Alert settings</strong>. Choose which emails should trigger alerts, or keep the defaults. Turn on <strong>Auto-copy sign-in codes</strong> if you want new codes to replace what you copied last.</p>
+<p>See <strong>Alert preset</strong>? Choose a preset and click <strong>Send test notification</strong>. Choose your preset before turning on Auto-copy.</p>
+<p>See <strong>Next → Alert settings</strong>? Click it. Choose which emails should trigger alerts, or keep the defaults. Turn on <strong>Auto-copy sign-in codes</strong> if you want new codes to replace what you copied last.</p>
 <p>Click <strong>Continue</strong>. If you see <strong>Pin Heads Up to Chrome</strong>, click Chrome’s puzzle piece, then the pin beside Heads Up. You can also continue without pinning.</p>
 <p>Heads Up sends one test notification automatically. Click the notification or <strong>Yes, I saw it</strong>. If nothing appears, choose <strong>I didn’t see it</strong> for help, then <strong>Send again</strong>. You can also <strong>Skip for now</strong>. Click <strong>Done</strong> to close setup.</p>
 <a href="#missing" class="hint">I didn’t see an alert</a>
@@ -175,8 +175,8 @@
 <div><h2>Try a notification</h2>
 <p>Try the buttons with sample mail. Your computer may show them in a menu or hide them. This demo leaves your inbox and clipboard alone.</p>
 <details><summary>How can I get alerts sooner?</summary>
-<p>Keep Chrome running. With <a href="#push">Instant Push</a>, Gmail can tell Chrome to check sooner even when Gmail tabs are closed. This preview needs a private server and access to the extension’s Google Cloud project.</p>
-<p>For an easier option, keep your Gmail inbox open in another tab. With Gmail closed and push off, the default is a <a href="#backup">scheduled check every minute</a>. Delivery times vary.</p>
+<p>Keep Chrome running. An open Gmail inbox can help Heads Up notice new mail sooner. With Gmail tabs closed, the default is a <a href="#backup">scheduled check every minute</a>. Delivery times vary.</p>
+<p>Running your own relay? See the <a href="#push">private Instant Push setup</a>.</p>
 </details></div>
 <div class="examples">
 <label class="picker">Example
@@ -249,7 +249,8 @@
 <p>Add the address you want first. With two or more mailboxes, click <strong>×</strong> beside each one you want to stop checking. This keeps you signed in to Gmail. To stop all checks, use <strong>Settings → Delivery → Pause background checking</strong>.</p>
 <p>Mailbox selection and Google authorization are separate. Check <a href="#actions">Connected as</a> and <a href="#delivery">Watched account</a> if you used those features.</p></details>
 </details>
-<details id="actions"><summary><svg><use href="#view-all"/></svg>Preview, mark as read or archive from Chrome</summary>
+<details id="actions"><summary><svg><use href="#view-all"/></svg>Gmail Actions · Limited access</summary>
+<p>Preview, mark as read or archive mail from Chrome. Google may block this optional connection while verification is pending.</p>
 <p>If setup offers <strong>Connect Gmail</strong>, choose <strong>Maybe later</strong> to skip it. You can still get alerts and copy codes. To connect later, follow the steps below.</p>
 <p><strong>Google verification is incomplete.</strong> If Google shows a warning or an unfamiliar app name, cancel and skip this step. You can still receive alerts and copy codes.</p>
 <p>Want to read a preview, mark mail as read, archive it or move it to Trash from the extension? Connect Gmail here. Skip this step if you only want alerts and codes. You can connect one address at a time.</p>
@@ -266,7 +267,7 @@
 <details><summary>Disconnect or revoke access</summary><p>Choose <strong>Settings → Accounts → Disconnect</strong>. This also disables push. To remove Google’s authorization, review <a href="https://myaccount.google.com/connections">Google Account connections</a> for that address. To stop basic alerts too, <a href="#accounts">remove the mailbox or pause checks</a>.</p></details>
 <p class="next-link">Want faster checks with Gmail tabs closed? <a href="#push">Check whether you need Instant Push</a>.</p>
 </details>
-<details id="push"><summary><svg><use href="#bell"/></svg>Do I need Instant Push?</summary>
+<details id="push"><summary><svg><use href="#bell"/></svg>Instant Push · Private relay setup</summary>
 <p class="notice"><strong>Just want email alerts and sign-in codes? Leave Instant Push off.</strong> You can leave all the boxes here alone. Keep Chrome running. Even with Gmail closed, the extension checks for new mail every minute by default.</p>
 <h3>How do I know it’s working?</h3>
 <ol><li>Click the blue envelope in Chrome. Open <strong>Settings → Accounts</strong> and look for your email address under <strong>Mailboxes</strong>. <a href="#accounts">Missing your address?</a></li>
@@ -321,7 +322,7 @@
 <p>Want to stay on the login page? Turn this on once. When Heads Up for Gmail finds a new eligible code, it copies it for you. <a href="#watch">Watch the short demo</a>.</p>
 <a href="codes.png?v=123b" class="full-shot"><img loading="lazy" class="shot" src="codes.png?v=123b" width="1280" height="800" alt="Auto-copy confirmation and a sign-in form with the pasted code"></a>
 <ol><li>Click the blue envelope in Chrome. Open <strong>Settings → Codes &amp; privacy</strong>.</li>
-<li>Turn on <strong>Auto-copy OTP to clipboard</strong>. It starts off because each new code replaces what you last copied. In 1.2.4, changing your <a href="#presets">alert preset</a> keeps this choice.</li>
+<li>Turn on <strong>Auto-copy OTP to clipboard</strong>. It starts off because each new code replaces what you last copied. After changing your <a href="#presets">alert preset</a>, check that Auto-copy is set the way you want.</li>
 <li>Request a new code. When the alert says <strong>Copied ✓</strong>, check the sender. Click the code box on the site that requested it and press <strong>⌘ V</strong> on Mac or <strong>Ctrl V</strong> on Windows or Linux. You still submit it yourself. After a successful copy the alert skips the Copy button. If copying fails, use the Copy button when available.</li></ol>
 <p>Auto-copy skips uncertain matches, including competing codes and messages that mention an expired code. Check the original email if you see no code. The extension uses the subject and preview, so unusual wording or a short preview can hide a code. Always check the sender before pasting.</p>
 <p>Turn <strong>Show OTP codes in banners</strong> off to hide the digits. If the wrong code appears or you copied something else, open <a href="#codes">Codes and choose the right one</a>. You can also <a href="#clear-clipboard">clear copied codes after a minute</a>.</p>
@@ -341,7 +342,7 @@
 <dt>Private</dt><dd>Show the sender and “New message” with a soft chime. Hide detected codes in the popup until you reveal them. The sender and mailbox address can still appear.</dd>
 <dt>Codes only</dt><dd>Get a soft chime and banner only for recognized verification codes. Other unread messages still appear in the inbox and toolbar count.</dd>
 </dl>
-<p>All presets use <strong>All Inbox Unread</strong>, turn off persistent banners for ordinary mail and leave Auto-copy unchanged in 1.2.4. Only Balanced shows digits in desktop alerts. Only Private masks popup codes. Editing a setting can switch the menu to Custom. Updates preserve saved preferences.</p>
+<p>All presets use <strong>All Inbox Unread</strong> and turn off persistent banners for ordinary mail. Only Balanced shows digits in desktop alerts. Only Private masks popup codes. Editing a setting can switch the menu to Custom. Updates preserve saved preferences.</p>
 <p>On the welcome tab, <strong>Next → Alert settings</strong> lets you choose which messages trigger alerts, change the sound, hide code digits and set unread badges. <strong>Auto-copy sign-in codes</strong> is optional. Turn it on only if you want new codes to replace what you copied last.</p>
 </details>
 <details id="alerts"><summary><svg><use href="#bell"/></svg>Choose which alerts you receive</summary>

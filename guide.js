@@ -199,6 +199,10 @@ function setupDemo() {
     });
     result.textContent = connected ? 'These buttons need permission to change mail. This example leaves your inbox alone.' : tip;
   }
+  one('#try-auto')?.addEventListener('click', () => {
+    picker.value = 'auto';
+    render();
+  });
   picker.addEventListener('change', render);
   buttons.forEach(button => button.addEventListener('click', () => {
     result.textContent = feedback[button.textContent];
